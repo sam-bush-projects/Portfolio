@@ -1,5 +1,5 @@
 ---
-status: approved
+status: implemented
 phase: harness
 packages: [root]
 ---
@@ -141,10 +141,10 @@ Run that in the shell that starts Claude Code. It reads the token without echoin
 
 Recorded 2026-12-09 in a cloud session (Node 26.14.0, Claude Code 2.1.340).
 
-| AC                 | Result                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| AC-1 to AC-5, AC-7 | ✅ `harness/mcp.test.js`: 6 pass; all 6 failed before `.mcp.json`, the `AGENTS.md` section and the hooks record existed                                                                                                                                                                                                                                                                                                                                                    |
-| AC-6               | ⏳ pending: needs a human's `GITHUB_MCP_TOKEN` and approval in an interactive session. Early evidence: `claude mcp list` reads `.mcp.json` and shows both servers as "Pending approval" (neither runs until a human approves it), and warns "Missing environment variables: GITHUB_MCP_TOKEN", which confirms the token comes from the environment, not the file. `npx -y @playwright/mcp@0.0.86 --help` runs and lists `--allowed-origins`, `--isolated` and `--headless` |
+| AC                 | Result                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AC-1 to AC-5, AC-7 | ✅ `harness/mcp.test.js`: 6 pass; all 6 failed before `.mcp.json`, the `AGENTS.md` section and the hooks record existed                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| AC-6               | ✅ 2026-12-12 and 2026-12-13 UTC, Linux VM, Claude Code 2.1.346, a read-only fine-grained `GITHUB_MCP_TOKEN`. In the owner's interactive session, `list_pull_requests` returned PRs #187, #186 and #185, and the `github` server offered 25 tools, none of which create, update, merge or comment (no write was attempted). `claude mcp list` showed `playwright` connected. The navigation checks ran on the pinned Playwright server started from this repo's `.mcp.json` by a small MCP client, not from inside that session: `http://localhost:5173` opened (title `frontend`) while `npm start` ran, and `https://example.com` was blocked with `net::ERR_BLOCKED_BY_CLIENT` |
 
 Mutations, each turning the named test red:
 
@@ -169,4 +169,4 @@ Mutations, each turning the named test red:
 
 Found while implementing:
 
-- GitHub's documentation does not say whether the remote MCP server accepts fine-grained tokens. AC-6 checks this live; if they're refused, a classic token with the `repo` scope works, but it can't be limited to one repository.
+- GitHub's documentation does not say whether the remote MCP server accepts fine-grained tokens. It does: AC-6 passed with one.
