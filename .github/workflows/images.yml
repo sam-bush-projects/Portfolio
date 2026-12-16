@@ -129,8 +129,9 @@ jobs:
           oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
           oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
           tags: tag:ci
-          # Reach the API server through the subnet router on the LAN.
-          args: --accept-routes
+          # The action already runs `tailscale up --accept-routes`, which
+          # reaches the API server through the subnet router; repeating the
+          # flag in `args` makes tailscale up exit 2.
 
       - name: Write the kubeconfig
         env:

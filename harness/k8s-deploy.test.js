@@ -178,7 +178,7 @@ describe("k8s-deploy", () => {
     assert.match(final, /^ENV\s+BACKEND_HOST=backend:8080$/m);
   });
 
-  it("AC-7: deploy joins Tailscale with routes, applies k8s/, waits for rollouts and removes the kubeconfig", () => {
+  it("AC-7: deploy joins Tailscale (routes accepted by the action), applies k8s/, waits for rollouts and removes the kubeconfig", () => {
     const job = deployJob();
     assert.ok(job, "no deploy job");
     const environment =
@@ -193,7 +193,7 @@ describe("k8s-deploy", () => {
     );
     assert.ok(ts, "no tailscale/github-action step");
     assert.equal(ts.with?.tags, "tag:ci");
-    assert.match(String(ts.with?.args ?? ""), /--accept-routes/);
+    assert.doesNotMatch(String(ts.with?.args ?? ""), /--accept-routes/);
     const script = steps(job)
       .map((s) => s.run ?? "")
       .join("\n");
