@@ -78,6 +78,7 @@ Rollback: `kubectl -n portfolio rollout undo deployment/frontend` (and `deployme
 - 2026-12-13: Deploy to the kubeadm cluster with GitHub Actions; no Jenkins, no Compose host. By the repo owner.
 - 2026-12-15: The API server is `https://k8s.samuelbush.me:6443` on 192.168.86.201 (Pi-hole record). Run Postgres in the cluster, seeded from the posts in `gh-pages:js/blog.js`, for now. By the repo owner.
 - 2026-12-16: Spec approved as drafted, with the default answers to the open questions, including striking image-pipeline AC-5 and frontend-image AC-3 and AC-4. By the repo owner (Sam, in the cutover-plan thread).
+- 2026-12-16: `k8s.samuelbush.me` now points at the kube-vip VIP 192.168.86.200, held across the three control nodes; the deploy kubeconfig and the Tailscale route use that address. By the repo owner.
 
 ## Dependencies
 
