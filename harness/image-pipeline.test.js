@@ -84,31 +84,6 @@ describe("image-pipeline", () => {
     }
   });
 
-  it("AC-5: deploy uses production, Tailscale tag:ci, pinned IMAGE_TAG and always removes the env file", () => {
-    const job = deploy();
-    const environment =
-      typeof job?.environment === "string"
-        ? job.environment
-        : job?.environment?.name;
-    assert.equal(environment, "production");
-    const ts = steps(job).find((s) =>
-      /^tailscale\/github-action@/.test(s.uses ?? ""),
-    );
-    assert.ok(ts, "no tailscale/github-action step");
-    assert.equal(ts.with?.tags, "tag:ci");
-    const script = steps(job)
-      .map((s) => s.run ?? "")
-      .join("\n");
-    assert.match(script, /IMAGE_TAG=\S+ docker compose[^\n]*\bpull\b/);
-    assert.match(script, /IMAGE_TAG=\S+ docker compose[^\n]*\bup -d\b/);
-    const cleanup = steps(job).find(
-      (s) =>
-        /always\(\)/.test(String(s.if ?? "")) &&
-        /rm -f \S*backend\/\.env/.test(s.run ?? ""),
-    );
-    assert.ok(cleanup, "expected an if: always() step that removes the env");
-  });
-
   it("AC-6: no run script interpolates secrets directly", () => {
     for (const [name, job] of Object.entries(workflow().jobs ?? {})) {
       for (const s of steps(job)) {

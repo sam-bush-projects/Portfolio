@@ -1,6 +1,6 @@
 # Builds and smoke-tests both production images on every PR; on master, pushes
-# them to GHCR and deploys them to the web server over Tailscale.
-# Spec: docs/specs/image-pipeline.md
+# them to GHCR and deploys them to the home Kubernetes cluster over Tailscale.
+# Specs: docs/specs/image-pipeline.md, docs/specs/k8s-deploy.md
 name: Images
 
 on:
@@ -119,11 +119,6 @@ jobs:
     environment: production
     permissions:
       contents: read
-      packages: read
-    env:
-      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-      DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/var/lib/jenkins' }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
@@ -134,46 +129,72 @@ jobs:
           oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
           oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
           tags: tag:ci
-          ping: ${{ secrets.DEPLOY_HOST }}
+          # Reach the API server through the subnet router on the LAN.
+          args: --accept-routes
 
-      - name: Set up SSH
+      - name: Write the kubeconfig
         env:
-          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          KUBECONFIG_CONTENT: ${{ secrets.KUBECONFIG }}
         run: |
-          install -d -m 700 ~/.ssh
-          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_ed25519
-          chmod 600 ~/.ssh/id_ed25519
-          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
-          printf 'Host *\n  StrictHostKeyChecking yes\n  BatchMode yes\n' > ~/.ssh/config
+          umask 077
+          printf '%s\n' "$KUBECONFIG_CONTENT" > "$RUNNER_TEMP/kubeconfig"
+          echo "KUBECONFIG=$RUNNER_TEMP/kubeconfig" >> "$GITHUB_ENV"
 
-      - name: Deploy this commit's images
+      - name: Create the database password once
+        run: |
+          if ! kubectl get secret postgres-auth > /dev/null 2>&1; then
+            kubectl create secret generic postgres-auth \
+              --from-literal=password="$(openssl rand -hex 24)"
+          fi
+
+      - name: Apply this commit's manifests and images
         env:
-          DB_ENV: ${{ secrets.DB_ENV }}
-          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           IMAGE_TAG: ${{ github.sha }}
         run: |
-          target="$DEPLOY_USER@$DEPLOY_HOST"
-          ssh "$target" "mkdir -p '$DEPLOY_PATH/backend'"
-          scp docker-compose.yml "$target:$DEPLOY_PATH/docker-compose.yml"
-          # Secrets go over stdin, never on a command line.
-          printf '%s\n' "$DB_ENV" | ssh "$target" "umask 077; cat > '$DEPLOY_PATH/backend/.env'"
-          printf '%s' "$GHCR_TOKEN" | ssh "$target" "docker login ghcr.io -u '$GITHUB_ACTOR' --password-stdin"
-          ssh "$target" "cd '$DEPLOY_PATH' && IMAGE_TAG=$IMAGE_TAG docker compose pull && IMAGE_TAG=$IMAGE_TAG docker compose up -d"
+          # kustomize only reads files inside k8s/, so copy the SQL in.
+          mkdir -p k8s/backend/db
+          cp backend/db/schema.sql backend/db/seed.sql k8s/backend/db/
+          mkdir -p .deploy
+          cat > .deploy/kustomization.yaml <<EOF
+          apiVersion: kustomize.config.k8s.io/v1beta1
+          kind: Kustomization
+          resources:
+            - ../k8s
+          images:
+            - name: $FRONT_IMAGE
+              newTag: "$IMAGE_TAG"
+            - name: $BACK_IMAGE
+              newTag: "$IMAGE_TAG"
+          EOF
+          kubectl apply -k .deploy
 
-      - name: Remove the env file and registry login from the server
-        if: always()
+      - name: Wait for the rollouts
         run: |
-          ssh "$DEPLOY_USER@$DEPLOY_HOST" "rm -f '$DEPLOY_PATH/backend/.env'; docker logout ghcr.io" || true
+          kubectl rollout status deployment/postgres --timeout=180s
+          kubectl rollout status deployment/backend --timeout=180s
+          kubectl rollout status deployment/frontend --timeout=180s
 
       - name: Check the site responds
         run: |
-          for urlPath in / /api/blog; do
-            ok=
+          kubectl port-forward svc/frontend 8081:80 > /dev/null 2>&1 &
+          trap 'kill %1' EXIT
+          check() {
             for _ in $(seq 1 30); do
-              if curl -fsS -o /dev/null "http://$DEPLOY_HOST$urlPath"; then ok=1; break; fi
+              if body=$(curl -fsS "$1"); then
+                printf '%s' "$body"
+                return 0
+              fi
               sleep 2
             done
-            [ -n "$ok" ] || { echo "::error::$urlPath did not return 200 within 60 s" >&2; exit 1; }
-            echo "ok: $urlPath"
-          done
+            echo "::error::$1 did not return 200 within 60 s" >&2
+            return 1
+          }
+          home=$(check http://localhost:8081/)
+          [[ "$home" == *'<div id="root">'* ]] || { echo "::error::/ has no root div" >&2; exit 1; }
+          echo "ok: /"
+          check http://localhost:8081/api/blog > /dev/null
+          echo "ok: /api/blog"
+
+      - name: Remove the kubeconfig
+        if: always()
+        run: rm -f "$RUNNER_TEMP/kubeconfig"

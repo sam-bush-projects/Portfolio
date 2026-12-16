@@ -21,7 +21,8 @@ routes/blog.js    empty: not wired into the app
 models/blogPost.js  empty
 test/             node:test route tests (createApp with a fake db)
 test-int/         integration tests: fresh schema per run, schema.sql + fixture seed
-db/schema.sql     blog_posts table (default 3 columns; not yet checked against production)
+db/schema.sql     blog_posts table (id, title, content)
+db/seed.sql       the 11 production posts; loaded after schema.sql by the k8s Postgres
 Dockerfile.back   production image (node:26-alpine); built from the repo root: docker build -f backend/Dockerfile.back .
 ```
 
@@ -30,7 +31,7 @@ Dockerfile.back   production image (node:26-alpine); built from the repo root: d
 - Never read or print `.env`. It holds the database credentials. Tests must not need it: inject a fake `db` into `createApp`.
 - Requiring `db/index.js` opens a real database connection. Only `app.js` may require it.
 - The frontend calls `/api/blog`. Vite strips `/api` in development, so backend routes have no `/api` prefix.
-- There are no migrations. `db/schema.sql` describes `blog_posts` for tests only (id, title, content), and nothing applies it to production.
+- There are no migrations. In production, Postgres runs in the cluster with no persistent storage and loads `db/schema.sql` then `db/seed.sql` on every start. Change posts in `seed.sql`; `test-int/seed.int.test.js` checks it.
 - The `/test` routes are sample endpoints, not product features.
 - There is no `backend/package-lock.json`. The image runs `npm ci --workspace backend --omit=dev` against the root lockfile, so add or update backend dependencies from the root (`npm install <pkg> --workspace backend`). Only the root `.dockerignore` applies, because the build context is the repo root.
 
@@ -40,3 +41,4 @@ Dockerfile.back   production image (node:26-alpine); built from the repo root: d
 - [project-memory](../docs/specs/project-memory.md): this file.
 - [test-pyramid](../docs/specs/test-pyramid.md): integration tests and the network guard.
 - [backend-image](../docs/specs/backend-image.md): the image builds from the root lockfile.
+- [k8s-deploy](../docs/specs/k8s-deploy.md): the Kubernetes deploy and the seed.

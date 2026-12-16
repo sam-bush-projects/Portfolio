@@ -1,0 +1,15 @@
+# Portfolio on the home kubeadm cluster. Spec: docs/specs/k8s-deploy.md
+# The deploy job copies backend/db/*.sql into k8s/backend/db/ first, because
+# kustomize only reads files inside this folder.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: portfolio
+resources:
+  - postgres.yaml
+  - backend.yaml
+  - frontend.yaml
+configMapGenerator:
+  - name: postgres-init
+    files:
+      - 01-schema.sql=backend/db/schema.sql
+      - 02-seed.sql=backend/db/seed.sql

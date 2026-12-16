@@ -23,7 +23,7 @@ Exists:
 - Claude Code hooks in `.claude/settings.json` and `.claude/hooks/`: secrets guard, merge guard, after-edit, stop-check.
 - Read-only MCP servers in `.mcp.json`: GitHub and Playwright.
 - Guardrails: a fail-closed sandbox, permission rules, the `agent-scope` hook and a credential scan (`harness/credentials.test.js`).
-- Image pipeline: `.github/workflows/images.yml` builds and smoke-tests both images on every PR; on `master` it pushes them to GHCR and deploys over Tailscale (see Deploy).
+- Image pipeline: `.github/workflows/images.yml` builds and smoke-tests both images on every PR; on `master` it pushes them to GHCR and deploys them to the home Kubernetes cluster over Tailscale (see Deploy).
 - PR loop: the AI review workflow (`ai-review.yml`), `.github/CODEOWNERS` and the `master` ruleset file in `.github/rulesets/`.
 - Learning loop: the `retro:collect` script, the monthly retro workflow, the `retro` skill and the lessons log in `docs/retros/`.
 
@@ -76,9 +76,10 @@ compose.test.yml local Postgres 16 for integration tests
 compose.smoke.yml smoke-test stack for the built images (Postgres, backend, frontend on :8081)
 Dockerfile.front production frontend image: Node builds frontend/dist, nginx serves it
 backend/Dockerfile.back  production API image; built from the root with the root lockfile
-nginx/default.conf  nginx config: SPA fallback, /api/ proxy to the backend service
+nginx/templates/default.conf.template  nginx config: SPA fallback, /api/ proxy; resolver and backend host from the environment
 .dockerignore    keeps node_modules, dist, .git and .env files out of image builds
-docker-compose.yml production compose file (frontend + backend images, tag from IMAGE_TAG)
+docker-compose.yml compose file for running both images locally (tag from IMAGE_TAG)
+k8s/             Kustomize manifests for namespace portfolio: postgres (seeded from backend/db/), backend, frontend
 .mcp.json        read-only MCP servers (GitHub, Playwright)
 ```
 
@@ -109,7 +110,7 @@ docker-compose.yml production compose file (frontend + backend images, tag from 
 ## Boundaries
 
 - Never read, print or edit `.env` files (`backend/.env` holds database credentials).
-- Never touch production: the GHCR images, the web server, the `production` environment and its secrets, the live site, or the `gh-pages` branch.
+- Never touch production: the GHCR images, the Kubernetes cluster, the `production` environment and its secrets, the live site, or the `gh-pages` branch.
 - Never skip the pre-commit hook (`--no-verify`). Fix the step it names.
 - No destructive git (force-push, history rewrites, branch deletion, `reset --hard` on shared work) without approval.
 - Never merge, approve PRs, enable auto-merge, or push to `master`. A human merges.
@@ -260,14 +261,14 @@ A human merges, only after every check has finished.
 
 ## Deploy
 
-`.github/workflows/images.yml` deploys every push to `master` (spec: [image-pipeline](docs/specs/image-pipeline.md)). There is no Jenkins.
+`.github/workflows/images.yml` deploys every push to `master` to the kubeadm cluster at home (specs: [image-pipeline](docs/specs/image-pipeline.md), [k8s-deploy](docs/specs/k8s-deploy.md)). There is no Jenkins and no Compose host.
 
 1. `build` builds both images from the root context, runs `compose.smoke.yml` and checks `/`, `/blog` and `/api/blog` on port 8081, then pushes `:latest` and `:<sha>` to GHCR with `GITHUB_TOKEN`.
-2. `deploy` (environment `production`) joins the tailnet as `tag:ci`, copies `docker-compose.yml` and the backend env to the server over SSH, runs `IMAGE_TAG=<sha> docker compose pull` and `up -d`, removes the env file, and checks `/` and `/api/blog`.
+2. `deploy` (environment `production`) joins the tailnet as `tag:ci` with `--accept-routes`, writes `KUBECONFIG` (ServiceAccount `github-deploy`, namespace `portfolio` only), creates Secret `postgres-auth` once, applies `k8s/` with both images pinned to the commit SHA, waits for the three rollouts (180 s each), checks `/` and `/api/blog` through `kubectl port-forward`, and removes the kubeconfig.
 
-PR runs only build and smoke-test; they never log in, push or deploy. Rollback, on the server: `IMAGE_TAG=<older sha> docker compose up -d`.
+PR runs only build and smoke-test; they never log in, push or deploy. Rollback: `kubectl -n portfolio rollout undo deployment/frontend` (and `deployment/backend`), or re-run `Images` on an older `master` commit. Postgres keeps no data of its own: every new pod loads `backend/db/schema.sql` and `seed.sql`, so a new blog post is a PR to `seed.sql`.
 
-**Human setup (once).** Tailscale on the server, a `tag:ci` ACL and OAuth client, a deploy SSH key, the `production` environment with `TS_OAUTH_CLIENT_ID`, `TS_OAUTH_SECRET`, `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS` and `DB_ENV`, the optional `DEPLOY_PATH` variable (default `/var/lib/jenkins`), and Actions write access on both GHCR packages. Exact steps are in the spec. Agents never set secrets or touch the server.
+**Human setup (once).** A Tailscale `tag:ci` grant to the API server on TCP 6443 and an OAuth client, a subnet router on the LAN for that address, the `portfolio` namespace with ServiceAccount `github-deploy` and its token, public GHCR packages, and the `production` secrets `TS_OAUTH_CLIENT_ID`, `TS_OAUTH_SECRET` and `KUBECONFIG`. The steps are in the setup walkthrough. Agents never set secrets or touch the cluster.
 
 ## Learning loop
 
