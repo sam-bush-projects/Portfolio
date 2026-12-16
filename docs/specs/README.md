@@ -52,4 +52,4 @@ Put a spec's tests in `describe("<spec-slug>")`, with each test named `it("AC-n:
 | [backend-image](backend-image.md)     | feature | root, backend           | approved (AC-6, AC-7 pending; AC-8 after merge) |
 | [image-pipeline](image-pipeline.md)   | feature | root                    | approved (AC-10 to AC-12 pending)               |
 | [compose-restart](compose-restart.md) | feature | root                    | approved (AC-2 pending after merge)             |
-| [k8s-deploy](k8s-deploy.md)           | feature | root, backend           | approved (AC-6, AC-9, AC-10 pending)            |
+| [k8s-deploy](k8s-deploy.md)           | feature | root, backend           | approved (AC-9, AC-10 pending after merge)      |

@@ -41,7 +41,7 @@ nginx: `Dockerfile.front` copies the template to `/etc/nginx/templates/default.c
 
 `deploy` job (master pushes only, environment `production`, 10 min):
 
-1. `tailscale/github-action@v4` with the OAuth secrets, `tags: tag:ci` and `args: --accept-routes`.
+1. `tailscale/github-action@v4` with the OAuth secrets and `tags: tag:ci`. The action runs `tailscale up --accept-routes` itself, so the runner reaches the API server through the subnet router.
 2. Write `secrets.KUBECONFIG` to `$RUNNER_TEMP/kubeconfig` (mode 600) through an `env:` variable, and export `KUBECONFIG`.
 3. Create Secret `postgres-auth` with a random `password` (`openssl rand -hex 24`) only if it doesn't exist; a re-deploy keeps the password.
 4. Write a temporary overlay whose `resources` is the repo's `k8s/` and whose `images` set both images' `newTag` to the commit SHA; `kubectl apply -k` it.
@@ -61,7 +61,7 @@ Rollback: `kubectl -n portfolio rollout undo deployment/frontend` (and `deployme
 - **AC-4:** Given a fresh Postgres 16 schema, when the integration test applies `backend/db/schema.sql` then `backend/db/seed.sql` and calls `GET /blog` through `createApp`, then it returns 11 posts, the first titled `The Genesis: Why Start a Blog?` and the last `Time to renew my CompTIA certs again`, each with non-empty content. Proof: `backend/test-int/seed.int.test.js`
 - **AC-5:** Given `nginx/templates/default.conf.template` and `Dockerfile.front`, when the harness test reads them, then `location /` has `try_files $uri $uri/ /index.html`; `location /api/` has `resolver ${NGINX_LOCAL_RESOLVERS}`, `set $backend ${BACKEND_HOST};`, `rewrite ^/api/(.*)$ /$1 break;` and `proxy_pass http://$backend;`; and the final stage copies the template to `/etc/nginx/templates/default.conf.template` and sets `NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1` and `BACKEND_HOST=backend:8080`. Proof: `harness/k8s-deploy.test.js`
 - **AC-6:** Given this PR, when `Images` runs on it, then `build` is green with `ok: /`, `ok: /blog` and `ok: /api/blog` from the unchanged Compose smoke test, so the template works under Docker. Live procedure: `gh pr checks <n>` and the job log.
-- **AC-7:** Given the `deploy` job in `images.yml`, when the harness test parses it, then it keeps environment `production`, `timeout-minutes: 10` and `needs: build`; its Tailscale step has `tags: tag:ci` and `args` containing `--accept-routes`; a step runs `kubectl apply -k`; it runs `kubectl rollout status` with `--timeout=180s` for all three Deployments; and an `if: always()` step removes the kubeconfig file. Proof: `harness/k8s-deploy.test.js`
+- **AC-7:** Given the `deploy` job in `images.yml`, when the harness test parses it, then it keeps environment `production`, `timeout-minutes: 10` and `needs: build`; its Tailscale step has `tags: tag:ci` and no `--accept-routes` in `args` (the action passes that flag itself, and a second copy makes `tailscale up` exit 2); a step runs `kubectl apply -k`; it runs `kubectl rollout status` with `--timeout=180s` for all three Deployments; and an `if: always()` step removes the kubeconfig file. Proof: `harness/k8s-deploy.test.js`
 - **AC-8:** Given the `deploy` job, when the harness test reads its steps, then no `run:` contains `ssh`, `scp`, `docker compose` or `${{ secrets.`, and the job doesn't reference `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`, `DB_ENV` or `DEPLOY_PATH`. Proof: `harness/k8s-deploy.test.js`
 - **AC-9:** Given the human setup is done and this PR is merged, when `Images` runs on `master`, then `deploy` is green with `ok: /` and `ok: /api/blog`, and `kubectl -n portfolio get pods` shows 1 postgres, 2 backend and 2 frontend pods Ready. Live procedure, after merge.
 - **AC-10:** Given AC-9, when a human runs `kubectl -n portfolio delete pod -l app=postgres` and waits for the new pod to be Ready, then `kubectl -n portfolio port-forward svc/frontend 8081:80` and `curl -s localhost:8081/api/blog` return the same 11 posts. Live procedure, after merge.
@@ -78,6 +78,8 @@ Rollback: `kubectl -n portfolio rollout undo deployment/frontend` (and `deployme
 - 2026-12-13: Deploy to the kubeadm cluster with GitHub Actions; no Jenkins, no Compose host. By the repo owner.
 - 2026-12-15: The API server is `https://k8s.samuelbush.me:6443` on 192.168.86.201 (Pi-hole record). Run Postgres in the cluster, seeded from the posts in `gh-pages:js/blog.js`, for now. By the repo owner.
 - 2026-12-16: Spec approved as drafted, with the default answers to the open questions, including striking image-pipeline AC-5 and frontend-image AC-3 and AC-4. By the repo owner (Sam, in the cutover-plan thread).
+- 2026-12-16: AC-7 reworded: the Tailscale step must not repeat `--accept-routes`, because `tailscale/github-action` passes it and a second copy failed the first deploy. Agreed by the repo owner.
+- 2026-12-16: `k8s.samuelbush.me` now points at the kube-vip VIP 192.168.86.200, held across the three control nodes; the deploy kubeconfig and the Tailscale route use that address. By the repo owner.
 
 ## Dependencies
 
@@ -87,4 +89,5 @@ Rollback: `kubectl -n portfolio rollout undo deployment/frontend` (and `deployme
 
 ## Results
 
-Live-procedure results, recorded after merge.
+- **AC-6** (2026-12-16, PR 189 at `6f65ab9`, `Images` run 49736015771): pass. `build` is green; the Compose smoke test with the nginx template logged `ok: /`, `ok: /blog` and `ok: /api/blog`, and `deploy` was skipped.
+- AC-9 and AC-10: after merge.
