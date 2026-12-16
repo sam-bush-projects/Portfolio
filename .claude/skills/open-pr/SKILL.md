@@ -16,7 +16,7 @@ description: Use when work on a branch is ready for review and the human has ask
 
 1. Check the human asked for a commit and PR. Check the branch is not `master`. If it is, create a branch first.
 2. Run `npm run check`. For frontend changes, also run `npm run build`; run `npm run test:int` or `npm run test:e2e` when those tiers changed.
-3. Stage named files only (`git add <file> …`). Write the message to a file and run `git commit -F <file>`, with a prefix such as `feat:`, `fix:` or `docs:`. The pre-commit hook runs the check; if it fails, fix the step it names.
+3. Stage named files only (`git add <file> …`). Write the message to a file, with a prefix such as `feat:`, `fix:` or `docs:`. Cloud sessions already commit as `Claude <noreply@anthropic.com>`, so run `git commit -F <file>`. If `git config user.email` is anything else, you are in a local session: run `git commit --author "Claude <noreply@anthropic.com>" -F <file>`. The commit stays signed by the human's key; only the author field changes. Add no trailer and no attribution line. The pre-commit hook runs the check; if it fails, fix the step it names.
 4. Push the branch (`git push -u origin <branch>`).
 5. Write the PR body from `.github/pull_request_template.md`. Include: the spec link; what changed; the commands run, with results; checks you skipped and why; and **Risks**, with every step only a human can do.
 6. Open the PR against `master`.

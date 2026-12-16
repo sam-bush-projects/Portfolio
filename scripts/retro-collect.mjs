@@ -10,6 +10,7 @@ const PER_PAGE = 100;
 const RED = new Set(["failure", "timed_out", "cancelled", "action_required"]);
 const REVIEWER = "github-actions[bot]";
 const AGENT_TRAILER = /^(Claude-Session:|Co-Authored-By: Claude\b)/im;
+const AGENT_AUTHORS = ["noreply@anthropic.com"];
 
 class UsageError extends Error {}
 class GhError extends Error {}
@@ -120,8 +121,10 @@ function mergedPulls(repo, since, end) {
 
 function summarize(repo, pr) {
   const commits = all(`repos/${repo}/pulls/${pr.number}/commits`);
-  const isAgent = commits.map((c) =>
-    AGENT_TRAILER.test(c.commit?.message ?? ""),
+  const isAgent = commits.map(
+    (c) =>
+      AGENT_TRAILER.test(c.commit?.message ?? "") ||
+      AGENT_AUTHORS.includes((c.commit?.author?.email ?? "").toLowerCase()),
   );
   const agentSeen = isAgent.map((_, i) => isAgent.slice(0, i).some(Boolean));
   const humanAfterAgent = isAgent.some((agent, i) => !agent && agentSeen[i]);

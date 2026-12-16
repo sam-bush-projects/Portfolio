@@ -45,7 +45,10 @@ process.stdout.write(JSON.stringify(out));
 const AGENT = (subject) =>
   `${subject}\n\n${BODY}\n\nClaude-Session: https://claude.ai/code/session_x`;
 const HUMAN = (subject) => `${subject}\n\n${BODY}`;
-const commit = (sha, message) => ({ sha, commit: { message } });
+const commit = (sha, message, email) => ({
+  sha,
+  commit: { message, ...(email ? { author: { email } } : {}) },
+});
 const run = (conclusion) => ({
   name: "check",
   status: "completed",
@@ -69,6 +72,28 @@ function fixture() {
     pr(1000 + i, `Closed filler ${i}`, { updated: "2026-11-25T00:00:00Z" }),
   );
   const pulls = [
+    // December PRs for agent-commits, newest first: paging stops on a page
+    // older than --since, so they must come before the older PRs.
+    pr(24, "Only author-only agent commits", {
+      merged: "2026-12-15T12:00:00Z",
+      updated: "2026-12-15T12:00:00Z",
+    }),
+    pr(23, "Author-only agent then human", {
+      merged: "2026-12-15T10:00:00Z",
+      updated: "2026-12-15T10:00:00Z",
+    }),
+    pr(22, "Human author, no trailer", {
+      merged: "2026-12-14T16:00:00Z",
+      updated: "2026-12-14T16:00:00Z",
+    }),
+    pr(21, "Trailer and mixed-case author", {
+      merged: "2026-12-14T14:00:00Z",
+      updated: "2026-12-14T14:00:00Z",
+    }),
+    pr(20, "Author-only agent commit", {
+      merged: "2026-12-14T10:00:00Z",
+      updated: "2026-12-14T10:00:00Z",
+    }),
     pr(7, "After the window", {
       merged: "2026-12-02T10:00:00Z",
       updated: "2026-12-02T10:00:00Z",
@@ -109,6 +134,24 @@ function fixture() {
         "feat: d\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
       ),
     ],
+    20: [commit("d1", HUMAN("feat: e"), "noreply@anthropic.com")],
+    21: [
+      commit(
+        "d2",
+        "feat: f\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+        "sam@example.com",
+      ),
+      commit("d3", HUMAN("feat: g"), "NoReply@Anthropic.com"),
+    ],
+    22: [commit("d4", HUMAN("fix: h"), "sam@example.com")],
+    23: [
+      commit("d5", HUMAN("feat: i"), "noreply@anthropic.com"),
+      commit("d6", HUMAN("fix: j"), "sam@example.com"),
+    ],
+    24: [
+      commit("d7", HUMAN("feat: k"), "noreply@anthropic.com"),
+      commit("d8", HUMAN("feat: l"), "noreply@anthropic.com"),
+    ],
   };
   const runs = {
     c1: [run("success"), run("failure")],
@@ -116,6 +159,12 @@ function fixture() {
     c3: [run("failure"), run("timed_out")],
     c4: [run("success")],
     c5: [run("success")],
+    ...Object.fromEntries(
+      ["d1", "d2", "d3", "d4", "d5", "d6", "d7", "d8"].map((sha) => [
+        sha,
+        [run("success")],
+      ]),
+    ),
   };
   const issueComments = {
     3: [
@@ -129,7 +178,7 @@ function fixture() {
   const reviewComments = {
     3: [user("copilot-pull-request-reviewer[bot]", "Bot"), user("sbush92")],
   };
-  for (const n of [1, 2, 3, 4]) {
+  for (const n of [1, 2, 3, 4, 20, 21, 22, 23, 24]) {
     f[`repos/${REPO}/pulls/${n}/commits`] = commits[n];
     f[`repos/${REPO}/issues/${n}/comments`] = issueComments[n] ?? [];
     f[`repos/${REPO}/pulls/${n}/comments`] = reviewComments[n] ?? [];
@@ -352,5 +401,52 @@ describe("learning-loop", () => {
       r.calls.some((a) => a.some((x) => /pulls\?.*page=2/.test(x))),
       "the PR list must be paged",
     );
+  });
+
+  describe("agent-commits", () => {
+    const DEC = [
+      "--since",
+      "2026-12-14",
+      "--until",
+      "2026-12-15",
+      "--repo",
+      REPO,
+      "--json",
+    ];
+    const december = () => {
+      const r = collect(DEC);
+      assert.equal(r.status, 0, r.stderr);
+      return JSON.parse(r.stdout);
+    };
+    const counts = (p) => [p.agent_commits, p.human_commits];
+    const flagged = (p) =>
+      p.needs_look.some((x) => /human commit after an agent commit/.test(x));
+
+    it("AC-1: a commit authored noreply@anthropic.com with no trailer counts as an agent commit", () => {
+      const data = december();
+      assert.deepEqual(
+        data.prs.map((p) => p.number).sort(),
+        [20, 21, 22, 23, 24],
+      );
+      assert.deepEqual(counts(prOf(data, 20)), [1, 0]);
+    });
+
+    it("AC-2: a trailer, or the author email in any case, marks an agent commit; a human email does not", () => {
+      const data = december();
+      assert.deepEqual(
+        counts(prOf(data, 21)),
+        [2, 0],
+        "trailer with a human email, and NoReply@Anthropic.com",
+      );
+      assert.deepEqual(counts(prOf(data, 22)), [0, 1]);
+    });
+
+    it("AC-3: a human commit after an author-only agent commit is flagged; author-only agent commits alone are not", () => {
+      const data = december();
+      assert.deepEqual(counts(prOf(data, 23)), [1, 1]);
+      assert.ok(flagged(prOf(data, 23)), "PR 23 should be flagged");
+      assert.deepEqual(counts(prOf(data, 24)), [2, 0]);
+      assert.ok(!flagged(prOf(data, 24)), "PR 24 should not be flagged");
+    });
   });
 });
