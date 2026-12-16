@@ -87,4 +87,5 @@ Rollback: `kubectl -n portfolio rollout undo deployment/frontend` (and `deployme
 
 ## Results
 
-Live-procedure results, recorded after merge.
+- **AC-6** (2026-12-16, PR 189 at `6f65ab9`, `Images` run 49736015771): pass. `build` is green; the Compose smoke test with the nginx template logged `ok: /`, `ok: /blog` and `ok: /api/blog`, and `deploy` was skipped.
+- AC-9 and AC-10: after merge.
