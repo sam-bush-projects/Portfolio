@@ -4,14 +4,16 @@ server {
     root /usr/share/nginx/html;
     index index.html;
 
-    # API calls go to the backend container, with /api stripped, the same as
-    # the Vite dev proxy. The backend is looked up per request through
-    # Docker's DNS, so nginx starts without it and follows a recreated
-    # backend container (a fixed host is resolved once, at startup).
+    # API calls go to the backend, with /api stripped, the same as the Vite
+    # dev proxy. The backend is looked up per request, so nginx starts without
+    # it and follows a recreated backend. The nginx image's entrypoint fills
+    # NGINX_LOCAL_RESOLVERS from /etc/resolv.conf (Docker's 127.0.0.11, or
+    # the cluster DNS) and BACKEND_HOST from the environment.
+    # Spec: docs/specs/k8s-deploy.md
     location /api/ {
-        resolver 127.0.0.11 valid=10s;
+        resolver ${NGINX_LOCAL_RESOLVERS} valid=10s;
         resolver_timeout 5s;
-        set $backend backend:8080;
+        set $backend ${BACKEND_HOST};
         rewrite ^/api/(.*)$ /$1 break;
         proxy_pass http://$backend;
         proxy_set_header Host $host;

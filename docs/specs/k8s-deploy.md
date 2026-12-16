@@ -1,5 +1,5 @@
 ---
-status: draft
+status: approved
 phase: feature
 packages: [root, backend]
 ---
@@ -31,7 +31,7 @@ Out:
 
 ## Behaviour
 
-`k8s/kustomization.yaml` sets `namespace: portfolio` and lists `postgres.yaml`, `backend.yaml` and `frontend.yaml`. It has no `Namespace` object, because the deploy identity can't create namespaces. A `configMapGenerator` named `postgres-init` packs `backend/db/schema.sql` (as `01-schema.sql`) and `backend/db/seed.sql` (as `02-seed.sql`).
+`k8s/kustomization.yaml` sets `namespace: portfolio` and lists `postgres.yaml`, `backend.yaml` and `frontend.yaml`. It has no `Namespace` object, because the deploy identity can't create namespaces. A `configMapGenerator` named `postgres-init` packs `backend/db/schema.sql` (as `01-schema.sql`) and `backend/db/seed.sql` (as `02-seed.sql`). Kustomize only reads files inside `k8s/`, so the deploy job copies both into `k8s/backend/db/` before it applies (git ignores that copy).
 
 - **postgres:** Deployment, 1 replica, `postgres:16-alpine`, `POSTGRES_USER=portfolio`, `POSTGRES_DB=portfolio`, `POSTGRES_PASSWORD` from Secret `postgres-auth` key `password`. Data on an `emptyDir`; `postgres-init` mounted at `/docker-entrypoint-initdb.d`, so every new pod starts with the schema and the 11 posts. Readiness probe `pg_isready -U portfolio`. Service `postgres` on 5432.
 - **backend:** Deployment, 2 replicas, `ghcr.io/sbush92/portfolio-backend`, env `DATABASEHOST=postgres`, `DATABASEPORT=5432`, `DATABASEUSER=portfolio`, `DATABASE=portfolio`, `DATABASEPASSWORD` from `postgres-auth`. Readiness probe TCP 8080. Service `backend` on 8080. Until Postgres is ready the backend may restart; Kubernetes retries it.
@@ -77,6 +77,7 @@ Rollback: `kubectl -n portfolio rollout undo deployment/frontend` (and `deployme
 
 - 2026-12-13: Deploy to the kubeadm cluster with GitHub Actions; no Jenkins, no Compose host. By the repo owner.
 - 2026-12-15: The API server is `https://k8s.samuelbush.me:6443` on 192.168.86.201 (Pi-hole record). Run Postgres in the cluster, seeded from the posts in `gh-pages:js/blog.js`, for now. By the repo owner.
+- 2026-12-16: Spec approved as drafted, with the default answers to the open questions, including striking image-pipeline AC-5 and frontend-image AC-3 and AC-4. By the repo owner (Sam, in the cutover-plan thread).
 
 ## Dependencies
 

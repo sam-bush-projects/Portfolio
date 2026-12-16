@@ -1,6 +1,6 @@
 const { describe, it } = require("node:test");
 const assert = require("node:assert/strict");
-const { readText, readYaml, exists } = require("./helpers");
+const { readText, exists } = require("./helpers");
 
 /**
  * Split a Dockerfile into stages. Each stage is { from, lines }, where `from`
@@ -19,15 +19,6 @@ function dockerStages(text) {
     else if (stages.length) stages.at(-1).lines.push(line);
   }
   return stages;
-}
-
-/** The body of the first `location <path> { … }` block in an nginx config. */
-function nginxLocation(conf, locationPath) {
-  const escaped = locationPath.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
-  const match = conf.match(
-    new RegExp(`location\\s+${escaped}\\s*\\{([^}]*)\\}`),
-  );
-  return match ? match[1] : null;
 }
 
 describe("frontend-image", () => {
@@ -70,35 +61,6 @@ describe("frontend-image", () => {
         `final stage copies frontend source from the build context: ${line}`,
       );
     }
-  });
-
-  it("AC-3: nginx falls back to index.html, and Dockerfile.front installs the config", () => {
-    const root = nginxLocation(readText("nginx/default.conf"), "/");
-    assert.ok(root, "expected a `location /` block");
-    assert.match(root, /try_files\s+\$uri\s+\$uri\/\s+\/index\.html\s*;/);
-    const final = stages().at(-1);
-    assert.ok(
-      final.lines.some((line) =>
-        /^COPY\s+\.?\/?nginx\/default\.conf\s+\/etc\/nginx\/conf\.d\/default\.conf$/i.test(
-          line,
-        ),
-      ),
-      "final stage should copy nginx/default.conf to /etc/nginx/conf.d/default.conf",
-    );
-  });
-
-  it("AC-4: nginx proxies /api/ to the backend service, looked up per request, with the prefix stripped", () => {
-    const api = nginxLocation(readText("nginx/default.conf"), "/api/");
-    assert.ok(api, "expected a `location /api/` block");
-    assert.match(api, /resolver\s+127\.0\.0\.11\b[^;]*;/);
-    assert.match(api, /set\s+\$backend\s+backend:8080;/);
-    assert.match(api, /rewrite\s+\^\/api\/\(\.\*\)\$\s+\/\$1\s+break;/);
-    assert.match(api, /proxy_pass\s+http:\/\/\$backend;/);
-    const compose = readYaml("docker-compose.yml");
-    assert.ok(
-      compose.services?.backend,
-      "docker-compose.yml should define a backend service",
-    );
   });
 
   it("AC-5: the root .dockerignore keeps dependencies, builds, git and env files out", () => {
