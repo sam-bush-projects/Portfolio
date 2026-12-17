@@ -34,7 +34,9 @@
       "Edit(.mcp.json)",
       "Write(.mcp.json)",
       "Edit(backend/db/**)",
-      "Write(backend/db/**)"
+      "Write(backend/db/**)",
+      "Edit(.claude/reviews/**)",
+      "Write(.claude/reviews/**)"
     ],
     "deny": [
       "Read(**/.env)",
@@ -138,6 +140,16 @@
             "timeout": 10
           }
         ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/run.sh review-gate",
+            "timeout": 10
+          }
+        ]
       }
     ],
     "PostToolUse": [
@@ -148,6 +160,18 @@
             "type": "command",
             "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/run.sh after-edit",
             "timeout": 120
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "matcher": "reviewer",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/run.sh review-record",
+            "timeout": 30
           }
         ]
       }

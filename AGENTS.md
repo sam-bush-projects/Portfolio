@@ -20,7 +20,7 @@ Exists:
   - end-to-end: Playwright against local Vite (`test:e2e`).
 - Claude Code subagents in `.claude/agents/`: planner, test-writer, implementer, reviewer.
 - Claude Code skills in `.claude/skills/`: write-spec, open-pr, add-page, add-endpoint, retro.
-- Claude Code hooks in `.claude/settings.json` and `.claude/hooks/`: secrets guard, merge guard, after-edit, stop-check.
+- Claude Code hooks in `.claude/settings.json` and `.claude/hooks/`: secrets guard, merge guard, agent-scope, after-edit, stop-check, review-gate, review-record.
 - Read-only MCP servers in `.mcp.json`: GitHub and Playwright.
 - Guardrails: a fail-closed sandbox, permission rules, the `agent-scope` hook and a credential scan (`harness/credentials.test.js`).
 - Image pipeline: `.github/workflows/images.yml` builds and smoke-tests both images on every PR; on `master` it pushes them to GHCR and deploys them to the home Kubernetes cluster over Tailscale (see Deploy).
@@ -138,6 +138,8 @@ Every cap on an agent run, and where it is set:
 | `secrets-guard` hook timeout                               | 10 s             | `.claude/settings.json`             |
 | `merge-guard` hook timeout                                 | 10 s             | `.claude/settings.json`             |
 | `agent-scope` hook timeout                                 | 10 s             | `.claude/settings.json`             |
+| `review-gate` hook timeout                                 | 10 s             | `.claude/settings.json`             |
+| `review-record` hook timeout                               | 30 s             | `.claude/settings.json`             |
 | `after-edit` hook timeout                                  | 120 s            | `.claude/settings.json`             |
 | `stop-check` hook timeout                                  | 300 s            | `.claude/settings.json`             |
 | AI reviewer `--max-turns`                                  | 30               | `.github/workflows/ai-review.yml`   |
@@ -189,9 +191,11 @@ Claude Code hooks are wired in `.claude/settings.json`. Each runs through `.clau
 | `agent-scope`   | before Edit, Write, NotebookEdit     | Enforces each project subagent's edit limits from `agent_type` (see Guardrails). Fails closed.                                                  |
 | `merge-guard`   | before Bash                          | Denies merging, auto-merge, approving, pushes to `master`/`main`, force-pushes, the `migration-reviewed` label and `--no-verify`. Fails closed. |
 | `after-edit`    | after Edit, Write                    | Formats the file, then typechecks its package (TypeScript) or lints the file (JavaScript); reports `path:line:col CODE message`.                |
+| `review-gate`   | before Bash                          | Denies `git push` of a tree with no passing in-session review record. Unlock (human only): `PORTFOLIO_REVIEW_GATE=off`. Fails closed.           |
+| `review-record` | on SubagentStop (`reviewer`)         | Records a passing reviewer report for the working tree in `.claude/reviews/`. Warns, never blocks.                                              |
 | `stop-check`    | on Stop                              | With uncommitted changes, runs `npm run check`; on failure blocks the stop once, then allows it with a warning.                                 |
 
-If no Node 22+ is found, the three guards block **every** tool call they check. Install Node (`nvm install`), or unlock with:
+If no Node 22+ is found, the four guards (`secrets-guard`, `merge-guard`, `agent-scope`, `review-gate`) block **every** tool call they check. Install Node (`nvm install`), or unlock with:
 
 ```
 mv .claude/settings.json .claude/settings.json.off
@@ -206,7 +210,7 @@ Everything here is in `.claude/settings.json` unless named. Spec: [guardrails](d
 - **Sandbox.** Claude's shell commands run in a sandbox (bubblewrap on Linux, Seatbelt on macOS). It fails closed: without it, Claude Code won't start in this repo (Anthropic-hosted cloud sessions excepted). Commands may write only in the repo and `$TMPDIR`. The network allows npm and GitHub hosts; any other host asks a human. Commands can't retry outside the sandbox.
 - **Hidden credentials.** Sandboxed commands don't see `ANTHROPIC_API_KEY`, `CLAUDE_CODE_OAUTH_TOKEN`, `GITHUB_TOKEN`, `GH_TOKEN`, `GITHUB_MCP_TOKEN` or `NPM_TOKEN`, and can't read `backend/.env`, `~/.config/gh`, `~/.aws` or `~/.npmrc`. `~/.ssh` stays readable for commit signing.
 - **Outside the sandbox** (still under the permission rules and hooks): `docker`, `git push`/`fetch`/`pull`, `npm install`/`ci`, `test:int`, `test:e2e`, `db:test:up`/`down`, `npm start`, `npm run preview` and `gh`.
-- **Permission rules.** `allow`: the check commands and `git status`/`diff`/`log`/`show`. `ask`: edits to `.claude/` settings, hooks, agents and skills, CI workflows, rulesets, CODEOWNERS, `.githooks/`, `.mcp.json` and `backend/db/`. `deny`: `.env` files, `gh pr merge`, approving and force-push. Bypass-permissions mode is off.
+- **Permission rules.** `allow`: the check commands and `git status`/`diff`/`log`/`show`. `ask`: edits to `.claude/` settings, hooks, agents and skills, CI workflows, rulesets, CODEOWNERS, `.githooks/`, `.mcp.json`, `backend/db/` and `.claude/reviews/` (only the `review-record` hook writes review records). `deny`: `.env` files, `gh pr merge`, approving and force-push. Bypass-permissions mode is off.
 - **`agent-scope`.** Planner and reviewer edit nothing; test-writer edits only tests and fixtures; implementer edits anything but tests, fixtures and specs.
 - **Credential scan.** `harness/credentials.test.js` (part of `npm run check`) fails on token, key and URL-password shapes in any tracked file. GitHub secret scanning and push protection are on; keep them on.
 - **CI.** The AI reviewer runs with the sandbox off (`--settings` in `ai-review.yml`), because hosted runners can't start bubblewrap. Its read-only tool list still limits it.

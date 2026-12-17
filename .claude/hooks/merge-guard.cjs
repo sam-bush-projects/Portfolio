@@ -8,7 +8,7 @@
 
 const { spawnSync } = require("node:child_process");
 const path = require("node:path");
-const { simpleCommands } = require("./lib/shell.cjs");
+const { simpleCommands, unwrap } = require("./lib/shell.cjs");
 const { readInput, projectDir, deny, failClosed } = require("./lib/io.cjs");
 
 const NAME = "merge-guard";
@@ -38,40 +38,7 @@ class Denied extends Error {
   }
 }
 
-const WRAPPERS = new Set([
-  "command",
-  "builtin",
-  "exec",
-  "nohup",
-  "time",
-  "sudo",
-]);
 const SHELLS = new Set(["sh", "bash", "zsh", "dash"]);
-
-/** Strip assignments and wrapper commands; return the argv that runs. */
-function unwrap(argv) {
-  let i = 0;
-  for (;;) {
-    while (i < argv.length && /^[A-Za-z_][A-Za-z0-9_]*=/.test(argv[i])) i += 1;
-    const cmd = argv[i];
-    if (cmd === undefined) return [];
-    const base = path.basename(cmd);
-    if (WRAPPERS.has(base)) {
-      i += 1;
-      while (argv[i]?.startsWith("-")) i += 1;
-    } else if (base === "env") {
-      i += 1;
-      while (
-        i < argv.length &&
-        (argv[i].startsWith("-") || argv[i].includes("="))
-      ) {
-        i += 1;
-      }
-    } else {
-      return [base, ...argv.slice(i + 1)];
-    }
-  }
-}
 
 function currentBranch(cwd) {
   const result = spawnSync(
