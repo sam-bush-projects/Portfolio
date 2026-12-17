@@ -45,3 +45,21 @@ spec:
   ports:
     - port: 80
       targetPort: 80
+---
+# The site's own LAN address from MetalLB. Spec: docs/specs/lan-address.md
+# Both annotation prefixes, so old (metallb.universe.tf) and new (metallb.io)
+# MetalLB releases pin the same address.
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend-lan
+  annotations:
+    metallb.io/loadBalancerIPs: 192.168.86.240
+    metallb.universe.tf/loadBalancerIPs: 192.168.86.240
+spec:
+  type: LoadBalancer
+  selector:
+    app: frontend
+  ports:
+    - port: 80
+      targetPort: 80
