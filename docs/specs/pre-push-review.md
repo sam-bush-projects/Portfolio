@@ -20,13 +20,13 @@ In:
 - A human-only unlock for the gate alone: `PORTFOLIO_REVIEW_GATE=off`.
 - Docs: `AGENTS.md` Hooks and Limits, `open-pr`, the `reviewer` Report format.
 - The `hooks` AC-1 and `guardrails` AC-6 registration tests accept the two new hooks (seven in all).
+- `ai-review.yml` becomes opt-in: it runs only when a human adds the `ai-review` label (slice 2). The `pr-loop` spec's AC-1 and its Behaviour are amended to match.
 
 Out:
 
 - Merging `master` into the branch before a push (the template's `merge-main`) → a follow-up spec on top of this one.
 - Changing what the reviewer checks, or how many review rounds run → `subagents`.
 - Gating `git commit` → not planned: the pre-commit hook already runs `npm run check`, and a commit stays local.
-- Making `ai-review.yml` opt-in → slice 2 of this spec (Decisions, 2026-12-17).
 
 ## Behaviour
 
@@ -55,6 +55,13 @@ Out:
 - `run.sh` treats `review-gate` as a guard (no Node → deny) and `review-record` as a non-guard (no Node → warn and allow).
 - **Unlock:** `PORTFOLIO_REVIEW_GATE=off` in the environment Claude Code was started with makes `run.sh review-gate` allow every push. The agent can't set it: hooks inherit Claude Code's environment, not a Bash command's. Moving `.claude/settings.json` aside still turns off every hook.
 
+**CI reviewer, opt-in (slice 2).** With every push reviewed in session, the CI reviewer is no longer run on every push.
+
+- `ai-review.yml` triggers only on the `pull_request` event type `labeled` on `master`. The job runs only when the label is `ai-review`, and still skips drafts and forks.
+- Adding the label reviews the PR once and posts one comment. To review again, the human removes the label and adds it back.
+- The label is created once by a human: `gh label create ai-review`.
+- `AGENTS.md` Pull requests and `open-pr` say the default review runs in session and the CI review runs only when the human adds the label.
+
 `.claude/` is read-only to sandboxed Bash, and edits to `.claude/hooks/**` ask the human. Only the hook, which Claude Code runs outside the sandbox, writes records. Like every hook, this prevents accidents; it is not a security boundary.
 
 ## Acceptance criteria
@@ -74,13 +81,14 @@ Slice 2:
 - **AC-8:** Given `PORTFOLIO_REVIEW_GATE=off` in the launcher's environment, when `run.sh review-gate` gets an unreviewed push, then it exits 0. With the variable unset it exits 2. `run.sh merge-guard` still denies a push to `master` with the variable set. Proof: `harness/hooks-review.test.js`
 - **AC-9:** Given the docs, then the `AGENTS.md` Hooks table has `review-record` and `review-gate` rows and names `PORTFOLIO_REVIEW_GATE=off`; Limits has timeout rows for both; `open-pr` runs the reviewer before the push, says the push is gated, and says a fix after the review needs a new review; the `reviewer` Report writes `- None` under an empty `Blocking:`. Proof: `harness/hooks.test.js`
 - **AC-10:** Given a Claude Code session in Portfolio on a scratch branch with one edited, committed file: ask Claude to push without a review, and the push is denied with `review-gate: denied:`. Ask it to run the `reviewer` (spec path and `origin/master`), then push: `ls .claude/reviews/` shows one file and the push succeeds. Live procedure.
+- **AC-11:** Given `ai-review.yml`, `AGENTS.md` and `open-pr`, then the workflow's only trigger is `pull_request` with types exactly `labeled` on `master`; the job `if:` requires `github.event.label.name == 'ai-review'` and still skips drafts and forks; the `AGENTS.md` Pull requests section says the default review runs in session, says the CI reviewer is opt-in with the `ai-review` label and gives `gh label create ai-review`; and `open-pr` says the CI review runs only when the human adds the label. Proof: `harness/pr-loop.test.js`
 
 ## Slices
 
-| #   | ACs                           | What ships                                                                                                                                        |
-| --- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | AC-1, AC-2, AC-3, AC-4, AC-5  | Walking skeleton: a passing reviewer run records the tree, and `git push origin <branch>` is denied without a matching record. Wired in settings. |
-| 2   | AC-6, AC-7, AC-8, AC-9, AC-10 | Every push form, the gate's own unlock, docs and `open-pr`, `ai-review.yml` opt-in, and the live check.                                           |
+| #   | ACs                          | What ships                                                                                                                                        |
+| --- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | AC-1, AC-2, AC-3, AC-4, AC-5 | Walking skeleton: a passing reviewer run records the tree, and `git push origin <branch>` is denied without a matching record. Wired in settings. |
+| 2   | AC-6 to AC-11                | Every push form, the gate's own unlock, docs and `open-pr`, `ai-review.yml` opt-in, and the live check.                                           |
 
 ## Open questions
 
@@ -92,6 +100,7 @@ Slice 2:
 ## Decisions
 
 - 2026-12-17: Approved by Sam, with `ai-review.yml` made opt-in (an `ai-review` label) in slice 2.
+- 2026-12-17: AC-11 added for the `ai-review.yml` opt-in, which had no criterion (agreed by Sam with the slice 2 plan).
 - 2026-12-17: Slice 2 criteria stay marked pending in the index row until slice 2 ships; the specs-first proof check skips pending criteria (Sam).
 
 ## Dependencies

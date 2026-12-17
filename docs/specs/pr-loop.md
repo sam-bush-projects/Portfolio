@@ -20,7 +20,7 @@ PRs reach `master` with nothing enforced: the CI checks run but aren't required,
 
 In:
 
-- `.github/workflows/ai-review.yml`: one Claude review comment per PR update, using the `reviewer` agent;
+- `.github/workflows/ai-review.yml`: one Claude review comment each time a human adds the `ai-review` label (opt-in, amended 2026-12-17), using the `reviewer` agent;
 - `scripts/pr-spec-path.mjs`: reads the spec path from the PR body (untrusted text) and checks it strictly;
 - `.github/CODEOWNERS`, rewritten to `* @sbush92`;
 - `.github/rulesets/master.json`: the ruleset for `master`, kept in the repo and applied by a human with one `gh api` command;
@@ -39,7 +39,7 @@ Out:
 
 ### AI reviewer (`.github/workflows/ai-review.yml`)
 
-- **Triggers:** `pull_request` events `opened`, `synchronize`, `reopened` and `ready_for_review` on `master`.
+- **Triggers (amended 2026-12-17, `pre-push-review` AC-11):** only the `pull_request` event type `labeled` on `master`, and the job runs only when the label is `ai-review`. Adding the label reviews the PR once; to review again, remove the label and add it back. Every push is already reviewed in session (`pre-push-review`). Before the amendment it ran on `opened`, `synchronize`, `reopened` and `ready_for_review`.
 - **Skips:**
   - drafts (`github.event.pull_request.draft == false`);
   - forks (`head.repo.full_name == github.repository`), because a fork PR gets no secrets.
@@ -107,8 +107,8 @@ Then add the secret under Settings → Secrets and variables → Actions:
 ## Acceptance criteria
 
 - **AC-1:** Given `ai-review.yml`, when the harness test parses it, then:
-  - its triggers are `pull_request` with exactly `opened`, `synchronize`, `reopened` and `ready_for_review` on `master`;
-  - its job `if:` skips drafts and forks;
+  - its triggers are `pull_request` with types exactly `labeled` on `master` (amended 2026-12-17; was `opened`, `synchronize`, `reopened` and `ready_for_review`);
+  - its job `if:` requires the `ai-review` label (amended 2026-12-17), and skips drafts and forks;
   - `timeout-minutes` is 10;
   - permissions are exactly `contents: read`, `pull-requests: write` and `id-token: write`;
   - concurrency cancels in-progress runs per PR.
@@ -171,6 +171,7 @@ Then add the secret under Settings → Secrets and variables → Actions:
 - 2026-12-09: A Claude reviewer replaces Copilot review (Q1).
 - 2026-12-09: Signed commits are required (Q6). This session's commits are Verified on GitHub.
 - 2026-12-09: Spec approved as drafted, with `opus` for the CI reviewer, by the repo owner.
+- 2026-12-17: The AI reviewer is opt-in with the `ai-review` label (Sam; `pre-push-review` slice 2, AC-11). AC-1 is amended to match.
 - 2026-12-09: `connected-tools` AC-6 stays pending until the repo owner runs it, so the scope item that records it is dropped from this PR.
 
 ## Dependencies

@@ -65,18 +65,14 @@ function argValue(args, name) {
 }
 
 describe("pr-loop", () => {
-  it("AC-1: ai-review runs on non-draft, same-repo PRs to master, with a timeout and least permissions", () => {
+  it("AC-1: ai-review runs only when the ai-review label is added to a non-draft, same-repo PR to master, with a timeout and least permissions", () => {
     const wf = workflow();
     const on = wf.on ?? wf[true];
     assert.deepEqual(Object.keys(on), ["pull_request"], "only pull_request");
-    assert.deepEqual([...on.pull_request.types].sort(), [
-      "opened",
-      "ready_for_review",
-      "reopened",
-      "synchronize",
-    ]);
+    assert.deepEqual(on.pull_request.types, ["labeled"]);
     assert.deepEqual(on.pull_request.branches, ["master"]);
     const j = job();
+    assert.match(j.if, /github\.event\.label\.name == 'ai-review'/);
     assert.match(j.if, /github\.event\.pull_request\.draft == false/);
     assert.match(
       j.if,
@@ -335,5 +331,44 @@ describe("pr-hygiene", () => {
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe("pre-push-review", () => {
+  it("AC-11: ai-review.yml triggers only on the labeled event and its job requires the ai-review label", () => {
+    const wf = workflow();
+    const on = wf.on ?? wf[true];
+    assert.deepEqual(Object.keys(on), ["pull_request"]);
+    assert.deepEqual(on.pull_request.types, ["labeled"]);
+    assert.deepEqual(on.pull_request.branches, ["master"]);
+    const j = job();
+    assert.match(j.if, /github\.event\.label\.name == 'ai-review'/);
+    assert.match(j.if, /github\.event\.pull_request\.draft == false/);
+    assert.match(
+      j.if,
+      /github\.event\.pull_request\.head\.repo\.full_name == github\.repository/,
+    );
+  });
+
+  it("AC-11: AGENTS.md Pull requests says review runs in session by default and the CI reviewer is opt-in", () => {
+    const text = section(readText("AGENTS.md"), "Pull requests");
+    assert.ok(text, "AGENTS.md has no Pull requests section");
+    assert.match(text, /in session/i);
+    assert.match(text, /default/i);
+    assert.match(text, /opt-in/i);
+    assert.match(text, /`ai-review`/);
+    assert.ok(
+      text.includes("gh label create ai-review"),
+      "must give gh label create ai-review",
+    );
+  });
+
+  it("AC-11: open-pr says the CI review runs only when the human adds the ai-review label", () => {
+    const text = readText(".claude/skills/open-pr/SKILL.md");
+    assert.match(
+      text,
+      /(only|opt-in)[^\n]*`?ai-review`? label|`?ai-review`? label[^\n]*(only|opt-in)|human adds[^\n]*`?ai-review`?/i,
+    );
+    assert.match(text, /human/i);
   });
 });

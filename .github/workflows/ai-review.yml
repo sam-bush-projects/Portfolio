@@ -1,4 +1,6 @@
-# AI review: one comment per PR push from the reviewer agent, run in CI.
+# AI review: opt-in. Runs the reviewer agent in CI and posts one comment when a
+# human adds the `ai-review` label to a PR. To review again, remove the label
+# and add it back. The default review runs in session before every push.
 # Spec: docs/specs/pr-loop.md
 #
 # The PR body is untrusted. It reaches only scripts/pr-spec-path.mjs, through
@@ -7,17 +9,17 @@ name: AI review
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [labeled]
     branches: [master]
-
-concurrency:
-  group: ai-review-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
 
 jobs:
   ai-review:
-    # Drafts wait; fork PRs get no secrets.
-    if: github.event.pull_request.draft == false && github.event.pull_request.head.repo.full_name == github.repository
+    # Only the ai-review label. A draft is skipped: add the label once it is ready. Fork PRs get no secrets.
+    if: github.event.label.name == 'ai-review' && github.event.pull_request.draft == false && github.event.pull_request.head.repo.full_name == github.repository
+    # In the job, so a skipped run for an unrelated label can't cancel a review.
+    concurrency:
+      group: ai-review-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

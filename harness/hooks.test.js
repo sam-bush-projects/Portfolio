@@ -328,4 +328,57 @@ describe("pre-push-review", () => {
     assert.equal(r.status, 0, r.stderr);
     assert.match(r.stderr, /^review-record: skipped: no Node 22\+ found/);
   });
+
+  it("AC-9: the AGENTS.md Hooks table and Limits table cover review-record and review-gate", () => {
+    const agents = readText("AGENTS.md");
+    const hooks = section(agents, "Hooks");
+    for (const name of ["review-record", "review-gate"]) {
+      assert.match(hooks, new RegExp("\\|\\s*`" + name + "`"), `${name} row`);
+    }
+    assert.ok(
+      hooks.includes("PORTFOLIO_REVIEW_GATE=off"),
+      "Hooks must name PORTFOLIO_REVIEW_GATE=off",
+    );
+    const limits = section(agents, "Limits");
+    for (const name of ["review-record", "review-gate"]) {
+      assert.match(
+        limits,
+        new RegExp("`" + name + "`\\s+hook timeout"),
+        `${name} timeout row`,
+      );
+    }
+  });
+
+  it("AC-9: open-pr runs the reviewer before the push, says the push is gated, and says a fix needs a new review", () => {
+    const steps = section(readText(".claude/skills/open-pr/SKILL.md"), "Steps")
+      .split("\n")
+      .filter((l) => /^\d+\.\s/.test(l));
+    const reviewAt = steps.findIndex((l) =>
+      /\b(run|launch|start)\b[^.\n]{0,40}(`reviewer`|reviewer (sub)?agent)/i.test(
+        l,
+      ),
+    );
+    const pushAt = steps.findIndex((l) => /git push/.test(l));
+    assert.notEqual(reviewAt, -1, "no step runs the reviewer");
+    assert.notEqual(pushAt, -1, "no step pushes");
+    assert.ok(
+      reviewAt < pushAt,
+      `the reviewer step (${reviewAt + 1}) must come before the push step (${pushAt + 1})`,
+    );
+    const text = steps.join("\n");
+    assert.match(text, /review-gate/);
+    assert.match(
+      text,
+      /(fix|change|edit|commit)[^\n]*(after|following)[^\n]*review[^\n]*new review|new review[^\n]*(after|if)[^\n]*(fix|change)|needs? a new review/i,
+    );
+  });
+
+  it("AC-9: the reviewer Report writes - None under an empty Blocking:", () => {
+    const text = readText(".claude/agents/reviewer.md");
+    const report = text.slice(text.indexOf("## Report"));
+    assert.match(report, /Blocking:[^\n]*\n\s*- <[^\n]*\n/);
+    assert.match(report, /(^|\n)[^\n]*- None[^\n]*/);
+    assert.match(report, /None/);
+    assert.match(report, /Blocking:[\s\S]*None[\s\S]*Should-fix:/);
+  });
 });

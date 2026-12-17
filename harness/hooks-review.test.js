@@ -4,11 +4,13 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { runHook, toolCall } = require("./hook-run");
+const { runHook, toolCall, HOOKS_DIR } = require("./hook-run");
 const { cleanEnv } = require("../test-support/clean-env.cjs");
 
 // Spec: docs/specs/pre-push-review.md (slice 1: AC-1, AC-2, AC-3, AC-5;
-// AC-4 is in hooks.test.js).
+// slice 2: AC-6, AC-7, AC-8; AC-4 and AC-9 are in hooks.test.js, AC-11 in
+// pr-loop.test.js, AC-10 is a live procedure). AC-6 to AC-8 characterize
+// behaviour slice 1 already ships, so they pass on first run.
 
 const PASSING = [
   "Spec: docs/specs/x.md   Base: origin/master   Head: abc1234",
@@ -218,5 +220,143 @@ describe("pre-push-review", () => {
       fs.readFileSync(path.join(reviewsDir(), files[0]), "utf8"),
     );
     assert.equal(data.agent_id, "agent-1");
+  });
+
+  function gateIn(command, cwd) {
+    return runHook("review-gate", toolCall("Bash", { command }, { cwd }), {
+      cwd,
+      projectDir: repo,
+    });
+  }
+
+  function reviewHere() {
+    const rec = record(PASSING);
+    assert.equal(rec.status, 0, rec.stderr);
+    assert.equal(records().length, 1, "one record");
+  }
+
+  it("AC-6: one more commit after the review makes the gate deny, naming the new tree", () => {
+    reviewHere();
+    assert.equal(gate("git push origin feature").status, 0);
+    fs.writeFileSync(path.join(repo, "a.js"), "changed\n");
+    git("add", "a.js");
+    commit("-m", "more");
+    const r = gate("git push origin feature");
+    assert.equal(r.status, 2, r.stdout);
+    assert.match(r.stderr, /^review-gate: denied:/);
+    assert.ok(
+      r.stderr.includes(tree().slice(0, 7)),
+      `stderr must name the new short tree ${tree().slice(0, 7)}: ${r.stderr}`,
+    );
+  });
+
+  // [name, command, reviewed, verdict, stderr pattern for a deny]
+  const CASES = [
+    ["no refspec pushes HEAD", "git push", true, "allow"],
+    ["no refspec, unreviewed HEAD", "git push origin", false, "deny"],
+    ["HEAD:x", "git push origin HEAD:x", true, "allow"],
+    ["feature:x", "git push origin feature:x", true, "allow"],
+    ["-u origin x", "git push -u origin x", true, "allow"],
+    ["-u origin x, unreviewed", "git push -u origin x", false, "deny"],
+    [
+      "git -C <dir> push",
+      "git -C {repo} push origin x",
+      true,
+      "allow",
+      undefined,
+      "elsewhere",
+    ],
+    [
+      "cd <dir> && git push",
+      "cd {repo} && git push origin x",
+      true,
+      "allow",
+      undefined,
+      "elsewhere",
+    ],
+    ["push after &&", "echo hi && git push origin x", true, "allow"],
+    [
+      "push after &&, unreviewed",
+      "echo hi && git push origin x",
+      false,
+      "deny",
+    ],
+    ["behind env", "env FOO=1 git push origin x", false, "deny"],
+    ["behind VAR=1", "VAR=1 git push origin x", false, "deny"],
+    ["quoted git push inside echo", 'echo "git push origin x"', false, "allow"],
+    ["delete :x", "git push origin :x", false, "allow"],
+    ["--delete x", "git push origin --delete x", false, "allow"],
+    ["-d x", "git push origin -d x", false, "allow"],
+    ["--all", "git push --all origin", true, "deny", /push one branch/],
+    [
+      "--branches",
+      "git push --branches origin",
+      true,
+      "deny",
+      /push one branch/,
+    ],
+    ["--mirror", "git push --mirror origin", true, "deny", /push one branch/],
+    ["--tags", "git push --tags origin", true, "deny", /push one branch/],
+    ["--git-dir", "git --git-dir=.git push origin x", true, "deny"],
+    ["a source that doesn't exist", "git push origin nope:x", true, "deny"],
+  ];
+
+  for (const [name, command, reviewed, verdict, extra, where] of CASES) {
+    it(`AC-7: ${name} → ${verdict}`, () => {
+      git("branch", "x");
+      if (reviewed) reviewHere();
+      const cmd = command.replaceAll("{repo}", repo);
+      const r = where === "elsewhere" ? gateIn(cmd, scratch) : gate(cmd);
+      if (verdict === "allow") {
+        assert.equal(r.status, 0, `${command}: ${r.stderr}`);
+      } else {
+        assert.equal(r.status, 2, `${command}: ${r.stdout}`);
+        // git errors and --git-dir deny as "internal error, blocking"
+        assert.match(r.stderr, /^review-gate: /);
+        if (extra instanceof RegExp) assert.match(r.stderr, extra);
+      }
+    });
+  }
+
+  describe("launcher", () => {
+    const launch = (hook, input, env = {}) =>
+      spawnSync("/bin/sh", [path.join(HOOKS_DIR, "run.sh"), hook], {
+        cwd: repo,
+        input: JSON.stringify(input),
+        encoding: "utf8",
+        env: { ...cleanEnv(), CLAUDE_PROJECT_DIR: repo, ...env },
+        timeout: 120_000,
+      });
+    const push = (command) => toolCall("Bash", { command }, { cwd: repo });
+
+    it("AC-8: PORTFOLIO_REVIEW_GATE=off lets run.sh review-gate allow an unreviewed push; unset denies", () => {
+      const input = push("git push origin feature");
+      const off = launch("review-gate", input, {
+        PORTFOLIO_REVIEW_GATE: "off",
+      });
+      assert.equal(off.status, 0, off.stderr);
+      const delEnv = cleanEnv();
+      delete delEnv.PORTFOLIO_REVIEW_GATE;
+      const on = spawnSync(
+        "/bin/sh",
+        [path.join(HOOKS_DIR, "run.sh"), "review-gate"],
+        {
+          cwd: repo,
+          input: JSON.stringify(input),
+          encoding: "utf8",
+          env: { ...delEnv, CLAUDE_PROJECT_DIR: repo },
+          timeout: 120_000,
+        },
+      );
+      assert.equal(on.status, 2, on.stderr);
+      assert.match(on.stderr, /^review-gate: denied:/);
+    });
+
+    it("AC-8: merge-guard still denies a push to master with the gate unlocked", () => {
+      const r = launch("merge-guard", push("git push origin master"), {
+        PORTFOLIO_REVIEW_GATE: "off",
+      });
+      assert.equal(r.status, 2, r.stdout);
+    });
   });
 });
