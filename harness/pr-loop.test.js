@@ -10,6 +10,7 @@ const {
   readJson,
   readYaml,
   exists,
+  h2Headings,
   section,
   table,
 } = require("./helpers");
@@ -273,5 +274,66 @@ describe("pr-loop", () => {
 
     const openPr = readText(".claude/skills/open-pr/SKILL.md");
     assert.doesNotMatch(openPr, /until then there is none/i);
+  });
+});
+
+const PR_TEMPLATE = ".github/pull_request_template.md";
+const PR_TEMPLATE_HEADINGS = [
+  "What changed and why",
+  "Spec",
+  "Acceptance criteria",
+  "Commands run",
+  "Risks",
+  "Reviewer checklist",
+];
+
+/** The template's example `Spec:` line, or undefined. */
+function templateSpecLine() {
+  const spec = section(readText(PR_TEMPLATE), "Spec") ?? "";
+  return spec.split("\n").find((line) => /^Spec: docs\/specs\//.test(line));
+}
+
+describe("pr-hygiene", () => {
+  it("AC-1: the PR template has the six headings in order, a Spec: line and an AC / Proved by / Status table", () => {
+    assert.ok(exists(PR_TEMPLATE), `${PR_TEMPLATE} is missing`);
+    const text = readText(PR_TEMPLATE);
+    assert.deepEqual(h2Headings(text), PR_TEMPLATE_HEADINGS);
+    assert.match(
+      section(text, "Spec") ?? "",
+      /^Spec: docs\/specs\//m,
+      "the Spec section has no `Spec: docs/specs/` line",
+    );
+    const headerLine = (section(text, "Acceptance criteria") ?? "")
+      .split("\n")
+      .find((line) => /^\s*\|/.test(line));
+    assert.ok(headerLine, "the Acceptance criteria section has no table");
+    const cells = headerLine
+      .trim()
+      .replace(/^\||\|$/g, "")
+      .split("|")
+      .map((cell) => cell.trim());
+    assert.deepEqual(cells, ["AC", "Proved by", "Status"]);
+  });
+
+  it("AC-2: the template's Spec: line, with a real slug, resolves through pr-spec-path", () => {
+    const line = templateSpecLine();
+    assert.ok(line, `${PR_TEMPLATE} has no example \`Spec: docs/specs/\` line`);
+    const body = line.replace(/<[^>]*>/g, "pr-hygiene");
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "spec-path-"));
+    const output = path.join(dir, "out");
+    try {
+      const r = spawnSync(process.execPath, [path.join(repoRoot, SCRIPT)], {
+        cwd: repoRoot,
+        encoding: "utf8",
+        env: { ...cleanEnv(), PR_BODY: body, GITHUB_OUTPUT: output },
+      });
+      assert.equal(r.status, 0, r.stderr);
+      assert.equal(
+        fs.readFileSync(output, "utf8"),
+        "path=docs/specs/pr-hygiene.md\n",
+      );
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

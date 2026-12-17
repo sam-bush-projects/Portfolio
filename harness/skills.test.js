@@ -226,3 +226,63 @@ describe("agent-commits", () => {
     assert.doesNotMatch(body, /Co-Authored-By/i);
   });
 });
+
+/** The numbered steps of a Steps section, each with its continuation lines. */
+function numberedSteps(steps) {
+  const out = [];
+  for (const line of steps.split("\n")) {
+    if (/^\d+\.\s/.test(line)) out.push(line);
+    else if (out.length > 0) out[out.length - 1] += `\n${line}`;
+  }
+  return out;
+}
+
+describe("pr-hygiene", () => {
+  it("AC-3: open-pr branches from the latest master, checks the commit, uses the template and drafts before a fix", () => {
+    const { body } = skill("open-pr");
+    const steps = numberedSteps(section(body, "Steps") ?? "");
+    assert.ok(steps.length > 0, "open-pr Steps has no numbered steps");
+    const branchAt = steps.findIndex(
+      (s) =>
+        s.includes("git fetch origin master") &&
+        s.includes("git switch --no-track -c"),
+    );
+    assert.notEqual(
+      branchAt,
+      -1,
+      "no step runs `git fetch origin master` and `git switch --no-track -c`",
+    );
+    const showAt = steps.findIndex((s) => s.includes("git show --stat HEAD"));
+    assert.ok(
+      showAt > branchAt,
+      "a step after branching must run `git show --stat HEAD`",
+    );
+    assert.ok(
+      steps.some((s) => s.includes("`.github/pull_request_template.md`")),
+      "no step names `.github/pull_request_template.md`",
+    );
+    assert.ok(
+      steps.some((s) =>
+        /draft[\s\S]*before pushing a fix|before pushing a fix[\s\S]*draft/i.test(
+          s,
+        ),
+      ),
+      "no step says to mark the PR draft before pushing a fix",
+    );
+  });
+
+  it("AC-4: open-pr puts unfixed should-fix findings under Risks; AGENTS.md says start from the latest master", () => {
+    const { body } = skill("open-pr");
+    assert.match(
+      body,
+      /should-fix[^\n]*(don't|not) fix[^\n]*Risks/i,
+      "open-pr must list unfixed should-fix findings under Risks",
+    );
+    const conventions = section(readText("AGENTS.md"), "Conventions") ?? "";
+    assert.match(
+      conventions,
+      /start every task from the latest `?master`?/i,
+      "AGENTS.md Conventions must say to start every task from the latest master",
+    );
+  });
+});
