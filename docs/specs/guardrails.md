@@ -147,7 +147,7 @@ The Subagents section no longer says that no hook enforces the edit limits.
 
   Proof: `harness/hooks-agent-scope.test.js`
 
-- **AC-6:** Given `.claude/settings.json`, when its hooks are read, then exactly five hooks are registered through the launcher: the four from [hooks](hooks.md) and `agent-scope` (PreToolUse, `Edit|MultiEdit|Write|NotebookEdit`, 10 s). Proof: `harness/hooks.test.js`
+- **AC-6:** Given `.claude/settings.json`, when its hooks are read, then `agent-scope` is registered through the launcher (PreToolUse, `Edit|MultiEdit|Write|NotebookEdit`, 10 s), and exactly seven hooks in all: the four from [hooks](hooks.md), `agent-scope`, and the two from [pre-push-review](pre-push-review.md) (amended 2026-12-17). Proof: `harness/hooks.test.js`
 - **AC-7:** Given the tracked files, when the credential scan runs, then it finds nothing. Given a temporary file with each sample shape (built at run time), then it reports each file and line, and does not print the match. Given `${DB_PASSWORD}`-style placeholders and the `compose.test.yml` test password, then it reports nothing. Proof: `harness/credentials.test.js`
 - **AC-8:** Given `.github/workflows/ai-review.yml`, when `claude_args` is read, then it holds `--settings` with JSON whose `sandbox.enabled` is `false`, and the rest of its pr-loop checks still pass. Proof: `harness/guardrails.test.js`
 - **AC-9:** Given `.gitignore`, `.prettierignore` and `eslint.config.mjs`, when they are read, then each ignores `.claude/worktrees/`. Proof: `harness/guardrails.test.js`
@@ -173,6 +173,7 @@ None. All were decided on approval (see Decisions).
 - 2026-12-09: `agent-scope` is a fifth `settings.json` hook, and the [hooks](hooks.md) spec's AC-1 is amended from four hooks to five (repo owner). Frontmatter hooks were rejected because Claude Code skips them until the folder is trusted and in `-p` sessions, so they fail open.
 - 2026-12-09: `gh *` runs outside the sandbox and keeps `GH_TOKEN`; the merge guard and the `deny` rules still apply (repo owner).
 - 2026-12-09: `autoAllowBashIfSandboxed` stays unset (false), so sandboxed commands still go through the permission rules (repo owner).
+- 2026-12-17: AC-6 amended: `agent-scope` is one of seven hooks, after [pre-push-review](pre-push-review.md) adds `review-gate` and `review-record` (Sam approved that spec). Edit and Write on `.claude/reviews/**` ask the human, so only the hook writes review records without a prompt.
 
 ## Dependencies
 

@@ -3,17 +3,24 @@
 # Hooks start in a bare /bin/sh without the user's profile, so find Node
 # (22 or later) ourselves, in the same order as .githooks/pre-commit.
 # If none is found, the guards fail closed (block every call) and the others
-# allow with a warning. Unlock: mv .claude/settings.json .claude/settings.json.off
+# allow with a warning. Guards: secrets-guard, merge-guard, agent-scope, review-gate.
+# Unlock: mv .claude/settings.json .claude/settings.json.off
+# review-gate alone: a human starts Claude Code with PORTFOLIO_REVIEW_GATE=off.
 # Uses only shell builtins until Node is found. Spec: docs/specs/hooks.md
 
 hook="$1"
 case "$hook" in
-  secrets-guard | merge-guard | agent-scope | after-edit | stop-check) ;;
+  secrets-guard | merge-guard | agent-scope | after-edit | stop-check | review-gate | review-record) ;;
   *)
     echo "run.sh: unknown hook '$hook'" >&2
     exit 2
     ;;
 esac
+
+if [ "$hook" = "review-gate" ] && [ "${PORTFOLIO_REVIEW_GATE:-}" = "off" ]; then
+  cat >/dev/null
+  exit 0
+fi
 
 case "$0" in
   */*) hooks_dir="${0%/*}" ;;
@@ -66,7 +73,7 @@ find_node() {
 
 if ! find_node; then
   case "$hook" in
-    secrets-guard | merge-guard | agent-scope)
+    secrets-guard | merge-guard | agent-scope | review-gate)
       echo "$hook: blocked: no Node 22+ found for Claude Code hooks. Install Node (nvm install), or unlock with: mv .claude/settings.json .claude/settings.json.off" >&2
       exit 2
       ;;

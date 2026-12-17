@@ -20,7 +20,8 @@ const SETTINGS = ".claude/settings.json";
 const UNLOCK = "mv .claude/settings.json .claude/settings.json.off";
 
 // The Wiring table in docs/specs/hooks.md, plus agent-scope from
-// docs/specs/guardrails.md (hooks AC-1 amended to five hooks).
+// docs/specs/guardrails.md, plus review-record and review-gate from
+// docs/specs/pre-push-review.md (hooks AC-1 amended to seven hooks).
 const WIRING = [
   {
     event: "PreToolUse",
@@ -50,6 +51,13 @@ const WIRING = [
     timeout: 120,
   },
   { event: "Stop", matcher: null, hook: "stop-check", timeout: 300 },
+  {
+    event: "SubagentStop",
+    matcher: ["reviewer"],
+    hook: "review-record",
+    timeout: 30,
+  },
+  { event: "PreToolUse", matcher: ["Bash"], hook: "review-gate", timeout: 10 },
 ];
 
 /** Every registered command hook as {event, matcher[], command, timeout}. */
@@ -79,7 +87,7 @@ function launch(hook, input, env) {
 }
 
 describe("hooks", () => {
-  it("AC-1: settings.json registers exactly the five hooks through the launcher", () => {
+  it("AC-1: settings.json registers exactly the seven hooks through the launcher", () => {
     assert.ok(exists(SETTINGS), `${SETTINGS} is missing`);
     const actual = registered();
     assert.equal(actual.length, WIRING.length, "number of registered hooks");
@@ -230,9 +238,9 @@ describe("hooks", () => {
 });
 
 describe("guardrails", () => {
-  it("AC-6: settings.json registers agent-scope as the fifth hook", () => {
+  it("AC-6: agent-scope is registered; seven hooks in all", () => {
     const actual = registered();
-    assert.equal(actual.length, 5, "number of registered hooks");
+    assert.equal(actual.length, 7, "number of registered hooks");
     const scope = actual.find((h) => h.command?.includes("run.sh agent-scope"));
     assert.ok(scope, "agent-scope is not registered");
     assert.equal(scope.event, "PreToolUse");
@@ -247,5 +255,77 @@ describe("guardrails", () => {
       scope.command,
       '"$CLAUDE_PROJECT_DIR"/.claude/hooks/run.sh agent-scope',
     );
+  });
+});
+
+describe("pre-push-review", () => {
+  let tmp;
+  let emptyBin;
+  before(() => {
+    tmp = fs.mkdtempSync(path.join(os.tmpdir(), "review-launcher-"));
+    emptyBin = path.join(tmp, "bin");
+    fs.mkdirSync(emptyBin);
+  });
+  after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+
+  const bare = () => ({
+    HOME: tmp,
+    PATH: emptyBin,
+    HOOKS_NO_FALLBACK: "1",
+    CLAUDE_PROJECT_DIR: repoRoot,
+  });
+
+  it("AC-4: settings.json wires review-record and review-gate through the launcher", () => {
+    const actual = registered();
+    const record = actual.find((h) =>
+      h.command?.includes("run.sh review-record"),
+    );
+    assert.ok(record, "review-record is not registered");
+    assert.equal(record.event, "SubagentStop");
+    assert.deepEqual(record.matcher, ["reviewer"]);
+    assert.equal(record.type, "command");
+    assert.equal(
+      record.command,
+      '"$CLAUDE_PROJECT_DIR"/.claude/hooks/run.sh review-record',
+    );
+    const gate = actual.find((h) => h.command?.includes("run.sh review-gate"));
+    assert.ok(gate, "review-gate is not registered");
+    assert.equal(gate.event, "PreToolUse");
+    assert.deepEqual(gate.matcher, ["Bash"]);
+    assert.equal(gate.type, "command");
+    assert.equal(
+      gate.command,
+      '"$CLAUDE_PROJECT_DIR"/.claude/hooks/run.sh review-gate',
+    );
+  });
+
+  it("AC-4: .gitignore lists .claude/reviews/", () => {
+    const lines = readText(".gitignore")
+      .split(/\r?\n/)
+      .map((l) => l.trim());
+    assert.ok(
+      lines.includes(".claude/reviews/"),
+      ".gitignore must list .claude/reviews/",
+    );
+  });
+
+  it("AC-4: with no node, review-gate fails closed", () => {
+    const r = launch(
+      "review-gate",
+      toolCall("Bash", { command: "git push origin x" }),
+      bare(),
+    );
+    assert.equal(r.status, 2, r.stderr);
+    assert.match(r.stderr, /^review-gate: blocked: no Node 22\+ found/);
+  });
+
+  it("AC-4: with no node, review-record allows with a warning", () => {
+    const r = launch(
+      "review-record",
+      { hook_event_name: "SubagentStop", agent_type: "reviewer" },
+      bare(),
+    );
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stderr, /^review-record: skipped: no Node 22\+ found/);
   });
 });

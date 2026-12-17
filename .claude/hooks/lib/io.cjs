@@ -35,4 +35,10 @@ function failClosed(name, error) {
   process.exit(2);
 }
 
-module.exports = { readInput, projectDir, deny, failClosed };
+/** Tell the user something without blocking: JSON systemMessage, exit 0. */
+function warn(message) {
+  process.stdout.write(`${JSON.stringify({ systemMessage: message })}\n`);
+  process.exit(0);
+}
+
+module.exports = { readInput, projectDir, deny, failClosed, warn };

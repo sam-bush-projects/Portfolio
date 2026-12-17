@@ -93,6 +93,7 @@ Out:
 - 2026-12-09: Layers 1 and 2 ship in one PR, with one spec each.
 - 2026-12-09: Spec approved.
 - 2026-12-09: AC-4 (proof files contain `AC-n:`) applies only to `approved` and `implemented` specs, not drafts.
+- 2026-12-17: AC-4 skips criteria that a spec's index row marks pending ("approved (AC-6 to AC-10 pending, slice 2)"), so a spec built in slices can ship slice 1 first (Sam, in [pre-push-review](pre-push-review.md)). The `vertical-slices` port may replace this with a slice-aware check.
 
 ## Dependencies
 

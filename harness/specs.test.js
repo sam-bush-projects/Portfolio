@@ -82,6 +82,23 @@ function baseStatus(cell) {
   return cell.trim().split(/\s/)[0];
 }
 
+/**
+ * Criteria an index status marks pending: "approved (AC-6 to AC-10 pending,
+ * slice 2)" or "(AC-6, AC-7 pending; AC-8 after merge)". Their proof files
+ * may not exist yet (a later slice or a live procedure).
+ */
+function pendingCriteria(cell) {
+  const ids = new Set();
+  for (const clause of (/\(([^)]*)\)/.exec(cell)?.[1] ?? "").split(";")) {
+    if (!/pending/.test(clause)) continue;
+    for (const m of clause.matchAll(/AC-(\d+)(?:\s+to\s+AC-(\d+))?/g)) {
+      const from = Number(m[1]);
+      for (let id = from; id <= Number(m[2] ?? from); id += 1) ids.add(id);
+    }
+  }
+  return ids;
+}
+
 describe("specs-first", () => {
   it("AC-1: every spec has valid status, phase and packages frontmatter", () => {
     assert.ok(specFiles.length > 0, "no specs found");
@@ -134,7 +151,10 @@ describe("specs-first", () => {
       const { status } = frontmatter(markdown);
       if (status !== "approved" && status !== "implemented") continue;
       const slug = name.replace(/\.md$/, "");
+      const row = indexRows().find((r) => r.file === name);
+      const pending = pendingCriteria(row?.status ?? "");
       for (const ac of criteria(markdown)) {
+        if (pending.has(ac.id)) continue;
         for (const proof of proofPaths(ac.text)) {
           assert.ok(
             exists(proof),
@@ -152,6 +172,18 @@ describe("specs-first", () => {
         }
       }
     }
+  });
+
+  it("AC-4: criteria an index row marks pending are skipped until built", () => {
+    assert.deepEqual(
+      [...pendingCriteria("approved (AC-6 to AC-10 pending, slice 2)")],
+      [6, 7, 8, 9, 10],
+    );
+    assert.deepEqual(
+      [...pendingCriteria("approved (AC-6, AC-7 pending; AC-8 after merge)")],
+      [6, 7],
+    );
+    assert.equal(pendingCriteria("implemented").size, 0);
   });
 
   it("AC-5: the template has the frontmatter keys, sections and well-formed criteria", () => {

@@ -148,7 +148,7 @@ So it blocks each stop at most once and can't loop.
 
 ## Acceptance criteria
 
-- **AC-1:** Given `.claude/settings.json`, when the harness test parses it, then it has exactly the four hooks in the Wiring table plus `agent-scope` from [guardrails](guardrails.md) (five in all; amended 2026-12-09), with the same events, matchers and timeouts, and every command runs `.claude/hooks/run.sh <hook>` through `$CLAUDE_PROJECT_DIR`. A missing tool in the secrets-guard matcher fails the test. Proof: `harness/hooks.test.js`
+- **AC-1:** Given `.claude/settings.json`, when the harness test parses it, then it has exactly the four hooks in the Wiring table plus `agent-scope` from [guardrails](guardrails.md) (five in all; amended 2026-12-09), plus `review-gate` and `review-record` from [pre-push-review](pre-push-review.md) (seven in all; amended 2026-12-17), with the same events, matchers and timeouts, and every command runs `.claude/hooks/run.sh <hook>` through `$CLAUDE_PROJECT_DIR`. A missing tool in the secrets-guard matcher fails the test. Proof: `harness/hooks.test.js`
 - **AC-2:** Given each deny case in the secrets-guard table, when the hook runs on that tool input, then it exits 2, and its stderr starts `secrets-guard:` and names the file or pattern. Proof: `harness/hooks-secrets.test.js`
 - **AC-3:** Given each allow case for the secrets guard (the list under Behaviour, plus every false positive found while building it), when the hook runs, then it exits 0. Proof: `harness/hooks-secrets.test.js`
 - **AC-4:** Given input that isn't JSON, or a tool input of the wrong shape, when the secrets guard or the merge guard runs, then it exits 2 with `internal error, blocking (fail closed)`. Proof: `harness/hooks-secrets.test.js`
@@ -189,6 +189,7 @@ So it blocks each stop at most once and can't loop.
 - 2026-12-09: Per-agent edit limits are deferred to Layer 10 (repo owner). Until then they stay as instructions plus the reviewer's check.
 - 2026-12-09: `skills` AC-8 is recorded from this session's evidence: after #161's branch was pushed, Claude Code listed the four skills with their descriptions (repo owner).
 - 2026-12-09: AC-1 amended from four hooks to five, to add `agent-scope` from [guardrails](guardrails.md), with the repo owner's agreement.
+- 2026-12-17: AC-1 amended from five hooks to seven, to add `review-gate` and `review-record` from [pre-push-review](pre-push-review.md) (Sam approved that spec).
 
 ## Dependencies
 
