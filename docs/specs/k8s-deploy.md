@@ -90,4 +90,5 @@ Rollback: `kubectl -n portfolio rollout undo deployment/frontend` (and `deployme
 ## Results
 
 - **AC-6** (2026-12-16, PR 189 at `6f65ab9`, `Images` run 49736015771): pass. `build` is green; the Compose smoke test with the nginx template logged `ok: /`, `ok: /blog` and `ok: /api/blog`, and `deploy` was skipped.
-- AC-9 and AC-10: after merge.
+- **AC-9** (2026-12-16, PR 190 merge `b731694`, `Images` run 49738429732 attempt 7): pass. `deploy` is green: postgres, backend and frontend rolled out, and it logged `ok: /` and `ok: /api/blog`. The repo owner's `kubectl -n portfolio get pods` showed 1 postgres, 2 backend and 2 frontend pods Running and Ready. Earlier attempts failed on human setup (empty `KUBECONFIG` secret, Tailscale route still on an old address, private GHCR packages), not on the repo.
+- AC-10: after merge.

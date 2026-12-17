@@ -45,3 +45,17 @@ spec:
   ports:
     - port: 80
       targetPort: 80
+---
+# LAN access on every node's port 30080. Spec: docs/specs/lan-nodeport.md
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend-lan
+spec:
+  type: NodePort
+  selector:
+    app: frontend
+  ports:
+    - port: 80
+      targetPort: 80
+      nodePort: 30080
