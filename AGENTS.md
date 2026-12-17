@@ -96,6 +96,7 @@ k8s/             Kustomize manifests for namespace portfolio: postgres (seeded f
 - **Markdown output:** text a script writes into a Markdown table escapes `\` first, then `|`.
 - **Formatting:** Prettier defaults; `npm run format` fixes it.
 - **Tests:** pick the lowest tier that proves the criterion ([docs/testing.md](docs/testing.md)). Tests never reach live services. Each spec's tests are named `describe("<spec-slug>")` with `it("AC-n: …")`, so `grep "AC-3:"` finds the proof.
+- **Branches:** start every task from the latest `master` (`git fetch origin master`, then branch from `origin/master`).
 - **Commits:** a short prefix such as `feat:`, `fix:`, `chore(deps):` or `docs:`. Stage named files; never `git commit -a`.
 
 ## Definition of done

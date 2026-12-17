@@ -53,4 +53,5 @@ Put a spec's tests in `describe("<spec-slug>")`, with each test named `it("AC-n:
 | [image-pipeline](image-pipeline.md)   | feature | root                    | approved (AC-10 to AC-12 pending)               |
 | [compose-restart](compose-restart.md) | feature | root                    | approved (AC-2 pending after merge)             |
 | [k8s-deploy](k8s-deploy.md)           | feature | root, backend           | approved (AC-9, AC-10 pending after merge)      |
-| [agent-commits](agent-commits.md)     | harness | root                    | approved (AC-5 pending after merge)             |
+| [agent-commits](agent-commits.md)     | harness | root                    | implemented                                     |
+| [pr-hygiene](pr-hygiene.md)           | harness | root                    | approved (AC-5 pending after merge)             |

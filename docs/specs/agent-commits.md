@@ -1,5 +1,5 @@
 ---
-status: approved
+status: implemented
 phase: harness
 packages: [root]
 ---
@@ -59,4 +59,4 @@ Out:
 - AC-2: pass. `harness/retro-collect.test.js`, `agent-commits`.
 - AC-3: pass. `harness/retro-collect.test.js`, `agent-commits`.
 - AC-4: pass. `harness/skills.test.js`.
-- AC-5: pending after merge. Live procedure; the maintainer runs it where `gh` is signed in.
+- AC-5: pass. 2026-12-17, cloud thread with `gh` signed in: `node scripts/retro-collect.mjs --since 2026-12-13 --repo sbush92/Portfolio --json` (the script behind `npm run retro:collect`). PR #188: 1 agent / 0 human commits, #189: 2 / 0, #190: 4 / 0, #191: 1 / 0; none flagged `human commit after an agent commit`.
