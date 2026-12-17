@@ -210,3 +210,19 @@ describe("learning-loop", () => {
     }
   });
 });
+
+describe("agent-commits", () => {
+  it('AC-4: open-pr commits local sessions with --author "Claude <noreply@anthropic.com>" and names no Co-Authored-By', () => {
+    const { body } = skill("open-pr");
+    const steps = section(body, "Steps");
+    const commitStep = steps
+      .split("\n")
+      .find((line) => /git commit/.test(line));
+    assert.ok(commitStep, "open-pr Steps have no commit step");
+    assert.ok(
+      commitStep.includes('--author "Claude <noreply@anthropic.com>"'),
+      "the commit step must show --author for local sessions",
+    );
+    assert.doesNotMatch(body, /Co-Authored-By/i);
+  });
+});
