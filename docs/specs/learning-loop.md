@@ -106,6 +106,7 @@ None. All were decided on approval (see Decisions).
 - 2026-12-09: The [skills](skills.md) spec's AC-1 is amended from four skills to five, adding `retro` (repo owner).
 - 2026-12-09: The first retro covers from 2026-12-08, when the first harness PR (#156) merged; the workflow covers one month at a time after that (repo owner).
 - 2026-12-09: Agent commits are those with a `Claude-Session:` or `Co-Authored-By: Claude` trailer; all others count as human (repo owner).
+- 2026-12-16: Superseded in part by [agent-commits](agent-commits.md): a commit authored as `noreply@anthropic.com` also counts as an agent commit, with or without a trailer (repo owner).
 
 ## Dependencies
 
