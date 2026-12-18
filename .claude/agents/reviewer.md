@@ -43,7 +43,7 @@ Spec: <path>   Base: <ref>   Head: <sha>
 npm run check: <pass/fail>
 
 Blocking:
-  - <file:line> — <problem> — <why it blocks>
+  - <file:line> — <problem> — <why it blocks>   (if none, write exactly `- None`; the same for Should-fix: and Nit:)
 Should-fix:
   - <file:line> — <problem>
 Nit:

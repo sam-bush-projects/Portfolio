@@ -57,4 +57,4 @@ Put a spec's tests in `describe("<spec-slug>")`, with each test named `it("AC-n:
 | [agent-commits](agent-commits.md)     | harness | root                    | implemented                                     |
 | [lan-address](lan-address.md)         | feature | root                    | draft                                           |
 | [pr-hygiene](pr-hygiene.md)           | harness | root                    | approved (AC-5 pending after merge)             |
-| [pre-push-review](pre-push-review.md) | harness | root                    | approved (AC-6 to AC-10 pending, slice 2)       |
+| [pre-push-review](pre-push-review.md) | harness | root                    | approved (AC-10 pending after merge)            |
