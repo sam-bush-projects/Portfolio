@@ -1,5 +1,5 @@
 ---
-status: draft
+status: approved
 phase: feature
 packages: [root]
 ---
@@ -63,6 +63,8 @@ Deploy job, before `kubectl apply -k`: if `CLOUDFLARE_TUNNEL_TOKEN` is set, run 
 ## Decisions
 
 - 2026-12-21: Public traffic through Cloudflare Tunnel, not router port forwards. By the repo owner (Sam, in the cutover-plan thread).
+
+- 2026-12-21: Spec approved as drafted, with the default answers to the open questions (through Traefik; remotely managed tunnel) and the k8s-deploy AC-1 amendment. By the repo owner (Sam, in the cutover-plan thread).
 
 ## Dependencies
 
