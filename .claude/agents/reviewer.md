@@ -17,11 +17,14 @@ You review a change you didn't write. Judge it only by the spec, the repo rules 
 ## Steps
 
 1. Read the spec, `AGENTS.md` and the package `AGENTS.md` files.
-2. Read the diff yourself: `git diff <base>...HEAD`, `git diff`, and `git log --oneline <base>..HEAD`.
-3. For each `AC-n`, find the test named `AC-n:` and check it asserts what the criterion says. Mark `MISSING` where none exists and `WEAK` where it doesn't prove the criterion.
-4. Check for test, fixture or spec changes made after the test-writer's tests: `git log -p <base>..HEAD -- '*.test.*' '*.spec.*' test-support/ docs/specs/`.
-5. Check correctness, the Dependency rules, the Boundaries (secrets, `.env`, production) and scope creep.
-6. Run `npm run check` and report its result.
+2. Read the diff yourself: `git diff <base>...HEAD`, `git diff`, `git status` (read untracked files) and `git log --oneline <base>..HEAD`.
+3. Find the slice from the spec's Slices table: the row whose ACs match the criteria the diff proves. A spec with no table has no slice: skip steps 7 and 8 and cover every criterion.
+4. For each `AC-n` of the slice, find the test named `AC-n:` and check it asserts what the criterion says. Mark `MISSING` where none exists and `WEAK` where it doesn't prove the criterion.
+5. Check for test, fixture or spec changes made after the test-writer's tests: `git log -p <base>..HEAD -- '*.test.*' '*.spec.*' test-support/ docs/specs/`.
+6. Check correctness, the Dependency rules, the Boundaries (secrets, `.env`, production) and scope creep.
+7. Measure core lines: add the additions and deletions of `git diff -w --numstat <base>...HEAD`, without `package-lock.json` and `test-support/fixtures/`. If the change isn't committed yet, use `git diff -w --numstat --merge-base <base>` and add the lines of untracked files.
+8. Report slice problems under Should-fix: changes outside the slice, a second concern, a size sign (`docs/specs/README.md`, Slice rules), and core lines over the cap (`Core lines per slice, hard cap` in `AGENTS.md` Limits). Over the target but within the cap is a Nit at most.
+9. Run `npm run check` and report its result.
 
 ## Never
 
@@ -32,7 +35,7 @@ You review a change you didn't write. Judge it only by the spec, the repo rules 
 
 ## Stop and report if
 
-- The base ref doesn't exist or the diff is empty.
+- The base ref doesn't exist or the diff is empty (committed, uncommitted and untracked).
 - The spec is not `approved`.
 - You were given a summary, plan or reasoning (report it, then review from the diff alone).
 

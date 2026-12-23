@@ -13,8 +13,16 @@ const {
 } = require("./helpers");
 
 const SKILLS_DIR = ".claude/skills";
-// retro comes from docs/specs/learning-loop.md (skills AC-1 amended to five).
-const EXPECTED = ["add-endpoint", "add-page", "open-pr", "retro", "write-spec"];
+// retro comes from docs/specs/learning-loop.md, implement-spec from
+// docs/specs/vertical-slices.md (skills AC-1 amended to six).
+const EXPECTED = [
+  "add-endpoint",
+  "add-page",
+  "implement-spec",
+  "open-pr",
+  "retro",
+  "write-spec",
+];
 const BODY_SECTIONS = [
   "Read first",
   "Steps",
@@ -67,7 +75,7 @@ function repoPaths(markdown) {
 }
 
 describe("skills", () => {
-  it("AC-1: exactly five skills, each with name and a 'Use when' description", () => {
+  it("AC-1: exactly six skills, each with name and a 'Use when' description", () => {
     assert.deepEqual(skillNames(), EXPECTED, `${SKILLS_DIR}/ skill folders`);
     for (const name of EXPECTED) {
       const { file, meta } = skill(name);
@@ -185,7 +193,7 @@ describe("skills", () => {
 
 describe("learning-loop", () => {
   it("AC-10: retro asks the human, finds root causes, logs lessons and never weakens a guardrail", () => {
-    assert.equal(skillNames().length, 5, "exactly five skills");
+    assert.equal(skillNames().length, 6, "exactly six skills");
     const { meta, body } = skill("retro");
     assert.match(String(meta.description), /Retro: YYYY-MM/);
     const steps = section(body, "Steps") ?? "";
