@@ -8,6 +8,8 @@
 
 Spec: docs/specs/<slug>.md
 
+Slice: <n> of <m>
+
 ## Acceptance criteria
 
 | AC   | Proved by                                   | Status |
@@ -22,7 +24,7 @@ Spec: docs/specs/<slug>.md
 
 ## Risks
 
-<!-- Skipped checks and manual steps; reviewer should-fix findings not fixed here, each with a reason or follow-up; human-only steps with exact commands. "None" where empty. -->
+<!-- Slice size over target (why it is one slice); skipped checks and manual steps; reviewer should-fix findings not fixed here, each with a reason or follow-up; human-only steps with exact commands. "None" where empty. -->
 
 None
 

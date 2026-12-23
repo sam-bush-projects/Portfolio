@@ -76,6 +76,12 @@ function table(text) {
   );
 }
 
+/** The integer `Value` of a row in the AGENTS.md Limits table, or NaN. */
+function readLimit(agentsMd, name) {
+  const rows = table(section(agentsMd, "Limits") ?? "");
+  return Number.parseInt(rows.find((row) => row.Limit === name)?.Value, 10);
+}
+
 /** Relative Markdown link targets (no scheme, no pure #anchor), fragment removed. */
 function relativeLinks(markdown) {
   return [...markdown.matchAll(/\]\(([^)\s]+)\)/g)]
@@ -97,6 +103,7 @@ module.exports = {
   h2Headings,
   section,
   table,
+  readLimit,
   relativeLinks,
   workspaces,
   repoRoot,

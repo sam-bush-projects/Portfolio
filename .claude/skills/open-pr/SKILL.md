@@ -16,12 +16,12 @@ description: Use when work on a branch is ready for review and the human has ask
 
 1. Before any work, start from the latest `master`: run `git fetch origin master`, then `git switch --no-track -c <branch> origin/master`. If the session must keep its branch name and that branch's last PR merged, first check that `git log --oneline origin/master..HEAD` prints nothing; if it prints commits, stop and ask the human.
 2. Check the human asked for a commit and PR. Check the branch is not `master`. If it is, create a branch first.
-3. Run `npm run check`. For frontend changes, also run `npm run build`; run `npm run test:int` or `npm run test:e2e` when those tiers changed.
+3. Run `npm run check`. For frontend changes, also run `npm run build`; run `npm run test:int` or `npm run test:e2e` when those tiers changed. Then run `npm run slice:size`: if over target, say why it is one slice under Risks and carry on; on exit 1, stop and ask the human; on exit 2, report its `slice-size:` line and don't commit until it measures.
 4. Stage named files only (`git add <file> …`). Write the message to a file, with a prefix such as `feat:`, `fix:` or `docs:`. Cloud sessions already commit as `Claude <noreply@anthropic.com>`, so run `git commit -F <file>`. If `git config user.email` is anything else, you are in a local session: run `git commit --author "Claude <noreply@anthropic.com>" -F <file>`. The commit stays signed by the human's key; only the author field changes. Add no trailer and no attribution line. The pre-commit hook runs the check; if it fails, fix the step it names.
 5. Run `git show --stat HEAD`. The message and the file list must match what you staged. If they don't, fix it with a new commit before pushing.
 6. Run the `reviewer` subagent with only the spec path and origin/master: no summary, plan or reasoning. Fix its Blocking findings and run it again, at most **2** rounds, then stop and ask a human. Keep its verdict for Commands run. The `review-gate` hook denies the push unless that review passed on exactly the pushed content, so a fix after the review (including a CI fix round) needs a new review before you push.
 7. Push the branch (`git push -u origin <branch>`).
-8. Write the PR body from `.github/pull_request_template.md`, heading by heading: what changed and why, the `Spec:` line, the AC table, the commands run with results (including the reviewer's verdict), Risks (skipped checks and why, and every step only a human can do, with exact commands) and the Reviewer checklist. Write "None" where a section doesn't apply.
+8. Write the PR body from `.github/pull_request_template.md`, heading by heading: what changed and why, the `Spec:` line, the `Slice:` line (`Slice: 1 of 1` for a spec with no Slices table), the AC table, the commands run with results (including the reviewer's verdict), Risks (skipped checks and why, and every step only a human can do, with exact commands) and the Reviewer checklist. Write "None" where a section doesn't apply.
 9. Fix reviewer should-fix findings, or list each one you don't fix under Risks with a reason or a follow-up.
 10. Open the PR against `master`.
 11. Watch CI until every check has finished. If a check fails, find the root cause from its log, fix it and run the check locally. Do this at most **2** CI fix rounds, then stop and ask a human. Run the reviewer again before pushing each fix (step 6).
@@ -41,6 +41,7 @@ description: Use when work on a branch is ready for review and the human has ask
 ## Stop and report if
 
 - CI is still red after 2 fix rounds.
+- `npm run slice:size` exits 1: the change is over the hard cap or touches more than one spec.
 - A failure is outside this PR's diff (red on `master` too), or needs a secret, setting or label only a human can add.
 - The push is refused or the branch has new commits you didn't make.
 - The session keeps its branch name, its last PR merged, and `git log --oneline origin/master..HEAD` prints commits.

@@ -27,7 +27,7 @@ Every feature and harness layer starts as a spec. Its acceptance criteria become
 - Every criterion that isn't struck through is in exactly one slice. `ACs` lists each one (`AC-1, AC-2`), never a range.
 - Slice 1 is the **walking skeleton**: the thinnest path that touches every part the spec needs. Its `What ships` starts with `Walking skeleton:`.
 - Core lines are additions plus deletions, ignoring whitespace-only changes, `package-lock.json` and `test-support/fixtures/`.
-- The limits are rows in the `AGENTS.md` Limits table. `Core lines per slice` is the target: no slice is estimated over it. `Core lines per slice, hard cap` is the stop for a built slice. `Acceptance criteria per slice` caps the criteria.
+- The limits are rows in the `AGENTS.md` Limits table. `Core lines per slice` is the target: no slice is estimated over it. `Core lines per slice, hard cap` is the stop for a built slice: `npm run slice:size` measures it and `open-pr` stops over it. `Acceptance criteria per slice` caps the criteria.
 - `checkSpecSlices()` in `harness/spec-slices.js` checks the tables in `npm run check`. Specs older than these rules are exempt by name (`LEGACY_UNSLICED`).
 
 ## Test naming
@@ -68,4 +68,4 @@ Put a spec's tests in `describe("<spec-slug>")`, with each test named `it("AC-n:
 | [public-cutover](public-cutover.md)   | feature | root                    | approved (AC-5, AC-6 after merge)               |
 | [pr-hygiene](pr-hygiene.md)           | harness | root                    | approved (AC-5 pending after merge)             |
 | [pre-push-review](pre-push-review.md) | harness | root                    | approved (AC-10 pending after merge)            |
-| [vertical-slices](vertical-slices.md) | harness | root                    | approved (AC-6 to AC-15 pending, slices 2 to 4) |
+| [vertical-slices](vertical-slices.md) | harness | root                    | approved (AC-9 to AC-15 pending, slices 3 to 4) |

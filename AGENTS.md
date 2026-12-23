@@ -44,6 +44,7 @@ Run from the repo root on Node 26 (`.nvmrc`; `nvm install` reads it).
 - `npm run test:int` runs the integration tests against Postgres on 127.0.0.1:55432. Start it first with `npm run db:test:up` (Docker); stop it with `npm run db:test:down`.
 - `npm run test:e2e` runs the Playwright tests in Chromium against local Vite. It needs `npx playwright install chromium` once.
 - `npm run retro:collect -- --since YYYY-MM-DD` summarizes the PRs merged since that date (read-only, through `gh api`); add `--until YYYY-MM-DD` or `--json` as needed.
+- `npm run slice:size [-- --base <ref>]` prints core lines and specs touched against `origin/master`; exit 1 over the hard cap or with two specs.
 - `node backend/app.js` starts the API on port 8080. It needs `backend/.env` and a reachable Postgres.
 
 ## Architecture
@@ -63,6 +64,7 @@ harness/         tests of the harness configuration itself (node:test)
   spec-slices.js     checks each spec's Slices table (part of npm run check)
 test-support/    network guard, cleanEnv(), shared fixtures
 scripts/         repo scripts: check runner, hook installer
+  slice-size.mjs     core lines and specs touched (slice:size); rule in core-lines.mjs
 docs/specs/      specs: one per feature or harness layer
 .githooks/       tracked git hooks (pre-commit runs npm run check)
 .claude/agents/  Claude Code subagents (planner, test-writer, implementer, reviewer)
@@ -147,7 +149,7 @@ Every cap on an agent run, and where it is set:
 | AI reviewer `--max-turns`                                  | 30               | `.github/workflows/ai-review.yml`   |
 | AI review job timeout                                      | 10 min           | `.github/workflows/ai-review.yml`   |
 | Core lines per slice                                       | 400              | `AGENTS.md`                         |
-| Core lines per slice, hard cap                             | 600              | `AGENTS.md`                         |
+| Core lines per slice, hard cap                             | 600              | `scripts/slice-size.mjs`            |
 | Acceptance criteria per slice                              | 5                | `AGENTS.md`                         |
 | Retro job timeout                                          | 10 min           | `.github/workflows/retro.yml`       |
 
@@ -256,6 +258,7 @@ Not connected (deferred): a database server (only the throwaway test database is
 
 Use the template in `.github/pull_request_template.md` and name the spec path (`docs/specs/<slug>.md`) in the body. Spec: [pr-loop](docs/specs/pr-loop.md).
 
+- **Size:** `open-pr` runs `npm run slice:size` before the commit and stops to ask a human over the hard cap or with two specs.
 - **CI:** `check`, `integration`, `e2e`, `images` (build and smoke test) and CodeQL run on every PR.
 - **Review in session (default):** `open-pr` runs the `reviewer` subagent in session before every push, with only the spec path and `origin/master`. The `review-gate` hook denies a push without a passing review of exactly the pushed content. The verdict goes in the PR body under Commands run.
 - **AI reviewer (opt-in):** `.github/workflows/ai-review.yml` runs the `reviewer` agent only when a human adds the `ai-review` label to a non-draft PR from this repository, and posts exactly one comment. To review again, remove the label and add it back. It is read-only: 30 turns, `opus`, and only read, `git diff/log/show`, `gh pr diff` and `gh pr comment`. Without an `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN` repository secret it skips with a notice and stays green. Fix its blocking findings; reply to the rest. A human creates the label once: `gh label create ai-review`.
