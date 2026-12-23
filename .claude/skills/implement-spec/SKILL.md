@@ -24,7 +24,7 @@ You are the main session. You run the subagents, pass each its inputs and check 
 6. Run `test-writer` with the spec path, the slice and the approved plan.
 7. Run the new tests yourself and confirm they fail for the reason its report gives.
 8. Run `implementer` with the spec path, the slice, the approved plan and the test report.
-9. Take the slice's criteria off the pending list in the index. Do it yourself (`agent-scope` keeps subagents out of `docs/specs/`), and before the review: a later edit changes the reviewed tree, and `review-gate` would deny the push.
+9. Take the slice's criteria off the pending list in the index; live-procedure criteria stay pending until their result is recorded. Do it yourself (`agent-scope` keeps subagents out of `docs/specs/`), and before the review: a later edit changes the reviewed tree, and `review-gate` would deny the push.
 10. Run `reviewer` with only the spec path and the base ref, origin/master: no summary, plan or reasoning.
 11. Send blocking findings back to `implementer`, or to `test-writer` for test gaps, then repeat step 10. After 2 rounds that still have blocking findings, stop and ask the human.
 12. Run `npm run check` and read the diff yourself, untracked files included. A report is a claim, not proof.

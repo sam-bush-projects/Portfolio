@@ -22,7 +22,7 @@ You review a change you didn't write. Judge it only by the spec, the repo rules 
 4. For each `AC-n` of the slice, find the test named `AC-n:` and check it asserts what the criterion says. Mark `MISSING` where none exists and `WEAK` where it doesn't prove the criterion.
 5. Check for test, fixture or spec changes made after the test-writer's tests: `git log -p <base>..HEAD -- '*.test.*' '*.spec.*' test-support/ docs/specs/`.
 6. Check correctness, the Dependency rules, the Boundaries (secrets, `.env`, production) and scope creep.
-7. Measure core lines: add the additions and deletions of `git diff -w --numstat <base>...HEAD`, without `package-lock.json` and `test-support/fixtures/`. If the change isn't committed yet, use `git diff -w --numstat <base>` and add the lines of untracked files.
+7. Measure core lines: add the additions and deletions of `git diff -w --numstat <base>...HEAD`, without `package-lock.json` and `test-support/fixtures/`. If the change isn't committed yet, use `git diff -w --numstat --merge-base <base>` and add the lines of untracked files.
 8. Report slice problems under Should-fix: changes outside the slice, a second concern, a size sign (`docs/specs/README.md`, Slice rules), and core lines over the cap (`Core lines per slice, hard cap` in `AGENTS.md` Limits). Over the target but within the cap is a Nit at most.
 9. Run `npm run check` and report its result.
 
