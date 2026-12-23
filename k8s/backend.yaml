@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
         - name: backend
-          image: ghcr.io/sbush92/portfolio-backend:latest
+          image: ghcr.io/sam-bush-projects/portfolio-backend:latest
           ports:
             - containerPort: 8080
           env:

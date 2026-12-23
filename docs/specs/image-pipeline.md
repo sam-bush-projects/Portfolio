@@ -39,8 +39,8 @@ Triggers: `pull_request` and `push` for `master`, and `workflow_dispatch`. Top-l
 **Job `build`** (`ubuntu-latest`, 20 min, `contents: read`, plus `packages: write`):
 
 1. Checkout, `docker/setup-buildx-action@v4`, then `docker/build-push-action@v7` twice with `context: .`, `load: true`, `push: false` and the GitHub Actions cache (`type=gha`, scoped per image):
-   - `file: Dockerfile.front`, tags `ghcr.io/sbush92/portfolio:latest` and `:${{ github.sha }}`;
-   - `file: backend/Dockerfile.back`, tags `ghcr.io/sbush92/portfolio-backend:latest` and `:${{ github.sha }}`.
+   - `file: Dockerfile.front`, tags `ghcr.io/sam-bush-projects/portfolio:latest` and `:${{ github.sha }}`;
+   - `file: backend/Dockerfile.back`, tags `ghcr.io/sam-bush-projects/portfolio-backend:latest` and `:${{ github.sha }}`.
 2. Smoke test: `IMAGE_TAG=${{ github.sha }} docker compose -f compose.smoke.yml up -d --wait`, then `curl --fail` with retries for up to 60 s:
    - `http://localhost:8081/` returns 200 and the body contains `<div id="root">`;
    - `http://localhost:8081/blog` returns 200 (SPA fallback);
@@ -67,7 +67,7 @@ Secrets never go in a `run:` line as `${{ secrets.* }}`; steps read them from `e
 
 ### Other files
 
-`compose.smoke.yml`: service `db` (`postgres:16-alpine`, throwaway user and password, `backend/db/schema.sql` mounted into `/docker-entrypoint-initdb.d/`, `pg_isready` health check); service `backend` (`ghcr.io/sbush92/portfolio-backend:${IMAGE_TAG:-latest}`, `DATABASE*` variables pointing at `db`, `depends_on: db: condition: service_healthy`); service `frontend` (`ghcr.io/sbush92/portfolio:${IMAGE_TAG:-latest}`, port `8081:80`, `depends_on: backend`). Test-only values, like `compose.test.yml`; the credential scan must still pass.
+`compose.smoke.yml`: service `db` (`postgres:16-alpine`, throwaway user and password, `backend/db/schema.sql` mounted into `/docker-entrypoint-initdb.d/`, `pg_isready` health check); service `backend` (`ghcr.io/sam-bush-projects/portfolio-backend:${IMAGE_TAG:-latest}`, `DATABASE*` variables pointing at `db`, `depends_on: db: condition: service_healthy`); service `frontend` (`ghcr.io/sam-bush-projects/portfolio:${IMAGE_TAG:-latest}`, port `8081:80`, `depends_on: backend`). Test-only values, like `compose.test.yml`; the credential scan must still pass.
 
 `docker-compose.yml`: both images use `${IMAGE_TAG:-latest}`; nothing else changes, so a plain `docker compose up` on the server behaves as today.
 
@@ -109,7 +109,7 @@ After the first green deploy: disable the Jenkins job, then delete the Jenkins c
 - **AC-9:** Given the repository, when the harness test checks it, then `Jenkinsfile` and `Dockerfile.agent` don't exist and no tracked file outside `docs/` and `harness/` names `Jenkinsfile`. Proof: `harness/image-pipeline.test.js`
 - **AC-10:** Given this PR, when the `Images` workflow runs on it, then `build` is green with three passing smoke checks, no step logs in to GHCR, and `deploy` is skipped. Live procedure: `gh pr checks <n>` and the job log.
 - **AC-11:** Given a PR whose frontend fails to build (a type error in `frontend/src`), when `Images` runs, then `build` fails. Live procedure: a throwaway draft PR, closed afterwards.
-- **AC-12:** Given the human setup is done and this PR is merged, when `Images` runs on `master`, then `docker manifest inspect ghcr.io/sbush92/portfolio:<merge sha>` and the backend equivalent succeed, `deploy` is green, and `curl -s -o /dev/null -w '%{http_code}' https://samuelbush.me/api/blog` prints `200`. Live procedure, after merge.
+- **AC-12:** Given the human setup is done and this PR is merged, when `Images` runs on `master`, then `docker manifest inspect ghcr.io/sam-bush-projects/portfolio:<merge sha>` and the backend equivalent succeed, `deploy` is green, and `curl -s -o /dev/null -w '%{http_code}' https://samuelbush.me/api/blog` prints `200`. Live procedure, after merge.
 
 ## Open questions
 
@@ -123,6 +123,7 @@ After the first green deploy: disable the Jenkins job, then delete the Jenkins c
 
 - 2026-12-10: Use GitHub Actions for build, test and deploy, and remove Jenkins (option B), by the repo owner.
 - 2026-12-10: Spec approved as drafted, with the default answers to the open questions, by the repo owner.
+- 2026-12-23: Images move from `ghcr.io/sbush92` to `ghcr.io/sam-bush-projects` (see [k8s-deploy](k8s-deploy.md), Decisions). Chosen by the repo owner. AC-12 names the new path; the repo owner confirms that wording by merging the PR. The Manage Actions access step above applied to the old packages.
 
 ## Dependencies
 
