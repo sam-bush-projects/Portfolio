@@ -261,6 +261,8 @@ Use the template in `.github/pull_request_template.md` and name the spec path (`
 gh api -X POST repos/sbush92/Portfolio/rulesets --input .github/rulesets/master.json
 ```
 
+`master` has a merge queue. Every workflow behind a required check also triggers on `merge_group`; without it, queued PRs wait until the queue drops them.
+
 A PR that adds or removes a language lists the CodeQL default-setup change under Risks, as a human step (Settings → Code security → CodeQL analysis).
 
 A human merges, only after every check has finished.
