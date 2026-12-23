@@ -74,7 +74,55 @@ const statusAsBuild = both(
 );
 const ghError = (path) => (data) => delete data[path];
 
+const autoMergeOn = pr({ auto_merge: { merge_method: "squash" } });
+const mergeMethod = (method) => (data) =>
+  (rules(data)[0].parameters.merge_method = method);
+const CCR = `${PR}/ccr/auto_merge`;
+const answer = (path, body) => (data) => (data[path] = [body]);
+const failure = (stderr, stdout = "", status = 1) => ({
+  $fail: { stderr, stdout, status },
+});
+/** A cloud session: GraphQL answers HTTP 403, `ccr/auto_merge` answers `put`. */
+const refusal =
+  "GitHub GraphQL is not available from Claude Code sessions; ...";
+const cloud = (put = {}) =>
+  both(
+    answer(
+      "graphql",
+      failure(
+        `gh: ${refusal} (HTTP 403)`,
+        JSON.stringify({ message: refusal }),
+      ),
+    ),
+    answer(CCR, put),
+  );
+/** GraphQL fails as given; a PUT would still be accepted. */
+const graphqlFails = (stderr, stdout, status) =>
+  both(cloud(), answer("graphql", failure(stderr, stdout, status)));
+/** A GraphQL answer with `errors`; `gh` exits 1 on one unless `status` is 0. */
+const graphqlError = (message, status) =>
+  graphqlFails(
+    `gh: ${message}`,
+    JSON.stringify({ errors: [{ message }] }),
+    status,
+  );
+const putFails = (message, code) =>
+  cloud(failure(`gh: ${message} (HTTP ${code})`, JSON.stringify({ message })));
+/** Read number `n` of the PR, and every later one, gets `later(first)`. */
+const fromRead = (n, later) => (data) => {
+  const first = data[PR][0];
+  data[PR] = [{ $calls: [...Array(n - 1).fill(first), later(first)] }];
+};
+const headMoves = (n) =>
+  fromRead(n, (first) => ({
+    ...first,
+    head: { ...first.head, sha: "a".repeat(sha.length) },
+  }));
+const readFails = (n) => fromRead(n, () => failure("gh: (HTTP 500)"));
+
 module.exports = {
+  ...{ both, autoMergeOn, mergeMethod, CCR, cloud, graphqlFails, graphqlError },
+  ...{ putFails, headMoves, readFails },
   ...{ ready, PR, RULES, RUNS, STATUS, sha, pr },
   ...{ otherBase, fromFork, fromDeletedFork, noQueue, approvalRequired },
   ...{

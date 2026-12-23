@@ -1,6 +1,8 @@
 // Adds a ready PR to the merge queue: `npm run pr:queue -- <n> [--repo owner/name]`.
-// Spec: docs/specs/agent-queue.md. Exit 0: queued. Exit 1: one `not queued:` line per failed
-// condition. Exit 2: bad arguments or any `gh` error or odd answer. Node built-ins only.
+// Spec: docs/specs/agent-queue.md. It queues through GraphQL or, where a cloud session refuses
+// that, `ccr/auto_merge`. Exit 0: queued, or already queued or set to queue. Exit 1: one
+// `not queued:` line per failed condition or for a changed head commit. Exit 2: bad arguments, a
+// `gh` error or odd answer (one line on stderr). Node built-ins only.
 import { execFileSync, spawnSync } from "node:child_process";
 
 const PASSED = new Set(["success", "neutral", "skipped"]);
@@ -13,13 +15,26 @@ function fail(reason) {
 }
 process.on("uncaughtException", (e) => fail(`unexpected error: ${e.message}`));
 
-// `gh api`. Any error, GraphQL `errors` included, ends the script.
-function api(args, what = `gh api ${args[0]} failed`) {
+// `gh api`. `error` is set when the call failed, GraphQL `errors` included.
+function gh(args) {
   const options = { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 };
   const r = spawnSync("gh", ["api", ...args], options);
-  if (r.status !== 0) fail(`${what}: ${r.error?.message ?? r.stderr}`);
-  const body = JSON.parse(r.stdout);
-  if (body?.errors) fail(`${what}: ${body.errors[0]?.message}`);
+  let body;
+  try {
+    body = JSON.parse(r.stdout);
+  } catch {
+    // Reported through `error`.
+  }
+  let error = body?.errors?.[0]?.message;
+  if (r.status !== 0) error ??= r.error?.message ?? r.stderr;
+  else if (body === undefined) error = "the response is not JSON";
+  return { body, error, status: r.status, stderr: r.stderr };
+}
+
+// A read: any error ends the script.
+function api(args) {
+  const { body, error } = gh(args);
+  if (error !== undefined) fail(`gh api ${args[0]} failed: ${error}`);
   return body;
 }
 
@@ -93,9 +108,16 @@ function notReadyReasons({ pr, rules, runs, statuses }) {
 
 // The repository: --repo, then the origin remote.
 function resolveRepo(repo) {
-  const url =
-    repo ??
-    execFileSync("git", ["remote", "get-url", "origin"], { encoding: "utf8" });
+  let url = repo;
+  try {
+    // git's own error is dropped: the line below says what to do.
+    url ??= execFileSync("git", ["remote", "get-url", "origin"], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    });
+  } catch {
+    url = "";
+  }
   const pattern = repo
     ? /^([\w.-]+\/[\w.-]+)$/
     : /github\.com[:/]([\w.-]+\/[\w.-]+?)(?:\.git)?\/?\s*$/;
@@ -114,22 +136,58 @@ const { sha } = pr.head;
 if (typeof sha !== "string" || typeof pr.node_id !== "string")
   fail("unexpected pull request response");
 const branch = encodeURIComponent(pr.base.repo.default_branch);
+const rules = list(`${repo}/rules/branches/${branch}`);
 const reasons = notReadyReasons({
   pr,
-  rules: list(`${repo}/rules/branches/${branch}`),
+  rules,
   runs: list(`${repo}/commits/${sha}/check-runs`, "check_runs"),
   statuses: list(`${repo}/commits/${sha}/status`, "statuses"),
 });
+function done(line, code = 0) {
+  process.stdout.write(`pr-queue: ${line}\n`);
+  process.exit(code);
+}
 if (reasons.length) {
   for (const reason of reasons)
     process.stdout.write(`pr-queue: not queued: ${reason}\n`);
+  if (pr.auto_merge)
+    done(
+      `auto-merge is already on for #${number}, so GitHub may still queue it: a human must turn it off`,
+      1,
+    );
   process.exit(1);
 }
 if (pr.mergeable !== true)
   fail("GitHub has not worked out yet whether the PR conflicts; try again");
+const already = `#${number} is already queued or set to queue`;
+if (pr.auto_merge) done(already);
+
+const failed = `queueing #${number} failed, check the PR page`;
+// Ends the script if the head commit is no longer the one checked, or cannot be read.
+function checkHead(error) {
+  const now = gh([`${repo}/pulls/${number}`]);
+  const head = now.body?.head?.sha;
+  if (now.error !== undefined || typeof head !== "string")
+    fail(
+      `${failed}: ${error} (reading the PR again failed too: ${now.error ?? "unexpected response"})`,
+    );
+  if (head !== sha) done("not queued: head commit changed while checking", 1);
+}
+
 const fields = [`query=${MUTATION}`, `id=${pr.node_id}`, `oid=${sha}`];
-api(
-  ["graphql", ...fields.flatMap((field) => ["-f", field])],
-  `queueing #${number} failed, check the PR page`,
-);
-process.stdout.write(`pr-queue: queued #${number} at ${sha.slice(0, 7)}\n`);
+let sent = gh(["graphql", ...fields.flatMap((field) => ["-f", field])]);
+// Cloud sessions refuse GraphQL. Only that refusal falls back: after a timeout or a 5xx, the first
+// call may have worked. This route takes no head commit, so it is read again first.
+if (sent.status !== 0 && sent.stderr.includes("(HTTP 403)")) {
+  checkHead(sent.error);
+  const queue = rules.find((r) => r.type === "merge_queue");
+  const method = queue.parameters.merge_method.toLowerCase();
+  const path = `${repo}/pulls/${number}/ccr/auto_merge`;
+  sent = gh(["-X", "PUT", path, "-f", `merge_method=${method}`]);
+}
+if (sent.error !== undefined) {
+  if (/already\b.*\bqueue/i.test(sent.error)) done(already);
+  checkHead(sent.error);
+  fail(`${failed}: ${sent.error}`);
+}
+done(`queued #${number} at ${sha.slice(0, 7)}`);
