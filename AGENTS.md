@@ -65,6 +65,7 @@ harness/         tests of the harness configuration itself (node:test)
 test-support/    network guard, cleanEnv(), shared fixtures
 scripts/         repo scripts: check runner, hook installer
   slice-size.mjs     core lines and specs touched (slice:size); rule in core-lines.mjs
+  pr-queue.mjs       checks a PR and queues it (pr:queue); agents may not use it yet
 docs/specs/      specs: one per feature or harness layer
 .githooks/       tracked git hooks (pre-commit runs npm run check)
 .claude/agents/  Claude Code subagents (planner, test-writer, implementer, reviewer)

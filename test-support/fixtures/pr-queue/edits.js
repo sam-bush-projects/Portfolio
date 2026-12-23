@@ -1,0 +1,93 @@
+// Ways to change the ready PR in ready.json, for harness/pr-queue.test.js.
+const ready = require("./ready.json");
+
+const PR = "repos/o/r/pulls/7";
+const RULES = "repos/o/r/rules/branches/master";
+const { sha } = ready[PR][0].head;
+const RUNS = `repos/o/r/commits/${sha}/check-runs`;
+const STATUS = `repos/o/r/commits/${sha}/status`;
+
+const pr = (fields) => (data) => Object.assign(data[PR][0], fields);
+const both =
+  (...edits) =>
+  (data) =>
+    edits.forEach((edit) => edit(data));
+
+const head = ready[PR][0].head;
+const otherBase = pr({ base: { ...ready[PR][0].base, ref: "release" } });
+const fromFork = pr({
+  head: { ...head, repo: { ...head.repo, full_name: "x/r" } },
+});
+const fromDeletedFork = pr({ head: { ...head, repo: null } });
+const rules = (data) => data[RULES][0];
+const noQueue = (data) => rules(data).shift();
+const approvalRequired = (data) =>
+  (rules(data)[1].parameters.required_approving_review_count = 1);
+
+/** A check run; a higher `id` is a newer run. */
+const check = (id, conclusion, name = "lint", app = 15368) => ({
+  id,
+  name,
+  status: conclusion ? "completed" : "in_progress",
+  conclusion,
+  started_at: new Date(Date.UTC(2026, 11, 23, 11, 0, id)).toISOString(),
+  app: { id: app },
+});
+const runPages =
+  (...pages) =>
+  (data) =>
+    (data[RUNS] = pages.map((check_runs) => ({
+      total_count: pages.flat().length,
+      check_runs,
+    })));
+const passing = ready[RUNS][0].check_runs;
+/** The ready PR's runs plus `list`. */
+const runs = (...list) => runPages([...passing, ...list]);
+const without = (name) => passing.filter((run) => run.name !== name);
+/** The run `name` comes from another app. */
+const otherApp = (name) =>
+  runPages([...without(name), check(1, "success", name, 9)]);
+/** A full first page (100 runs) that holds everything in `list`. */
+const fullPage = (list = passing) => [
+  ...list,
+  ...Array.from({ length: 100 - list.length }, (_, i) =>
+    check(i + 200, "success", `job-${i}`),
+  ),
+];
+const cancelled = check(2, "cancelled");
+const cancelledRuns = {
+  alone: runs(cancelled),
+  afterPass: runs(check(3, "cancelled"), check(2, "success")),
+  otherAppPassed: runs(check(3, "success", "lint", 9), cancelled),
+  replaced: runs(check(3, "success"), cancelled),
+};
+/** `e2e` passed, but only on page 2. */
+const e2eOnPage2 = runPages(fullPage(without("e2e")), [
+  check(1, "success", "e2e"),
+]);
+const status = (state, context) => (data) =>
+  (data[STATUS] = [{ state, total_count: 1, statuses: [{ context, state }] }]);
+/** No `build` run, only a passing commit status with that name. */
+const statusAsBuild = both(
+  runPages(without("build")),
+  status("success", "build"),
+);
+const ghError = (path) => (data) => delete data[path];
+
+module.exports = {
+  ...{ ready, PR, RULES, RUNS, STATUS, sha, pr },
+  ...{ otherBase, fromFork, fromDeletedFork, noQueue, approvalRequired },
+  ...{
+    check,
+    runPages,
+    runs,
+    without,
+    otherApp,
+    fullPage,
+    cancelledRuns,
+    e2eOnPage2,
+    status,
+    statusAsBuild,
+    ghError,
+  },
+};
