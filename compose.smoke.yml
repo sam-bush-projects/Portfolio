@@ -21,7 +21,7 @@ services:
     tmpfs:
       - /var/lib/postgresql/data
   backend:
-    image: ghcr.io/sbush92/portfolio-backend:${IMAGE_TAG:-latest}
+    image: ghcr.io/sam-bush-projects/portfolio-backend:${IMAGE_TAG:-latest}
     environment:
       DATABASEHOST: db
       DATABASEPORT: "5432"
@@ -32,7 +32,7 @@ services:
       db:
         condition: service_healthy
   frontend:
-    image: ghcr.io/sbush92/portfolio:${IMAGE_TAG:-latest}
+    image: ghcr.io/sam-bush-projects/portfolio:${IMAGE_TAG:-latest}
     ports:
       - "8081:80"
     depends_on:

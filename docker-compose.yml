@@ -1,6 +1,6 @@
 services:
   frontend:
-    image: ghcr.io/sbush92/portfolio:${IMAGE_TAG:-latest}
+    image: ghcr.io/sam-bush-projects/portfolio:${IMAGE_TAG:-latest}
     restart: unless-stopped
     ports:
       - "80:80"
@@ -9,7 +9,7 @@ services:
     networks:
       - appnet
   backend:
-    image: ghcr.io/sbush92/portfolio-backend:${IMAGE_TAG:-latest}
+    image: ghcr.io/sam-bush-projects/portfolio-backend:${IMAGE_TAG:-latest}
     restart: unless-stopped
     ports:
       - "8080:8080"

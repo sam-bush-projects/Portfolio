@@ -19,8 +19,8 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  FRONT_IMAGE: ghcr.io/sbush92/portfolio
-  BACK_IMAGE: ghcr.io/sbush92/portfolio-backend
+  FRONT_IMAGE: ghcr.io/sam-bush-projects/portfolio
+  BACK_IMAGE: ghcr.io/sam-bush-projects/portfolio-backend
 
 jobs:
   build:
