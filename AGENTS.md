@@ -80,7 +80,7 @@ backend/Dockerfile.back  production API image; built from the root with the root
 nginx/templates/default.conf.template  nginx config: SPA fallback, /api/ proxy; resolver and backend host from the environment
 .dockerignore    keeps node_modules, dist, .git and .env files out of image builds
 docker-compose.yml compose file for running both images locally (tag from IMAGE_TAG)
-k8s/             Kustomize manifests for namespace portfolio: postgres (seeded from backend/db/), backend, frontend
+k8s/             Kustomize manifests for namespace portfolio: postgres (seeded from backend/db/), backend, frontend, cloudflared, Ingress
 .mcp.json        read-only MCP servers (GitHub, Playwright)
 ```
 
@@ -277,11 +277,11 @@ A human merges, only after every check has finished.
 `.github/workflows/images.yml` deploys every push to `master` to the kubeadm cluster at home (specs: [image-pipeline](docs/specs/image-pipeline.md), [k8s-deploy](docs/specs/k8s-deploy.md)). There is no Jenkins and no Compose host.
 
 1. `build` builds both images from the root context, runs `compose.smoke.yml` and checks `/`, `/blog` and `/api/blog` on port 8081, then pushes `:latest` and `:<sha>` to GHCR with `GITHUB_TOKEN`.
-2. `deploy` (environment `production`) joins the tailnet as `tag:ci` with `--accept-routes`, writes `KUBECONFIG` (ServiceAccount `github-deploy`, namespace `portfolio` only), creates Secret `postgres-auth` once, applies `k8s/` with both images pinned to the commit SHA, waits for the three rollouts (180 s each), checks `/` and `/api/blog` through `kubectl port-forward`, and removes the kubeconfig.
+2. `deploy` (environment `production`) joins the tailnet as `tag:ci` with `--accept-routes`, writes `KUBECONFIG` (ServiceAccount `github-deploy`, namespace `portfolio` only), creates Secret `postgres-auth` once, applies Secret `cloudflared-token` from `CLOUDFLARE_TUNNEL_TOKEN`, applies `k8s/` with both images pinned to the commit SHA, waits for the four rollouts (180 s each), checks `/` and `/api/blog` through `kubectl port-forward`, and removes the kubeconfig.
 
-PR runs only build and smoke-test; they never log in, push or deploy. Rollback: `kubectl -n portfolio rollout undo deployment/frontend` (and `deployment/backend`), or re-run `Images` on an older `master` commit. Postgres keeps no data of its own: every new pod loads `backend/db/schema.sql` and `seed.sql`, so a new blog post is a PR to `seed.sql`.
+PR runs only build and smoke-test; they never log in, push or deploy. Rollback: `kubectl -n portfolio rollout undo deployment/frontend` (and `deployment/backend`), or re-run `Images` on an older `master` commit. Public traffic for samuelbush.me comes in through a Cloudflare Tunnel (`cloudflared`, two pods) to Traefik and the Ingress `portfolio`; no router ports are open (spec: [public-cutover](docs/specs/public-cutover.md)). The public hostnames, cutover and rollback are set in the Cloudflare dashboard. Postgres keeps no data of its own: every new pod loads `backend/db/schema.sql` and `seed.sql`, so a new blog post is a PR to `seed.sql`.
 
-**Human setup (once).** A Tailscale `tag:ci` grant to the API server on TCP 6443 and an OAuth client, a subnet router on the LAN for that address, the `portfolio` namespace with ServiceAccount `github-deploy` and its token, public GHCR packages, and the `production` secrets `TS_OAUTH_CLIENT_ID`, `TS_OAUTH_SECRET` and `KUBECONFIG`. The steps are in the setup walkthrough. Agents never set secrets or touch the cluster.
+**Human setup (once).** A Tailscale `tag:ci` grant to the API server on TCP 6443 and an OAuth client, a subnet router on the LAN for that address, the `portfolio` namespace with ServiceAccount `github-deploy` and its token, public GHCR packages, the `production` secrets `TS_OAUTH_CLIENT_ID`, `TS_OAUTH_SECRET`, `KUBECONFIG` and `CLOUDFLARE_TUNNEL_TOKEN`, and `ingresses` in Role `github-deploy`. The steps are in the setup walkthrough. Agents never set secrets or touch the cluster.
 
 ## Learning loop
 

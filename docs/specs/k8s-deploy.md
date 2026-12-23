@@ -55,7 +55,7 @@ Rollback: `kubectl -n portfolio rollout undo deployment/frontend` (and `deployme
 
 ## Acceptance criteria
 
-- **AC-1:** Given `k8s/kustomization.yaml`, when the harness test parses it, then `namespace` is `portfolio`, `resources` is exactly `postgres.yaml`, `backend.yaml` and `frontend.yaml`, no file under `k8s/` has `kind: Namespace`, and the `postgres-init` generator lists `backend/db/schema.sql` and `backend/db/seed.sql`. Proof: `harness/k8s-deploy.test.js`
+- **AC-1:** Given `k8s/kustomization.yaml`, when the harness test parses it, then `namespace` is `portfolio`, `resources` is exactly `postgres.yaml`, `backend.yaml`, `frontend.yaml`, `cloudflared.yaml` and `ingress.yaml` (the last two added by [public-cutover](public-cutover.md)), no file under `k8s/` has `kind: Namespace`, and the `postgres-init` generator lists `backend/db/schema.sql` and `backend/db/seed.sql`. Proof: `harness/k8s-deploy.test.js`
 - **AC-2:** Given the `k8s/` manifests, when the harness test parses them, then `backend` and `frontend` are Deployments with 2 replicas and readiness probes, using `ghcr.io/sbush92/portfolio-backend` and `ghcr.io/sbush92/portfolio`; `postgres` is a Deployment with 1 replica, `postgres:16-alpine`, an `emptyDir` data volume and `postgres-init` at `/docker-entrypoint-initdb.d`; and Services `postgres`, `backend` and `frontend` expose 5432, 8080 and 80. Proof: `harness/k8s-deploy.test.js`
 - **AC-3:** Given the `k8s/` manifests, when the harness test reads every container's env, then the only password source is a `secretKeyRef` to `postgres-auth` key `password`, no `value:` holds a password, and the frontend sets `BACKEND_HOST=backend.portfolio.svc.cluster.local:8080`. Proof: `harness/k8s-deploy.test.js`
 - **AC-4:** Given a fresh Postgres 16 schema, when the integration test applies `backend/db/schema.sql` then `backend/db/seed.sql` and calls `GET /blog` through `createApp`, then it returns 11 posts, the first titled `The Genesis: Why Start a Blog?` and the last `Time to renew my CompTIA certs again`, each with non-empty content. Proof: `backend/test-int/seed.int.test.js`
@@ -80,6 +80,8 @@ Rollback: `kubectl -n portfolio rollout undo deployment/frontend` (and `deployme
 - 2026-12-16: Spec approved as drafted, with the default answers to the open questions, including striking image-pipeline AC-5 and frontend-image AC-3 and AC-4. By the repo owner (Sam, in the cutover-plan thread).
 - 2026-12-16: AC-7 reworded: the Tailscale step must not repeat `--accept-routes`, because `tailscale/github-action` passes it and a second copy failed the first deploy. Agreed by the repo owner.
 - 2026-12-16: `k8s.samuelbush.me` now points at the kube-vip VIP 192.168.86.200, held across the three control nodes; the deploy kubeconfig and the Tailscale route use that address. By the repo owner.
+
+- 2026-12-21: AC-1 amended to list `cloudflared.yaml` and `ingress.yaml`, approved by the repo owner with the [public-cutover](public-cutover.md) spec.
 
 ## Dependencies
 

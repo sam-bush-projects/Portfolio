@@ -53,13 +53,15 @@ function steps(job) {
 }
 
 describe("k8s-deploy", () => {
-  it("AC-1: the kustomization targets portfolio, lists three files and generates postgres-init", () => {
+  it("AC-1: the kustomization targets portfolio, lists its five files and generates postgres-init", () => {
     assert.ok(exists(`${K8S}/kustomization.yaml`), "no k8s/kustomization.yaml");
     const kustomization = readYaml(`${K8S}/kustomization.yaml`);
     assert.equal(kustomization.namespace, "portfolio");
     assert.deepEqual([...(kustomization.resources ?? [])].sort(), [
       "backend.yaml",
+      "cloudflared.yaml",
       "frontend.yaml",
+      "ingress.yaml",
       "postgres.yaml",
     ]);
     assert.equal(
