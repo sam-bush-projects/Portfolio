@@ -92,7 +92,7 @@ In GitHub (Settings → Environments → New environment `production`, deploymen
 | `DEPLOY_KNOWN_HOSTS` | output of `ssh-keyscan`                                   |
 | `DB_ENV`             | contents of the backend `.env` (today's Jenkins `db-env`) |
 
-and the repository variable `DEPLOY_PATH` if not `/var/lib/jenkins`. In each GHCR package's settings (Package settings → Manage Actions access), give `sbush92/Portfolio` the Write role, so `GITHUB_TOKEN` can push to the packages Jenkins created.
+and the repository variable `DEPLOY_PATH` if not `/var/lib/jenkins`. In each GHCR package's settings (Package settings → Manage Actions access), give `sbush92/Portfolio` the Write role, so `GITHUB_TOKEN` can push to the packages Jenkins created. (Not needed since 2026-12-23: see Decisions.)
 
 After the first green deploy: disable the Jenkins job, then delete the Jenkins credentials `ghcr-creds`, `agent1` and `db-env`, and revoke the PAT behind `ghcr-creds` on GitHub.
 
@@ -123,7 +123,7 @@ After the first green deploy: disable the Jenkins job, then delete the Jenkins c
 
 - 2026-12-10: Use GitHub Actions for build, test and deploy, and remove Jenkins (option B), by the repo owner.
 - 2026-12-10: Spec approved as drafted, with the default answers to the open questions, by the repo owner.
-- 2026-12-23: Images move from `ghcr.io/sbush92` to `ghcr.io/sam-bush-projects` (see [k8s-deploy](k8s-deploy.md), Decisions). Chosen by the repo owner. AC-12 names the new path; the repo owner confirms that wording by merging the PR. The Manage Actions access step above applied to the old packages.
+- 2026-12-23: Images move from `ghcr.io/sbush92` to `ghcr.io/sam-bush-projects` (see [k8s-deploy](k8s-deploy.md), Decisions). Chosen by the repo owner. AC-12 names the new path; the repo owner confirms that wording by merging the PR.
 
 ## Dependencies
 

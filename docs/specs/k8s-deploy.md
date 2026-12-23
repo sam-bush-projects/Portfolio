@@ -51,7 +51,7 @@ nginx: `Dockerfile.front` copies the template to `/etc/nginx/templates/default.c
 
 The job no longer uses `ssh`, `scp`, `docker compose`, `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`, `DB_ENV` or `vars.DEPLOY_PATH`. The build job and the smoke test (`compose.smoke.yml`) don't change. `docker-compose.yml` stays for local runs.
 
-Rollback: `kubectl -n portfolio rollout undo deployment/frontend` (and `deployment/backend`), or re-run `Images` on an older `master` commit.
+Rollback: `kubectl -n portfolio rollout undo deployment/frontend` (and `deployment/backend`), or re-run `Images` on an older `master` commit. Re-runs work only for commits from the 2026-12-23 registry move on; earlier ones push to `ghcr.io/sbush92` and fail. Keep the old `ghcr.io/sbush92` packages public until no rollback needs them.
 
 ## Acceptance criteria
 
