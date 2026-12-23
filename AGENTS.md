@@ -291,7 +291,7 @@ PR runs only build and smoke-test; they never log in, push or deploy. Rollback: 
 
 The harness learns from its own mistakes once a month. Spec: [learning-loop](docs/specs/learning-loop.md).
 
-1. On the 1st, `.github/workflows/retro.yml` runs `npm run retro:collect` for last month and opens a "Retro: YYYY-MM" issue: each merged PR's agent and human commits, CI runs and red runs (per commit), AI review rounds and bot comments, and the PRs that need a look. No AI model runs there.
+1. On the 1st, `.github/workflows/retro.yml` runs `npm run retro:collect` for last month and opens a "Retro: YYYY-MM" issue: each merged PR's agent and human commits, CI runs and red runs (per commit), AI review rounds, bot comments and core lines, and the PRs that need a look. No AI model runs there.
 2. A human runs the `retro` skill with the issue. It asks what the human fixed or steered by hand, finds each root cause, and writes `docs/retros/YYYY-MM.md`.
 3. Small fixes go in the retro's own PR; behaviour changes go through `write-spec`.
 4. Each lesson goes in the lessons log in `docs/retros/README.md`.

@@ -3,6 +3,7 @@
 // Usage: npm run retro:collect -- --since YYYY-MM-DD [--until YYYY-MM-DD] [--repo owner/name] [--json]
 // Exit: 0 ok, 1 a gh call failed, 2 bad arguments. Spec: docs/specs/learning-loop.md
 import { spawnSync } from "node:child_process";
+import { coreLines } from "./core-lines.mjs";
 
 const USAGE =
   "usage: npm run retro:collect -- --since YYYY-MM-DD [--until YYYY-MM-DD] [--repo owner/name] [--json]";
@@ -11,6 +12,8 @@ const RED = new Set(["failure", "timed_out", "cancelled", "action_required"]);
 const REVIEWER = "github-actions[bot]";
 const AGENT_TRAILER = /^(Claude-Session:|Co-Authored-By: Claude\b)/im;
 const AGENT_AUTHORS = ["noreply@anthropic.com"];
+// A title that only records a result, such as "docs(specs): record AC-9".
+const FOLLOW_UP = /^(?:[a-z]+(?:\([^)]*\))?!?:\s*)?record\b/i;
 
 class UsageError extends Error {}
 class GhError extends Error {}
@@ -153,10 +156,18 @@ function summarize(repo, pr) {
     isBot,
   ).length;
 
+  // GitHub's counts include whitespace-only changes, which slice:size ignores.
+  const files = all(`repos/${repo}/pulls/${pr.number}/files`).map((f) => ({
+    path: f.filename,
+    added: f.additions,
+    deleted: f.deletions,
+  }));
+
   const needsLook = [];
   if (humanAfterAgent) needsLook.push("human commit after an agent commit");
   if (redRuns > 1) needsLook.push(`${redRuns} red CI runs`);
   if (reviewRounds > 2) needsLook.push(`${reviewRounds} review rounds`);
+  if (FOLLOW_UP.test(pr.title)) needsLook.push("follow-up PR");
 
   return {
     number: pr.number,
@@ -169,6 +180,7 @@ function summarize(repo, pr) {
     red_runs: redRuns,
     review_rounds: reviewRounds,
     bot_comments: botComments,
+    core_lines: coreLines(files),
     needs_look: needsLook,
   };
 }
@@ -208,13 +220,13 @@ function markdown(report) {
       `${t.ci_runs} CI runs on ${t.ci_commits} commits (${t.red_runs} red), ` +
       `${t.review_rounds} review rounds, ${t.bot_comments} bot comments, ${t.needs_look} need a look.`,
     "",
-    "| PR | Title | Agent commits | Human commits | CI commits | CI runs | Red runs | Review rounds | Bot comments | Needs a look |",
-    "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+    "| PR | Title | Agent commits | Human commits | CI commits | CI runs | Red runs | Review rounds | Bot comments | Core lines | Needs a look |",
+    "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
   );
   for (const p of prs) {
     lines.push(
       `| #${p.number} | ${cell(p.title)} | ${p.agent_commits} | ${p.human_commits} | ${p.ci_commits} | ` +
-        `${p.ci_runs} | ${p.red_runs} | ${p.review_rounds} | ${p.bot_comments} | ${p.needs_look.length ? "yes" : ""} |`,
+        `${p.ci_runs} | ${p.red_runs} | ${p.review_rounds} | ${p.bot_comments} | ${p.core_lines} | ${p.needs_look.length ? "yes" : ""} |`,
     );
   }
   lines.push("", "## Needs a look", "");
