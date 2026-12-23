@@ -2,7 +2,7 @@
 // See Slice rules in docs/specs/README.md.
 const fs = require("node:fs");
 const path = require("node:path");
-const { section, table } = require("./helpers");
+const { section, table, readLimit } = require("./helpers");
 
 // Exempt: every spec on master when slicing was added, plus public-cutover
 // (open in PR 197 at the time).
@@ -35,10 +35,7 @@ const LIMITS = ["Core lines per slice", "Acceptance criteria per slice"];
 
 /** Returns one message per problem; empty means every spec is sliced well. */
 function checkSpecSlices(specsDir, agentsMd) {
-  const rows = table(section(agentsMd, "Limits") ?? "");
-  const values = LIMITS.map((name) =>
-    Number.parseInt(rows.find((row) => row.Limit === name)?.Value, 10),
-  );
+  const values = LIMITS.map((name) => readLimit(agentsMd, name));
   const missing = LIMITS.filter((_, i) => Number.isNaN(values[i])).map(
     (name) => `AGENTS.md: Limits has no "${name}" row`,
   );
