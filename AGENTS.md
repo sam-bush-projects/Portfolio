@@ -19,7 +19,7 @@ Exists:
   - integration: Postgres 16 (`test:int`);
   - end-to-end: Playwright against local Vite (`test:e2e`).
 - Claude Code subagents in `.claude/agents/`: planner, test-writer, implementer, reviewer.
-- Claude Code skills in `.claude/skills/`: write-spec, open-pr, add-page, add-endpoint, retro.
+- Claude Code skills in `.claude/skills/`: write-spec, implement-spec, open-pr, add-page, add-endpoint, retro.
 - Claude Code hooks in `.claude/settings.json` and `.claude/hooks/`: secrets guard, merge guard, agent-scope, after-edit, stop-check, review-gate, review-record.
 - Read-only MCP servers in `.mcp.json`: GitHub and Playwright.
 - Guardrails: a fail-closed sandbox, permission rules, the `agent-scope` hook and a credential scan (`harness/credentials.test.js`).
@@ -68,7 +68,7 @@ scripts/         repo scripts: check runner, hook installer
 docs/specs/      specs: one per feature or harness layer
 .githooks/       tracked git hooks (pre-commit runs npm run check)
 .claude/agents/  Claude Code subagents (planner, test-writer, implementer, reviewer)
-.claude/skills/  Claude Code skills (write-spec, open-pr, add-page, add-endpoint, retro)
+.claude/skills/  Claude Code skills (write-spec, implement-spec, open-pr, add-page, add-endpoint, retro)
 .claude/hooks/   Claude Code hooks and their launcher (run.sh); wired in .claude/settings.json
 .claude/settings.json  hooks, sandbox and permission rules
 .github/         CI workflows (incl. ai-review.yml), CODEOWNERS, rulesets/, dependabot, Copilot pointer files
@@ -159,14 +159,14 @@ Four project agents live in `.claude/agents/` (spec: [subagents](docs/specs/suba
 
 | Agent         | Access                                 | Job                                                                                                                                |
 | ------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `planner`     | read-only                              | Gets an approved spec path; returns files, order, risks and an AC → test map.                                                      |
-| `test-writer` | tests and `test-support/`              | Writes failing `AC-n:` tests and shows that they fail.                                                                             |
+| `planner`     | read-only                              | Gets an approved spec path and a slice; returns files, order, risks, size signs and an AC → test map.                              |
+| `test-writer` | tests and `test-support/`              | Writes failing `AC-n:` tests for the slice and shows that they fail.                                                               |
 | `implementer` | source and config                      | Makes the tests pass until `npm run check` is green. Never edits tests, fixtures or specs; reports a test it thinks is wrong.      |
 | `reviewer`    | read-only (Bash for git and the check) | Gets only the spec path and base ref; reads the diff itself; reports blocking, should-fix and nit findings and an AC → test table. |
 
 Rules for the main session:
 
-1. Run them in order: planner → a human approves the plan → test-writer → implementer → reviewer. Subagents never start subagents (no agent has the `Agent` tool).
+1. Run them in order: planner → a human approves the plan → test-writer → implementer → reviewer. Subagents never start subagents (no agent has the `Agent` tool). A sliced spec runs this once per slice, through `implement-spec`.
 2. Send blocking findings back to the implementer, or to the test-writer for test gaps.
 3. After **2** review rounds that still have blocking findings, stop and ask a human.
 4. An agent that hits `maxTurns` gave partial output: report it and ask before going on.
@@ -178,13 +178,14 @@ The edit limits are in each agent file, and the `agent-scope` hook enforces them
 
 Project skills live in `.claude/skills/<name>/SKILL.md` (spec: [skills](docs/specs/skills.md)). Use the skill whenever its task comes up:
 
-| Skill          | Use when                                                                |
-| -------------- | ----------------------------------------------------------------------- |
-| `write-spec`   | a feature, fix or harness layer needs a spec; a human approves it       |
-| `open-pr`      | a branch is ready and the human asked for a PR; at most 2 CI fix rounds |
-| `add-page`     | an approved spec adds a route-level page to the frontend                |
-| `add-endpoint` | an approved spec adds or changes an Express API route                   |
-| `retro`        | the monthly "Retro: YYYY-MM" issue is open, or a human asks for a retro |
+| Skill            | Use when                                                                |
+| ---------------- | ----------------------------------------------------------------------- |
+| `write-spec`     | a feature, fix or harness layer needs a spec; a human approves it       |
+| `implement-spec` | an approved spec is ready to build; one slice per session               |
+| `open-pr`        | a branch is ready and the human asked for a PR; at most 2 CI fix rounds |
+| `add-page`       | an approved spec adds a route-level page to the frontend                |
+| `add-endpoint`   | an approved spec adds or changes an Express API route                   |
+| `retro`          | the monthly "Retro: YYYY-MM" issue is open, or a human asks for a retro |
 
 Each has Read first, Steps, Never, Stop and report if, and Report sections. Every Report lists human-only steps under Risks, with the exact commands.
 

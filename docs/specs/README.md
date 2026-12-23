@@ -30,6 +30,22 @@ Every feature and harness layer starts as a spec. Its acceptance criteria become
 - The limits are rows in the `AGENTS.md` Limits table. `Core lines per slice` is the target: no slice is estimated over it. `Core lines per slice, hard cap` is the stop for a built slice: `npm run slice:size` measures it and `open-pr` stops over it. `Acceptance criteria per slice` caps the criteria.
 - `checkSpecSlices()` in `harness/spec-slices.js` checks the tables in `npm run check`. Specs older than these rules are exempt by name (`LEGACY_UNSLICED`).
 
+### Size signs
+
+Judge a slice by its shape before its line count. One that shows a sign is split or merged, or the plan or PR says why it stays.
+
+Too big:
+
+- **Two intents:** it ships two behaviours a user would ask for separately (for example create and update).
+- **Wide context:** it changes more than 4 source files outside tests and docs, or files in two unrelated areas.
+- **Generic helper inside the slice:** it builds a general utility that other slices would want. Give the helper its own slice.
+- **Heavy test setup:** a test needs more than 3 fakes of external dependencies (database, network, a service) at once.
+
+Too small:
+
+- **Pass-through:** it adds code that only forwards, with no criterion of its own. Merge it into the slice that uses it.
+- **Copied boilerplate:** the same validation or mapping is repeated in several small files. Group it.
+
 ## Test naming
 
 Put a spec's tests in `describe("<spec-slug>")`, with each test named `it("AC-n: …")`. Then `grep -rn "AC-3:"` finds the proof, and the harness test (`harness/specs.test.js`) checks that each named proof file contains its `AC-n:` and the slug.
@@ -68,4 +84,4 @@ Put a spec's tests in `describe("<spec-slug>")`, with each test named `it("AC-n:
 | [public-cutover](public-cutover.md)   | feature | root                    | approved (AC-5, AC-6 after merge)               |
 | [pr-hygiene](pr-hygiene.md)           | harness | root                    | approved (AC-5 pending after merge)             |
 | [pre-push-review](pre-push-review.md) | harness | root                    | approved (AC-10 pending after merge)            |
-| [vertical-slices](vertical-slices.md) | harness | root                    | approved (AC-9 to AC-15 pending, slices 3 to 4) |
+| [vertical-slices](vertical-slices.md) | harness | root                    | approved (AC-13 to AC-15 pending, slice 4)      |

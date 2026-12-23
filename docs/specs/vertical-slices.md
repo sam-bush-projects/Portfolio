@@ -92,6 +92,7 @@ Out:
 ## Decisions
 
 - 2026-12-22: Approved by Sam with every default: 400-line target, 600-line cap, 5 criteria per slice; a human approves a short plan per slice; slice 3 changes the `skills` and `learning-loop` tests from five skills to six.
+- 2026-12-23: Approved by Sam with the slice 3 plan: `implement-spec` takes the slice's criteria off the pending list before the reviewer runs, not after. Editing the index after a passing review changes the tree, so `review-gate` would ask for a second review.
 
 ## Dependencies
 

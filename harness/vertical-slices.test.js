@@ -64,6 +64,17 @@ const badCases = [
   ["no skeleton", bare, /slice 1.*Walking skeleton:/],
 ];
 
+// Markdown wraps lines, so match against one line per step or bullet.
+const flat = (text) => (text ?? "").replace(/\s+/g, " ");
+const numbered = (markdown) =>
+  (section(markdown, "Steps") ?? "")
+    .split(/\n(?=\d+\. )/)
+    .filter((s) => /^\d+\. /.test(s))
+    .map(flat);
+const bullets = (markdown, heading) =>
+  (section(markdown, heading) ?? "").split(/^- /m).slice(1).map(flat);
+const agent = (name) => readText(`.claude/agents/${name}.md`);
+
 describe("vertical-slices", () => {
   it("AC-1: the template has a Slices table and the README has Slice rules", () => {
     const template = readText("docs/specs/_template.md");
@@ -144,5 +155,140 @@ describe("vertical-slices", () => {
       stops.some(oversize),
       "no stop for a slice over a limit that can't be split",
     );
+  });
+
+  it("AC-9: the README lists the size signs and write-spec checks them", () => {
+    const rules = section(readText("docs/specs/README.md"), "Slice rules");
+    const signs = (rules ?? "")
+      .split(/^(?=### )/m)
+      .find((part) => part.startsWith("### Size signs"));
+    assert.ok(signs, "Slice rules has no ### Size signs section");
+    for (const name of [
+      "Two intents",
+      "Wide context",
+      "Generic helper inside the slice",
+      "Heavy test setup",
+      "Pass-through",
+      "Copied boilerplate",
+    ])
+      assert.ok(flat(signs).includes(name), `Size signs lacks ${name}`);
+    const slicing = numbered(readText(".claude/skills/write-spec/SKILL.md"));
+    const step = slicing.find((s) => /walking skeleton/i.test(s));
+    assert.match(step ?? "", /size signs?/i);
+  });
+
+  it("AC-10: the planner, test-writer and implementer work on one slice", () => {
+    for (const name of ["planner", "test-writer", "implementer"]) {
+      const inputs = flat(section(agent(name), "Inputs"));
+      assert.match(inputs, /\bslice\b/i, `${name} Inputs names no slice`);
+    }
+
+    const planner = agent("planner");
+    assert.ok(
+      numbered(planner).some(
+        (s) =>
+          /\border/i.test(s) && /\btests?\b.*\bsource\b.*\bdocs?\b/i.test(s),
+      ),
+      "no planner step orders files as tests, source, docs",
+    );
+    const report = section(planner, "Report") ?? "";
+    assert.match(report, /^\s*Slice\b/im, "planner Report has no Slice line");
+    assert.match(flat(report), /\best(\.|imate)/i);
+    assert.match(flat(report), /size signs?/i);
+
+    const writer = agent("test-writer");
+    const limitsToSlice = (item) =>
+      /\bslice\b/i.test(item) &&
+      /test|criteri|AC-/i.test(item) &&
+      /\bonly\b|outside|another|other slice/i.test(item);
+    assert.ok(
+      [...numbered(writer), ...bullets(writer, "Never")].some(limitsToSlice),
+      "test-writer is not limited to the slice's criteria",
+    );
+  });
+
+  it("AC-11: the reviewer finds and measures the slice by itself", () => {
+    const reviewer = agent("reviewer");
+    const inputs = bullets(reviewer, "Inputs");
+    assert.equal(inputs.length, 3, JSON.stringify(inputs));
+    assert.match(inputs[0], /spec path/i);
+    assert.match(inputs[1], /base ref/i);
+    assert.match(inputs[2], /^Nothing else/);
+
+    const steps = numbered(reviewer);
+    assert.ok(
+      steps.some((s) => /\bslice\b/i.test(s) && /Slices`? table/.test(s)),
+      "no step finds the slice from the Slices table",
+    );
+    assert.ok(
+      steps.some((s) => s.includes("git diff -w --numstat <base>...HEAD")),
+      "no step measures with git diff -w --numstat",
+    );
+    const findings = steps.find(
+      (s) => /Should-fix/i.test(s) && /\bslice\b/i.test(s),
+    );
+    assert.ok(findings, "no step reports slice problems under Should-fix");
+    for (const problem of [
+      /outside (the |that |its )?slice/i,
+      /second concern/i,
+      /size signs?/i,
+      /(over|above|exceed\w*|more than) (the )?(hard )?cap/i,
+    ])
+      assert.match(findings, problem);
+  });
+
+  it("AC-12: implement-spec builds one approved slice and stops", () => {
+    const file = ".claude/skills/implement-spec/SKILL.md";
+    assert.ok(exists(file), `${file} is missing`);
+    const skill = readText(file);
+    const steps = numbered(skill);
+    const all = steps.join(" ");
+
+    assert.ok(
+      [...bullets(skill, "Stop and report if"), ...steps].some((s) =>
+        /(\bnot\b|isn't|unless).{0,40}\bapproved\b/i.test(s),
+      ),
+      "no stop on a spec that isn't approved",
+    );
+
+    const agents = ["planner", "test-writer", "implementer", "reviewer"];
+    const at = agents.map((name) => all.search(new RegExp(`\\b${name}\\b`)));
+    assert.ok(!at.includes(-1), `Steps must run ${agents.join(", ")}`);
+    assert.deepEqual(
+      at,
+      [...at].sort((a, b) => a - b),
+      "agents out of order",
+    );
+    assert.match(all, /\b(one|first|single)\b.{0,60}\bslice\b/i);
+
+    const stepOf = (pattern) => steps.findIndex((s) => pattern.test(s));
+    const approval = steps.findIndex(
+      (s) => /human/i.test(s) && /approv/i.test(s) && /\bplan\b/i.test(s),
+    );
+    assert.notEqual(approval, -1, "no step has a human approve the plan");
+    assert.ok(approval >= stepOf(/\bplanner\b/), "approval precedes planner");
+    assert.ok(
+      approval <= stepOf(/\btest-writer\b/),
+      "test-writer runs before the plan is approved",
+    );
+
+    const review = steps[stepOf(/\breviewer\b/)];
+    for (const part of [/\bonly\b/i, /spec path/i, /base ref|origin\/master/i])
+      assert.match(review, part);
+
+    assert.ok(
+      steps.some(
+        (s) => /\bask/i.test(s) && /commit/i.test(s) && /`open-pr`/.test(s),
+      ),
+      "no step asks before committing through open-pr",
+    );
+    assert.ok(
+      bullets(skill, "Never").some((b) =>
+        /(second|another|next|more than one).{0,20}\bslice\b/i.test(b),
+      ),
+      "Never does not forbid a second slice",
+    );
+    const listed = section(readText("AGENTS.md"), "Skills");
+    assert.match(listed ?? "", /`implement-spec`/);
   });
 });
