@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
         - name: frontend
-          image: ghcr.io/sbush92/portfolio:latest
+          image: ghcr.io/sam-bush-projects/portfolio:latest
           ports:
             - containerPort: 80
           env:

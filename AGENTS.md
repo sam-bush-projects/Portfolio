@@ -44,6 +44,7 @@ Run from the repo root on Node 26 (`.nvmrc`; `nvm install` reads it).
 - `npm run test:int` runs the integration tests against Postgres on 127.0.0.1:55432. Start it first with `npm run db:test:up` (Docker); stop it with `npm run db:test:down`.
 - `npm run test:e2e` runs the Playwright tests in Chromium against local Vite. It needs `npx playwright install chromium` once.
 - `npm run retro:collect -- --since YYYY-MM-DD` summarizes the PRs merged since that date (read-only, through `gh api`); add `--until YYYY-MM-DD` or `--json` as needed.
+- `npm run slice:size [-- --base <ref>]` prints core lines and specs touched against `origin/master`; exit 1 over the hard cap or with two specs.
 - `node backend/app.js` starts the API on port 8080. It needs `backend/.env` and a reachable Postgres.
 
 ## Architecture
@@ -60,8 +61,10 @@ backend/         Express API (CommonJS). See backend/AGENTS.md.
   db/schema.sql      blog_posts table (integration tests)
   test-int/          integration tests (real Postgres)
 harness/         tests of the harness configuration itself (node:test)
+  spec-slices.js     checks each spec's Slices table (part of npm run check)
 test-support/    network guard, cleanEnv(), shared fixtures
 scripts/         repo scripts: check runner, hook installer
+  slice-size.mjs     core lines and specs touched (slice:size); rule in core-lines.mjs
 docs/specs/      specs: one per feature or harness layer
 .githooks/       tracked git hooks (pre-commit runs npm run check)
 .claude/agents/  Claude Code subagents (planner, test-writer, implementer, reviewer)
@@ -79,7 +82,7 @@ backend/Dockerfile.back  production API image; built from the root with the root
 nginx/templates/default.conf.template  nginx config: SPA fallback, /api/ proxy; resolver and backend host from the environment
 .dockerignore    keeps node_modules, dist, .git and .env files out of image builds
 docker-compose.yml compose file for running both images locally (tag from IMAGE_TAG)
-k8s/             Kustomize manifests for namespace portfolio: postgres (seeded from backend/db/), backend, frontend
+k8s/             Kustomize manifests for namespace portfolio: postgres (seeded from backend/db/), backend, frontend, cloudflared, Ingress
 .mcp.json        read-only MCP servers (GitHub, Playwright)
 ```
 
@@ -96,6 +99,7 @@ k8s/             Kustomize manifests for namespace portfolio: postgres (seeded f
 - **Markdown output:** text a script writes into a Markdown table escapes `\` first, then `|`.
 - **Formatting:** Prettier defaults; `npm run format` fixes it.
 - **Tests:** pick the lowest tier that proves the criterion ([docs/testing.md](docs/testing.md)). Tests never reach live services. Each spec's tests are named `describe("<spec-slug>")` with `it("AC-n: …")`, so `grep "AC-3:"` finds the proof.
+- **Slices:** One slice per PR. See Slice rules in [docs/specs/README.md](docs/specs/README.md).
 - **Branches:** start every task from the latest `master` (`git fetch origin master`, then branch from `origin/master`).
 - **Commits:** a short prefix such as `feat:`, `fix:`, `chore(deps):` or `docs:`. Stage named files; never `git commit -a`.
 
@@ -144,6 +148,9 @@ Every cap on an agent run, and where it is set:
 | `stop-check` hook timeout                                  | 300 s            | `.claude/settings.json`             |
 | AI reviewer `--max-turns`                                  | 30               | `.github/workflows/ai-review.yml`   |
 | AI review job timeout                                      | 10 min           | `.github/workflows/ai-review.yml`   |
+| Core lines per slice                                       | 400              | `AGENTS.md`                         |
+| Core lines per slice, hard cap                             | 600              | `scripts/slice-size.mjs`            |
+| Acceptance criteria per slice                              | 5                | `AGENTS.md`                         |
 | Retro job timeout                                          | 10 min           | `.github/workflows/retro.yml`       |
 
 ## Subagents
@@ -251,6 +258,7 @@ Not connected (deferred): a database server (only the throwaway test database is
 
 Use the template in `.github/pull_request_template.md` and name the spec path (`docs/specs/<slug>.md`) in the body. Spec: [pr-loop](docs/specs/pr-loop.md).
 
+- **Size:** `open-pr` runs `npm run slice:size` before the commit and stops to ask a human over the hard cap or with two specs.
 - **CI:** `check`, `integration`, `e2e`, `images` (build and smoke test) and CodeQL run on every PR.
 - **Review in session (default):** `open-pr` runs the `reviewer` subagent in session before every push, with only the spec path and `origin/master`. The `review-gate` hook denies a push without a passing review of exactly the pushed content. The verdict goes in the PR body under Commands run.
 - **AI reviewer (opt-in):** `.github/workflows/ai-review.yml` runs the `reviewer` agent only when a human adds the `ai-review` label to a non-draft PR from this repository, and posts exactly one comment. To review again, remove the label and add it back. It is read-only: 30 turns, `opus`, and only read, `git diff/log/show`, `gh pr diff` and `gh pr comment`. Without an `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN` repository secret it skips with a notice and stays green. Fix its blocking findings; reply to the rest. A human creates the label once: `gh label create ai-review`.
@@ -261,6 +269,8 @@ Use the template in `.github/pull_request_template.md` and name the spec path (`
 gh api -X POST repos/sbush92/Portfolio/rulesets --input .github/rulesets/master.json
 ```
 
+`master` has a merge queue. Every workflow behind a required check also triggers on `merge_group`; without it, queued PRs wait until the queue drops them.
+
 A PR that adds or removes a language lists the CodeQL default-setup change under Risks, as a human step (Settings → Code security → CodeQL analysis).
 
 A human merges, only after every check has finished.
@@ -269,12 +279,12 @@ A human merges, only after every check has finished.
 
 `.github/workflows/images.yml` deploys every push to `master` to the kubeadm cluster at home (specs: [image-pipeline](docs/specs/image-pipeline.md), [k8s-deploy](docs/specs/k8s-deploy.md)). There is no Jenkins and no Compose host.
 
-1. `build` builds both images from the root context, runs `compose.smoke.yml` and checks `/`, `/blog` and `/api/blog` on port 8081, then pushes `:latest` and `:<sha>` to GHCR with `GITHUB_TOKEN`.
-2. `deploy` (environment `production`) joins the tailnet as `tag:ci` with `--accept-routes`, writes `KUBECONFIG` (ServiceAccount `github-deploy`, namespace `portfolio` only), creates Secret `postgres-auth` once, applies `k8s/` with both images pinned to the commit SHA, waits for the three rollouts (180 s each), checks `/` and `/api/blog` through `kubectl port-forward`, and removes the kubeconfig.
+1. `build` builds both images from the root context, runs `compose.smoke.yml` and checks `/`, `/blog` and `/api/blog` on port 8081, then pushes `:latest` and `:<sha>` to `ghcr.io/sam-bush-projects/portfolio` and `portfolio-backend` with `GITHUB_TOKEN`. The cluster pulls without a login, so both packages must be public; GHCR creates a package private, so a human changes it once after the first push and re-runs the failed `deploy` job.
+2. `deploy` (environment `production`) joins the tailnet as `tag:ci` with `--accept-routes`, writes `KUBECONFIG` (ServiceAccount `github-deploy`, namespace `portfolio` only), creates Secret `postgres-auth` once, applies Secret `cloudflared-token` from `CLOUDFLARE_TUNNEL_TOKEN`, applies `k8s/` with both images pinned to the commit SHA, waits for the four rollouts (180 s each), checks `/` and `/api/blog` through `kubectl port-forward`, and removes the kubeconfig.
 
-PR runs only build and smoke-test; they never log in, push or deploy. Rollback: `kubectl -n portfolio rollout undo deployment/frontend` (and `deployment/backend`), or re-run `Images` on an older `master` commit. Postgres keeps no data of its own: every new pod loads `backend/db/schema.sql` and `seed.sql`, so a new blog post is a PR to `seed.sql`.
+PR runs only build and smoke-test; they never log in, push or deploy. Rollback: `kubectl -n portfolio rollout undo deployment/frontend` (and `deployment/backend`), or re-run `Images` on an older `master` commit. Re-runs work only for commits from the 2026-12-23 registry move on; earlier ones push to `ghcr.io/sbush92` and fail. Keep the old `ghcr.io/sbush92` packages public until no rollback needs them. Public traffic for samuelbush.me comes in through a Cloudflare Tunnel (`cloudflared`, two pods) to Traefik and the Ingress `portfolio`; no router ports are open (spec: [public-cutover](docs/specs/public-cutover.md)). The public hostnames, cutover and rollback are set in the Cloudflare dashboard. Postgres keeps no data of its own: every new pod loads `backend/db/schema.sql` and `seed.sql`, so a new blog post is a PR to `seed.sql`.
 
-**Human setup (once).** A Tailscale `tag:ci` grant to the API server on TCP 6443 and an OAuth client, a subnet router on the LAN for that address, the `portfolio` namespace with ServiceAccount `github-deploy` and its token, public GHCR packages, and the `production` secrets `TS_OAUTH_CLIENT_ID`, `TS_OAUTH_SECRET` and `KUBECONFIG`. The steps are in the setup walkthrough. Agents never set secrets or touch the cluster.
+**Human setup (once).** A Tailscale `tag:ci` grant to the API server on TCP 6443 and an OAuth client, a subnet router on the LAN for that address, the `portfolio` namespace with ServiceAccount `github-deploy` and its token, public GHCR packages, the `production` secrets `TS_OAUTH_CLIENT_ID`, `TS_OAUTH_SECRET`, `KUBECONFIG` and `CLOUDFLARE_TUNNEL_TOKEN`, and `ingresses` in Role `github-deploy`. The steps are in the setup walkthrough. Agents never set secrets or touch the cluster.
 
 ## Learning loop
 

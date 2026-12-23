@@ -105,11 +105,11 @@ describe("image-pipeline", () => {
     ]);
     assert.equal(
       services.backend.image,
-      "ghcr.io/sbush92/portfolio-backend:${IMAGE_TAG:-latest}",
+      "ghcr.io/sam-bush-projects/portfolio-backend:${IMAGE_TAG:-latest}",
     );
     assert.equal(
       services.frontend.image,
-      "ghcr.io/sbush92/portfolio:${IMAGE_TAG:-latest}",
+      "ghcr.io/sam-bush-projects/portfolio:${IMAGE_TAG:-latest}",
     );
     const volumes = (services.db.volumes ?? []).map(String);
     assert.ok(
@@ -122,11 +122,11 @@ describe("image-pipeline", () => {
     const services = readYaml("docker-compose.yml").services ?? {};
     assert.equal(
       services.frontend?.image,
-      "ghcr.io/sbush92/portfolio:${IMAGE_TAG:-latest}",
+      "ghcr.io/sam-bush-projects/portfolio:${IMAGE_TAG:-latest}",
     );
     assert.equal(
       services.backend?.image,
-      "ghcr.io/sbush92/portfolio-backend:${IMAGE_TAG:-latest}",
+      "ghcr.io/sam-bush-projects/portfolio-backend:${IMAGE_TAG:-latest}",
     );
     assert.deepEqual(services.backend?.env_file, ["./backend/.env"]);
   });

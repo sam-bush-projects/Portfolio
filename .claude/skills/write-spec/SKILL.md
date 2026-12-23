@@ -24,9 +24,10 @@ description: Use when a feature, fix or harness layer needs a spec before any co
    - **Acceptance criteria**: `AC-1` to `AC-n`, each Given / When / Then with an observable value, failure paths included, each ending in `Proof: <test file>` or `Live procedure`. Pick the lowest test tier that proves it.
    - **Open questions**: each with the default used unless a human decides otherwise.
    - **Dependencies** and an empty **Results**.
-4. Add a row to the index table in `docs/specs/README.md`: spec link, phase, packages, `draft`.
-5. Run `npm run check`. The specs harness test checks the frontmatter, the index row and the criteria format.
-6. Ask the human to approve. Show the criteria and each open question with its default. On approval, set `status: approved` in the frontmatter and the index, and add a dated line to Decisions saying who approved it.
+4. Group the criteria into slices and fill the `## Slices` table: one slice per PR. Slice 1 is the walking skeleton, the thinnest path that touches every part the spec needs. Keep each slice within the `AGENTS.md` Limits (core lines and criteria), and list each AC by name (`AC-1, AC-2`), never as a range. See Slice rules in `docs/specs/README.md`.
+5. Add a row to the index table in `docs/specs/README.md`: spec link, phase, packages, `draft`.
+6. Run `npm run check`. The harness tests check the frontmatter, the index row, the criteria format and the Slices table.
+7. Ask the human to approve. Show the criteria, the Slices table and each open question with its default. On approval, set `status: approved` in the frontmatter and the index, and add a dated line to Decisions saying who approved it.
 
 ## Never
 
@@ -40,12 +41,14 @@ description: Use when a feature, fix or harness layer needs a spec before any co
 - The request is too vague to write observable criteria: ask the questions instead of guessing.
 - The work conflicts with the Boundaries or Dependency rules in `AGENTS.md`.
 - An existing spec already covers the work.
+- A slice is over a limit in `AGENTS.md` and can't be split.
 
 ## Report
 
 ```
 Spec: docs/specs/<slug>.md (draft)
 Criteria: AC-1 … AC-n (n proved by tests, m live procedures)
+Slices: <n — ACs, est. core lines for each>
 Open questions: <question — default>
 Commands run: npm run check → <result>
 Risks: <human setup the work will need (secrets, labels, settings), with the exact commands the human runs, or "none">

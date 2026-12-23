@@ -238,6 +238,11 @@ describe("pr-loop", () => {
     const jobNames = ["check", "integration", "e2e"].flatMap((name) =>
       Object.keys(readYaml(`.github/workflows/${name}.yml`).jobs),
     );
+    // Without this trigger, a PR in the merge queue waits for the check forever.
+    for (const name of ["check", "integration", "e2e"]) {
+      const on = readYaml(`.github/workflows/${name}.yml`).on;
+      assert.ok("merge_group" in on, `${name}.yml does not run on merge_group`);
+    }
     const checks =
       rules.required_status_checks.parameters.required_status_checks;
     assert.deepEqual(checks.map((c) => c.context).sort(), [...jobNames].sort());

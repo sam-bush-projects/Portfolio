@@ -53,13 +53,15 @@ function steps(job) {
 }
 
 describe("k8s-deploy", () => {
-  it("AC-1: the kustomization targets portfolio, lists three files and generates postgres-init", () => {
+  it("AC-1: the kustomization targets portfolio, lists its five files and generates postgres-init", () => {
     assert.ok(exists(`${K8S}/kustomization.yaml`), "no k8s/kustomization.yaml");
     const kustomization = readYaml(`${K8S}/kustomization.yaml`);
     assert.equal(kustomization.namespace, "portfolio");
     assert.deepEqual([...(kustomization.resources ?? [])].sort(), [
       "backend.yaml",
+      "cloudflared.yaml",
       "frontend.yaml",
+      "ingress.yaml",
       "postgres.yaml",
     ]);
     assert.equal(
@@ -77,9 +79,14 @@ describe("k8s-deploy", () => {
   });
 
   it("AC-2: Deployments, replicas, images, probes and Services", () => {
+    // The deploy job pins the commit SHA by these names; a mismatch would
+    // silently leave the manifests on :latest.
+    const { FRONT_IMAGE, BACK_IMAGE } = readYaml(WORKFLOW).env ?? {};
+    assert.equal(FRONT_IMAGE, "ghcr.io/sam-bush-projects/portfolio");
+    assert.equal(BACK_IMAGE, "ghcr.io/sam-bush-projects/portfolio-backend");
     for (const [name, image, replicas] of [
-      ["backend", "ghcr.io/sbush92/portfolio-backend", 2],
-      ["frontend", "ghcr.io/sbush92/portfolio", 2],
+      ["backend", "ghcr.io/sam-bush-projects/portfolio-backend", 2],
+      ["frontend", "ghcr.io/sam-bush-projects/portfolio", 2],
       ["postgres", "postgres:16-alpine", 1],
     ]) {
       const deployment = find("Deployment", name);

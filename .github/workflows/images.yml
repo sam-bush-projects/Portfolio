@@ -19,8 +19,8 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  FRONT_IMAGE: ghcr.io/sbush92/portfolio
-  BACK_IMAGE: ghcr.io/sbush92/portfolio-backend
+  FRONT_IMAGE: ghcr.io/sam-bush-projects/portfolio
+  BACK_IMAGE: ghcr.io/sam-bush-projects/portfolio-backend
 
 jobs:
   build:
@@ -148,6 +148,19 @@ jobs:
               --from-literal=password="$(openssl rand -hex 24)"
           fi
 
+      - name: Apply the Cloudflare Tunnel token
+        env:
+          TUNNEL_TOKEN: ${{ secrets.CLOUDFLARE_TUNNEL_TOKEN }}
+        run: |
+          if [ -z "$TUNNEL_TOKEN" ]; then
+            echo "::error::CLOUDFLARE_TUNNEL_TOKEN is not set" >&2
+            exit 1
+          fi
+          # Applied every run, so a rotated token replaces the old one.
+          kubectl create secret generic cloudflared-token \
+            --from-literal=token="$TUNNEL_TOKEN" \
+            --dry-run=client -o yaml | kubectl apply -f -
+
       - name: Apply this commit's manifests and images
         env:
           IMAGE_TAG: ${{ github.sha }}
@@ -174,6 +187,7 @@ jobs:
           kubectl rollout status deployment/postgres --timeout=180s
           kubectl rollout status deployment/backend --timeout=180s
           kubectl rollout status deployment/frontend --timeout=180s
+          kubectl rollout status deployment/cloudflared --timeout=180s
 
       - name: Check the site responds
         run: |
