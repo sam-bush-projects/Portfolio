@@ -25,7 +25,8 @@
     "db:test:up": "docker compose -f compose.test.yml up -d --wait",
     "db:test:down": "docker compose -f compose.test.yml down",
     "retro:collect": "node scripts/retro-collect.mjs",
-    "slice:size": "node scripts/slice-size.mjs"
+    "slice:size": "node scripts/slice-size.mjs",
+    "pr:queue": "node scripts/pr-queue.mjs"
   },
   "repository": {
     "type": "git",

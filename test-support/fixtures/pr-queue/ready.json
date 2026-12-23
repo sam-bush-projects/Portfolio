@@ -1,0 +1,98 @@
+{
+  "repos/o/r/pulls/7": [
+    {
+      "number": 7,
+      "node_id": "PR_node7",
+      "state": "open",
+      "draft": false,
+      "mergeable": true,
+      "auto_merge": null,
+      "user": { "login": "dev", "type": "User" },
+      "head": {
+        "ref": "feature",
+        "sha": "3f9c2a71b4e8d5a06c1f7b92e4d8a35c9b0e6f14",
+        "repo": { "full_name": "o/r", "default_branch": "master" }
+      },
+      "base": {
+        "ref": "master",
+        "repo": { "full_name": "o/r", "default_branch": "master" }
+      }
+    }
+  ],
+  "repos/o/r/rules/branches/master": [
+    [
+      { "type": "merge_queue", "parameters": { "merge_method": "SQUASH" } },
+      {
+        "type": "pull_request",
+        "parameters": {
+          "required_approving_review_count": 0,
+          "require_extra_approval_for_unattributed_changes": true
+        }
+      },
+      {
+        "type": "required_status_checks",
+        "parameters": {
+          "required_status_checks": [
+            { "context": "check", "integration_id": 15368 },
+            { "context": "integration", "integration_id": 15368 },
+            { "context": "e2e", "integration_id": 15368 }
+          ]
+        }
+      }
+    ]
+  ],
+  "repos/o/r/commits/3f9c2a71b4e8d5a06c1f7b92e4d8a35c9b0e6f14/check-runs": [
+    {
+      "total_count": 4,
+      "check_runs": [
+        {
+          "id": 100,
+          "name": "check",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-23T10:00:00Z",
+          "app": { "id": 15368, "slug": "github-actions" }
+        },
+        {
+          "id": 101,
+          "name": "integration",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-23T10:00:00Z",
+          "app": { "id": 15368, "slug": "github-actions" }
+        },
+        {
+          "id": 102,
+          "name": "e2e",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-23T10:00:00Z",
+          "app": { "id": 15368, "slug": "github-actions" }
+        },
+        {
+          "id": 103,
+          "name": "build",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-23T10:00:00Z",
+          "app": { "id": 15368, "slug": "github-actions" }
+        }
+      ]
+    }
+  ],
+  "repos/o/r/commits/3f9c2a71b4e8d5a06c1f7b92e4d8a35c9b0e6f14/status": [
+    {
+      "state": "pending",
+      "sha": "3f9c2a71b4e8d5a06c1f7b92e4d8a35c9b0e6f14",
+      "total_count": 0,
+      "statuses": []
+    }
+  ],
+  "graphql": [
+    {
+      "data": {
+        "enablePullRequestAutoMerge": { "pullRequest": { "number": 7 } }
+      }
+    }
+  ]
+}
