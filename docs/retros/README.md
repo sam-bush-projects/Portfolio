@@ -4,7 +4,7 @@ The harness learns from its own mistakes once a month. Spec: [learning-loop](../
 
 ## How it works
 
-1. On the 1st of each month, `.github/workflows/retro.yml` runs `scripts/retro-collect.mjs` for the previous month and opens a "Retro: YYYY-MM" issue. It lists each merged PR with its agent and human commits, CI runs and red runs, review rounds and bot comments, and flags the PRs that need a look. No AI model runs there.
+1. On the 1st of each month, `.github/workflows/retro.yml` runs `scripts/retro-collect.mjs` for the previous month and opens a "Retro: YYYY-MM" issue. It lists each merged PR with its agent and human commits, CI runs and red runs, review rounds, bot comments and core lines, and flags the PRs that need a look. No AI model runs there.
 2. A human runs the `retro` skill with the issue. The skill asks what the human fixed or steered by hand, finds the root cause of each problem, and writes `docs/retros/YYYY-MM.md` from [the template](_template.md).
 3. Small fixes (an `AGENTS.md` line, a skill step) go in the retro's own PR. Behaviour changes and new tests go through `write-spec`.
 4. Each lesson is added to the log below.
@@ -15,7 +15,7 @@ To collect the data by hand for any window:
 npm run retro:collect -- --since 2026-12-08
 ```
 
-A PR needs a look when a human commit follows an agent commit, CI went red more than once, or it took more than 2 review rounds. Agent commits are the ones authored as `noreply@anthropic.com` (`AGENT_AUTHORS` in `scripts/retro-collect.mjs`) or, in older history, with a `Claude-Session:` or `Co-Authored-By: Claude` trailer.
+A PR needs a look when a human commit follows an agent commit, CI went red more than once, it took more than 2 review rounds, or it is a follow-up PR (its title starts with `Record`, after an optional prefix such as `docs(specs):`). Agent commits are the ones authored as `noreply@anthropic.com` (`AGENT_AUTHORS` in `scripts/retro-collect.mjs`) or, in older history, with a `Claude-Session:` or `Co-Authored-By: Claude` trailer.
 
 A retro never edits a test to make it pass, never weakens a guardrail without the human agreeing, and never edits an approved spec's acceptance criteria.
 

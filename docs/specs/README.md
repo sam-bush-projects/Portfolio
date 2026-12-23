@@ -84,4 +84,4 @@ Put a spec's tests in `describe("<spec-slug>")`, with each test named `it("AC-n:
 | [public-cutover](public-cutover.md)   | feature | root                    | approved (AC-5, AC-6 after merge)               |
 | [pr-hygiene](pr-hygiene.md)           | harness | root                    | approved (AC-5 pending after merge)             |
 | [pre-push-review](pre-push-review.md) | harness | root                    | approved (AC-10 pending after merge)            |
-| [vertical-slices](vertical-slices.md) | harness | root                    | approved (AC-13 to AC-15 pending, slice 4)      |
+| [vertical-slices](vertical-slices.md) | harness | root                    | approved (AC-15 pending after merge)            |

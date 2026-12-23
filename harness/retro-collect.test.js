@@ -71,7 +71,22 @@ function fixture() {
   const fillers = Array.from({ length: 110 }, (_, i) =>
     pr(1000 + i, `Closed filler ${i}`, { updated: "2026-11-25T00:00:00Z" }),
   );
+  // PRs for vertical-slices, one agent commit and a green run each.
+  const slicePulls = [
+    [35, "docs(specs): recording AC-9"],
+    [34, "Records the AC-9 result"],
+    [33, "feat: add a record page"],
+    [32, "Record AC-5"],
+    [31, "docs(specs): record AC-9"],
+    [30, "size"],
+  ];
   const pulls = [
+    ...slicePulls.map(([number, title]) =>
+      pr(number, title, {
+        merged: "2026-12-20T10:00:00Z",
+        updated: "2026-12-20T10:00:00Z",
+      }),
+    ),
     // December PRs for agent-commits, newest first: paging stops on a page
     // older than --since, so they must come before the older PRs.
     pr(24, "Only author-only agent commits", {
@@ -178,7 +193,41 @@ function fixture() {
   const reviewComments = {
     3: [user("copilot-pull-request-reviewer[bot]", "Bot"), user("sbush92")],
   };
-  for (const n of [1, 2, 3, 4, 20, 21, 22, 23, 24]) {
+  for (const [n] of slicePulls) {
+    commits[n] = [commit(`e${n}`, AGENT("feat: m"))];
+    runs[`e${n}`] = [run("success")];
+  }
+  const file = (filename, additions, deletions) => ({
+    filename,
+    additions,
+    deletions,
+  });
+  // PR 30: 30 core lines, split so both pages of the file list are needed.
+  const files = {
+    30: [
+      file("backend/createApp.js", 12, 8),
+      ...Array.from({ length: 100 }, (_, i) =>
+        file(`frontend/src/moved-${i}.ts`, 0, 0),
+      ),
+      file("frontend/src/App.tsx", 7, 3),
+      file("package-lock.json", 1200, 800),
+      file("test-support/fixtures/blog-posts.json", 60, 40),
+    ],
+  };
+  const numbers = [
+    1,
+    2,
+    3,
+    4,
+    20,
+    21,
+    22,
+    23,
+    24,
+    ...slicePulls.map(([n]) => n),
+  ];
+  for (const n of numbers) {
+    f[`repos/${REPO}/pulls/${n}/files`] = files[n] ?? [];
     f[`repos/${REPO}/pulls/${n}/commits`] = commits[n];
     f[`repos/${REPO}/issues/${n}/comments`] = issueComments[n] ?? [];
     f[`repos/${REPO}/pulls/${n}/comments`] = reviewComments[n] ?? [];
@@ -227,6 +276,26 @@ const WINDOW = [
 ];
 const json = () => JSON.parse(collect([...WINDOW, "--json"]).stdout);
 const prOf = (data, n) => data.prs.find((p) => p.number === n);
+
+function assertReadOnly(calls) {
+  const WRITE_FLAGS = new Set([
+    "-f",
+    "-F",
+    "--field",
+    "--raw-field",
+    "--input",
+  ]);
+  for (const args of calls) {
+    assert.equal(args[0], "api", JSON.stringify(args));
+    args.forEach((arg, i) => {
+      assert.ok(!WRITE_FLAGS.has(arg), `write flag in ${JSON.stringify(args)}`);
+      if (arg === "-X" || arg === "--method") {
+        assert.equal(args[i + 1], "GET", JSON.stringify(args));
+      }
+      assert.doesNotMatch(arg, /^--method=(?!GET$)/);
+    });
+  }
+}
 
 describe("learning-loop", () => {
   before(() => {
@@ -377,30 +446,68 @@ describe("learning-loop", () => {
     const r = collect(WINDOW);
     assert.equal(r.status, 0, r.stderr);
     assert.ok(r.calls.length > 10, "the collector made too few calls");
-    const WRITE_FLAGS = new Set([
-      "-f",
-      "-F",
-      "--field",
-      "--raw-field",
-      "--input",
-    ]);
-    for (const args of r.calls) {
-      assert.equal(args[0], "api", JSON.stringify(args));
-      args.forEach((arg, i) => {
-        assert.ok(
-          !WRITE_FLAGS.has(arg),
-          `write flag in ${JSON.stringify(args)}`,
-        );
-        if (arg === "-X" || arg === "--method") {
-          assert.equal(args[i + 1], "GET", JSON.stringify(args));
-        }
-        assert.doesNotMatch(arg, /^--method=(?!GET$)/);
-      });
-    }
+    assertReadOnly(r.calls);
     assert.ok(
       r.calls.some((a) => a.some((x) => /pulls\?.*page=2/.test(x))),
       "the PR list must be paged",
     );
+  });
+
+  describe("vertical-slices", () => {
+    const DAY = [
+      "--since",
+      "2026-12-20",
+      "--until",
+      "2026-12-20",
+      "--repo",
+      REPO,
+    ];
+    const report = (flags = []) => {
+      const r = collect([...DAY, ...flags]);
+      assert.equal(r.status, 0, r.stderr);
+      return r;
+    };
+    const day = () => JSON.parse(report(["--json"]).stdout);
+    // Cells of a Markdown table row, split on unescaped pipes.
+    const cells = (row) =>
+      row
+        .split(/(?<!\\)\|/)
+        .slice(1, -1)
+        .map((c) => c.trim());
+
+    it("AC-13: core lines count source changes, not lockfiles or shared fixtures, with read-only calls", () => {
+      const md = report();
+      const rows = md.stdout.split("\n").filter((l) => l.startsWith("|"));
+      const column = cells(rows[0]).indexOf("Core lines");
+      assert.notEqual(column, -1, `no Core lines column in ${rows[0]}`);
+      const row = rows.find((l) => l.startsWith("| #30 |"));
+      assert.equal(cells(row)[column], "30");
+      assertReadOnly(md.calls);
+
+      const r = report(["--json"]);
+      assert.equal(prOf(JSON.parse(r.stdout), 30).core_lines, 30);
+      assertReadOnly(r.calls);
+    });
+
+    it("AC-14: a PR titled Record is flagged as a follow-up; record elsewhere in a title is not", () => {
+      const data = day();
+      for (const n of [31, 32]) {
+        assert.deepEqual(prOf(data, n).needs_look, ["follow-up PR"], `#${n}`);
+      }
+      // 33 has record mid-title; 34 and 35 only start with a longer word.
+      for (const n of [33, 34, 35]) {
+        assert.deepEqual(prOf(data, n).needs_look, [], `#${n}`);
+      }
+
+      const md = report().stdout;
+      const list = md.slice(md.indexOf("## Needs a look"));
+      for (const n of [31, 32]) {
+        assert.match(list, new RegExp(`^- #${n} .*follow-up PR`, "m"));
+      }
+      for (const n of [33, 34, 35]) {
+        assert.doesNotMatch(list, new RegExp(`#${n}\\b`));
+      }
+    });
   });
 
   describe("agent-commits", () => {
