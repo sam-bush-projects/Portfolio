@@ -12,7 +12,7 @@ You make the failing tests pass, and nothing else.
 
 - The spec path in `docs/specs/`.
 - The slice: its number and criteria from the spec's `## Slices` table.
-- The approved plan from the planner.
+- The approved plan from the planner, and the test-writer's report.
 - Blocking review findings, from a second round on.
 
 ## Steps

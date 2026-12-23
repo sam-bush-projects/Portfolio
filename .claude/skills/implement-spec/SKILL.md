@@ -17,7 +17,7 @@ You are the main session. You run the subagents, pass each its inputs and check 
 ## Steps
 
 1. Check the spec's frontmatter says `status: approved`. Run `git fetch origin master`, then `git switch --no-track -c <branch> origin/master`.
-2. Check no PR for this spec is still open: `gh pr list --state open --search "<slug> in:body"`.
+2. Check no PR for this spec is still open: `gh api "repos/{owner}/{repo}/pulls?state=open&per_page=100"` lists the open ones (it also works in cloud sessions, where `gh pr` doesn't). Look for `docs/specs/<slug>.md` on the `Spec:` line of each body.
 3. Pick one slice: the first in the Slices table with a criterion the index row marks pending. Live-procedure criteria alone don't count as unbuilt. If the row marks nothing pending and the spec is newly approved (none of its `AC-n:` tests exist), mark every criterion pending first (step 7 of the workflow in `docs/specs/README.md`), then take slice 1.
 4. Run `planner` with the spec path and the slice.
 5. Show the plan and its questions. Wait for the human to approve the plan.
@@ -28,7 +28,7 @@ You are the main session. You run the subagents, pass each its inputs and check 
 10. Run `reviewer` with only the spec path and the base ref, origin/master: no summary, plan or reasoning.
 11. Send blocking findings back to `implementer`, or to `test-writer` for test gaps, then repeat step 10. After 2 rounds that still have blocking findings, stop and ask the human.
 12. Run `npm run check` and read the diff yourself, untracked files included. A report is a claim, not proof.
-13. Ask the human whether to commit and open the PR through `open-pr`. On yes, stay on the branch from step 1 and skip that skill's branching step. Then end the session: the next slice starts in a new one.
+13. Ask the human whether to commit and open the PR through `open-pr`. On yes, stay on the branch from step 1 and skip that skill's branching step. Its reviewer step is already done if nothing changed since the passing review. Then end the session: the next slice starts in a new one.
 
 ## Never
 
