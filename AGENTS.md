@@ -60,6 +60,7 @@ backend/         Express API (CommonJS). See backend/AGENTS.md.
   db/schema.sql      blog_posts table (integration tests)
   test-int/          integration tests (real Postgres)
 harness/         tests of the harness configuration itself (node:test)
+  spec-slices.js     checks each spec's Slices table (part of npm run check)
 test-support/    network guard, cleanEnv(), shared fixtures
 scripts/         repo scripts: check runner, hook installer
 docs/specs/      specs: one per feature or harness layer
@@ -96,6 +97,7 @@ k8s/             Kustomize manifests for namespace portfolio: postgres (seeded f
 - **Markdown output:** text a script writes into a Markdown table escapes `\` first, then `|`.
 - **Formatting:** Prettier defaults; `npm run format` fixes it.
 - **Tests:** pick the lowest tier that proves the criterion ([docs/testing.md](docs/testing.md)). Tests never reach live services. Each spec's tests are named `describe("<spec-slug>")` with `it("AC-n: …")`, so `grep "AC-3:"` finds the proof.
+- **Slices:** One slice per PR. See Slice rules in [docs/specs/README.md](docs/specs/README.md).
 - **Branches:** start every task from the latest `master` (`git fetch origin master`, then branch from `origin/master`).
 - **Commits:** a short prefix such as `feat:`, `fix:`, `chore(deps):` or `docs:`. Stage named files; never `git commit -a`.
 
@@ -144,6 +146,9 @@ Every cap on an agent run, and where it is set:
 | `stop-check` hook timeout                                  | 300 s            | `.claude/settings.json`             |
 | AI reviewer `--max-turns`                                  | 30               | `.github/workflows/ai-review.yml`   |
 | AI review job timeout                                      | 10 min           | `.github/workflows/ai-review.yml`   |
+| Core lines per slice                                       | 400              | `AGENTS.md`                         |
+| Core lines per slice, hard cap                             | 600              | `AGENTS.md`                         |
+| Acceptance criteria per slice                              | 5                | `AGENTS.md`                         |
 | Retro job timeout                                          | 10 min           | `.github/workflows/retro.yml`       |
 
 ## Subagents
