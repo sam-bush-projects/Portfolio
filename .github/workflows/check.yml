@@ -7,6 +7,7 @@ on:
     branches: [master]
   push:
     branches: [master]
+  merge_group: # the merge queue waits for this job
   workflow_dispatch:
   schedule:
     - cron: "0 0 * * 0" # Sundays 00:00 UTC: catches dependency drift
