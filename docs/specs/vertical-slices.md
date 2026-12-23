@@ -1,5 +1,5 @@
 ---
-status: approved
+status: implemented
 phase: harness
 packages: [root]
 ---
@@ -101,3 +101,10 @@ Out:
 ## Results
 
 Live-procedure results, recorded after merge.
+
+Recorded 2026-12-23 in a cloud session (Node 22.24.0), from `master` at `70f68f1`.
+
+| AC            | Result                                                                                                                                                                                                |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AC-1 to AC-14 | ✅ `harness/vertical-slices.test.js`, `harness/slice-size.test.js` and `harness/retro-collect.test.js` pass in `npm run check`                                                                        |
+| AC-15         | ✅ `npm run retro:collect -- --since 2026-12-23` after slice 4 merged. `Core lines` per PR: slice 1 (#198) 377, slice 2 (#201) 331, slice 3 (#202) 310, slice 4 (#203) 175. All are under the 600 cap |
