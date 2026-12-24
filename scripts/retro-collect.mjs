@@ -10,8 +10,12 @@ const USAGE =
 const PER_PAGE = 100;
 const RED = new Set(["failure", "timed_out", "cancelled", "action_required"]);
 const REVIEWER = "github-actions[bot]";
+// conflict-autofix comments as the same bot; that is no review.
+const AUTOFIX = "<!-- conflict-autofix -->";
 const AGENT_TRAILER = /^(Claude-Session:|Co-Authored-By: Claude\b)/im;
 const AGENT_AUTHORS = ["noreply@anthropic.com"];
+// The Claude GitHub App, which conflict-autofix commits as; the number varies.
+const AGENT_APP = /^\d+\+claude\[bot\]@users\.noreply\.github\.com$/i;
 // A title that only records a result, such as "docs(specs): record AC-9".
 const FOLLOW_UP = /^(?:[a-z]+(?:\([^)]*\))?!?:\s*)?record\b/i;
 
@@ -127,7 +131,8 @@ function summarize(repo, pr) {
   const isAgent = commits.map(
     (c) =>
       AGENT_TRAILER.test(c.commit?.message ?? "") ||
-      AGENT_AUTHORS.includes((c.commit?.author?.email ?? "").toLowerCase()),
+      AGENT_AUTHORS.includes((c.commit?.author?.email ?? "").toLowerCase()) ||
+      AGENT_APP.test(c.commit?.author?.email ?? ""),
   );
   const agentSeen = isAgent.map((_, i) => isAgent.slice(0, i).some(Boolean));
   const humanAfterAgent = isAgent.some((agent, i) => !agent && agentSeen[i]);
@@ -150,7 +155,7 @@ function summarize(repo, pr) {
   const reviewComments = all(`repos/${repo}/pulls/${pr.number}/comments`);
   const isBot = (c) => c.user?.type === "Bot";
   const reviewRounds = issueComments.filter(
-    (c) => c.user?.login === REVIEWER,
+    (c) => c.user?.login === REVIEWER && !c.body?.startsWith(AUTOFIX),
   ).length;
   const botComments = [...issueComments, ...reviewComments].filter(
     isBot,

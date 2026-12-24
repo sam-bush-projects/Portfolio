@@ -130,33 +130,36 @@ k8s/             Kustomize manifests for namespace portfolio: postgres (seeded f
 
 Every cap on an agent run, and where it is set:
 
-| Limit                                                      | Value            | Where set                           |
-| ---------------------------------------------------------- | ---------------- | ----------------------------------- |
-| CI `check` job timeout                                     | 10 min           | `.github/workflows/check.yml`       |
-| CI `integration` job timeout                               | 10 min           | `.github/workflows/integration.yml` |
-| CI `e2e` job timeout                                       | 15 min           | `.github/workflows/e2e.yml`         |
-| CI `images` build job timeout                              | 20 min           | `.github/workflows/images.yml`      |
-| CI `images` deploy job timeout                             | 10 min           | `.github/workflows/images.yml`      |
-| `planner` maxTurns                                         | 30               | `.claude/agents/planner.md`         |
-| `test-writer` maxTurns                                     | 40               | `.claude/agents/test-writer.md`     |
-| `implementer` maxTurns                                     | 60               | `.claude/agents/implementer.md`     |
-| `reviewer` maxTurns                                        | 30               | `.claude/agents/reviewer.md`        |
-| Review rounds with blocking findings before asking a human | 2                | `AGENTS.md` (Subagents)             |
-| CI fix rounds before asking a human                        | 2                | `.claude/skills/open-pr/SKILL.md`   |
-| `stop-check` blocks when the check fails                   | 1 block per stop | `.claude/hooks/stop-check.cjs`      |
-| `secrets-guard` hook timeout                               | 10 s             | `.claude/settings.json`             |
-| `merge-guard` hook timeout                                 | 10 s             | `.claude/settings.json`             |
-| `agent-scope` hook timeout                                 | 10 s             | `.claude/settings.json`             |
-| `review-gate` hook timeout                                 | 10 s             | `.claude/settings.json`             |
-| `review-record` hook timeout                               | 30 s             | `.claude/settings.json`             |
-| `after-edit` hook timeout                                  | 120 s            | `.claude/settings.json`             |
-| `stop-check` hook timeout                                  | 300 s            | `.claude/settings.json`             |
-| AI reviewer `--max-turns`                                  | 30               | `.github/workflows/ai-review.yml`   |
-| AI review job timeout                                      | 10 min           | `.github/workflows/ai-review.yml`   |
-| Core lines per slice                                       | 400              | `AGENTS.md`                         |
-| Core lines per slice, hard cap                             | 600              | `scripts/slice-size.mjs`            |
-| Acceptance criteria per slice                              | 5                | `AGENTS.md`                         |
-| Retro job timeout                                          | 10 min           | `.github/workflows/retro.yml`       |
+| Limit                                                      | Value            | Where set                                |
+| ---------------------------------------------------------- | ---------------- | ---------------------------------------- |
+| CI `check` job timeout                                     | 10 min           | `.github/workflows/check.yml`            |
+| CI `integration` job timeout                               | 10 min           | `.github/workflows/integration.yml`      |
+| CI `e2e` job timeout                                       | 15 min           | `.github/workflows/e2e.yml`              |
+| CI `images` build job timeout                              | 20 min           | `.github/workflows/images.yml`           |
+| CI `images` deploy job timeout                             | 10 min           | `.github/workflows/images.yml`           |
+| `planner` maxTurns                                         | 30               | `.claude/agents/planner.md`              |
+| `test-writer` maxTurns                                     | 40               | `.claude/agents/test-writer.md`          |
+| `implementer` maxTurns                                     | 60               | `.claude/agents/implementer.md`          |
+| `reviewer` maxTurns                                        | 30               | `.claude/agents/reviewer.md`             |
+| Review rounds with blocking findings before asking a human | 2                | `AGENTS.md` (Subagents)                  |
+| CI fix rounds before asking a human                        | 2                | `.claude/skills/open-pr/SKILL.md`        |
+| `stop-check` blocks when the check fails                   | 1 block per stop | `.claude/hooks/stop-check.cjs`           |
+| `secrets-guard` hook timeout                               | 10 s             | `.claude/settings.json`                  |
+| `merge-guard` hook timeout                                 | 10 s             | `.claude/settings.json`                  |
+| `agent-scope` hook timeout                                 | 10 s             | `.claude/settings.json`                  |
+| `review-gate` hook timeout                                 | 10 s             | `.claude/settings.json`                  |
+| `review-record` hook timeout                               | 30 s             | `.claude/settings.json`                  |
+| `after-edit` hook timeout                                  | 120 s            | `.claude/settings.json`                  |
+| `stop-check` hook timeout                                  | 300 s            | `.claude/settings.json`                  |
+| AI reviewer `--max-turns`                                  | 30               | `.github/workflows/ai-review.yml`        |
+| AI review job timeout                                      | 10 min           | `.github/workflows/ai-review.yml`        |
+| Core lines per slice                                       | 400              | `AGENTS.md`                              |
+| Core lines per slice, hard cap                             | 600              | `scripts/slice-size.mjs`                 |
+| Acceptance criteria per slice                              | 5                | `AGENTS.md`                              |
+| Retro job timeout                                          | 10 min           | `.github/workflows/retro.yml`            |
+| Conflict autofix `--max-turns`                             | 20               | `.github/workflows/conflict-autofix.yml` |
+| Conflict autofix job timeout                               | 15 min           | `.github/workflows/conflict-autofix.yml` |
+| Conflict autofix PRs per run                               | 5                | `scripts/conflict-autofix.mjs`           |
 
 ## Subagents
 
@@ -268,6 +271,13 @@ Use the template in `.github/pull_request_template.md` and name the spec path (`
 - **CI:** `check`, `integration`, `e2e`, `images` (build and smoke test) and CodeQL run on every PR.
 - **Review in session (default):** `open-pr` runs the `reviewer` subagent in session before every push, with only the spec path and `origin/master`. The `review-gate` hook denies a push without a passing review of exactly the pushed content. The verdict goes in the PR body under Commands run.
 - **AI reviewer (opt-in):** `.github/workflows/ai-review.yml` runs the `reviewer` agent only when a human adds the `ai-review` label to a non-draft PR from this repository, and posts exactly one comment. To review again, remove the label and add it back. It is read-only: 30 turns, `opus`, and only read, `git diff/log/show`, `gh pr diff` and `gh pr comment`. Without an `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN` repository secret it skips with a notice and stays green. Fix its blocking findings; reply to the rest. A human creates the label once: `gh label create ai-review`.
+- **Conflict autofix:** after each merge, `.github/workflows/conflict-autofix.yml` has Claude merge `master` into the open PRs that now conflict and pushes a signed merge commit (spec: [conflict-autofix](docs/specs/conflict-autofix.md)). It never touches PRs from forks or `master`. A PR it can't fix gets the `conflict-autofix-failed` label and a comment, and is skipped until the label is removed (`open-pr`); `no-conflict-autofix` skips a PR for good. It is off until a human does these steps:
+  1. Run `claude setup-token`, then `gh secret set CLAUDE_CODE_OAUTH_TOKEN --repo sam-bush-projects/Portfolio` and paste the token. The same secret enables the `ai-review` label's workflow. Verify: `gh secret list --repo sam-bush-projects/Portfolio` names it.
+  2. Include `Portfolio` in the `sam-bush-projects` installation of the Claude GitHub App (https://github.com/apps/claude). Verify: the installation page lists it.
+  3. Run `gh label create conflict-autofix-failed --repo sam-bush-projects/Portfolio` and `gh label create no-conflict-autofix --repo sam-bush-projects/Portfolio`. Verify: `gh label list --repo sam-bush-projects/Portfolio` shows both.
+
+  To turn it off: `gh workflow disable conflict-autofix.yml --repo sam-bush-projects/Portfolio`.
+
 - **CODEOWNERS:** `.github/CODEOWNERS` requests a review from @sbush92. Nothing requires it.
 - **Ruleset:** `.github/rulesets/master.json` is the `master` branch ruleset: PRs only, signed commits, no force-push or deletion, and `check`, `integration` and `e2e` must pass. Agents never change repository settings; a human applies it once, then deletes the old rulesets:
 

@@ -15,7 +15,7 @@ To collect the data by hand for any window:
 npm run retro:collect -- --since 2026-12-08
 ```
 
-A PR needs a look when a human commit follows an agent commit, CI went red more than once, it took more than 2 review rounds, or it is a follow-up PR (its title starts with `Record`, after an optional prefix such as `docs(specs):`). Agent commits are the ones authored as `noreply@anthropic.com` (`AGENT_AUTHORS` in `scripts/retro-collect.mjs`) or, in older history, with a `Claude-Session:` or `Co-Authored-By: Claude` trailer.
+A PR needs a look when a human commit follows an agent commit, CI went red more than once, it took more than 2 review rounds, or it is a follow-up PR (its title starts with `Record`, after an optional prefix such as `docs(specs):`). Agent commits are the ones authored as `noreply@anthropic.com` (`AGENT_AUTHORS` in `scripts/retro-collect.mjs`) or as the Claude GitHub App (`<number>+claude[bot]@users.noreply.github.com`, as `conflict-autofix` commits) or, in older history, with a `Claude-Session:` or `Co-Authored-By: Claude` trailer.
 
 A retro never edits a test to make it pass, never weakens a guardrail without the human agreeing, and never edits an approved spec's acceptance criteria.
 

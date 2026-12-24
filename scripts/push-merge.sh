@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Checks the merge that Claude resolved, has GitHub create it as a signed commit
 # and moves the PR branch to it. Spec: docs/specs/conflict-autofix.md.
-# Env: BRANCH, GITHUB_REPOSITORY. Exit 0, or 1 with one `push-merge:` line.
+# Env: BRANCH, GITHUB_REPOSITORY. Exit 0, or 1 with one `push-merge:` line. The
+# reason also goes to "$0.reason" for the workflow, after `GitHub: ` if GitHub refused.
 set -euo pipefail
 
 # Only our own lines reach stderr, so a failure is always exactly one.
@@ -10,6 +11,7 @@ tmp="" ref="" finished=""
 
 refuse() {
   finished=1
+  printf '%s\n' "${2:-}$1" >"$0.reason" || true
   printf 'push-merge: %s\n' "$1" >&3
   exit 1
 }
@@ -51,6 +53,14 @@ for file in "${changed[@]}"; do
   [ -n "${conflicted[$file]:-}" ] || refuse "$(printf '%q' "$file") changed but had no conflict"
 done
 
+# The Claude app may not push new workflow content, only a version one side already has.
+git diff-tree -r --name-only --no-renames -z "$head" "$tree" -- .github/workflows >"$tmp/workflows" || refuse "git diff-tree failed"
+mapfile -d '' workflows <"$tmp/workflows"
+for file in "${workflows[@]}"; do
+  git --literal-pathspecs diff-tree -r --quiet "$base" "$tree" -- "$file" ||
+    refuse "$(printf '%q' "$file") is a workflow changed on both sides, which needs a human"
+done
+
 empty=$(git hash-object -t tree /dev/null) || refuse "git hash-object failed"
 marker='^(<{7}|={7}|>{7}|\|{7})( |'$'\r''?$)'
 for file in "${!conflicted[@]}"; do
@@ -79,18 +89,18 @@ message="Merge branch 'master' into $BRANCH"
 local_sha=$(git -c user.name=conflict-autofix -c user.email=conflict-autofix@users.noreply.github.com \
   commit-tree --no-gpg-sign "$tree" -p "$head" -p "$base" -m "$message") || refuse "git commit-tree failed"
 ref="refs/conflict-autofix/$local_sha"
-out=$(push "$local_sha:$ref" 2>&1) || refuse "could not upload the merge: $(short "$out")"
+out=$(push "$local_sha:$ref" 2>&1) || refuse "could not upload the merge: $(short "$out")" "GitHub: "
 
 # No author or committer: GitHub signs only when they are left out.
 jq -n --arg message "$message" --arg tree "$tree" --arg head "$head" --arg base "$base" \
   '{message: $message, tree: $tree, parents: [$head, $base]}' |
   gh api -X POST "repos/$GITHUB_REPOSITORY/git/commits" --input - >"$tmp/commit" 2>"$tmp/err" ||
-  refuse "GitHub did not create the commit: $(short "$(<"$tmp/err")")"
+  refuse "GitHub did not create the commit: $(short "$(<"$tmp/err")")" "GitHub: "
 sha=$(jq -er 'select(.verification.verified == true) | .sha' "$tmp/commit") ||
-  refuse "GitHub did not sign the commit (not verified)"
+  refuse "GitHub did not sign the commit (not verified)" "GitHub: "
 jq -n --arg sha "$sha" '{sha: $sha, force: false}' |
   gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/$BRANCH" --input - >/dev/null 2>"$tmp/err" ||
-  refuse "could not move the branch: $(short "$(<"$tmp/err")")"
+  refuse "could not move the branch: $(short "$(<"$tmp/err")")" "GitHub: "
 
 finished=1
 echo "push-merge: pushed the signed merge $sha to $BRANCH"
