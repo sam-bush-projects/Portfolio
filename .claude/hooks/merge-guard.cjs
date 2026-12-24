@@ -175,12 +175,14 @@ function checkPush(args, cwd, command) {
 // --- gh --------------------------------------------------------------------
 
 const GH_GLOBAL_WITH_VALUE = new Set(["-R", "--repo", "--hostname"]);
+// The same flags with the value in one word: -Ro/r, --repo=o/r.
+const GH_GLOBAL_ONE_WORD = /^(-R.|--(repo|hostname)=)/;
 
 function checkGh(args, command) {
   const words = [];
   for (let i = 0; i < args.length; i += 1) {
     if (GH_GLOBAL_WITH_VALUE.has(args[i])) i += 1;
-    else words.push(args[i]);
+    else if (!GH_GLOBAL_ONE_WORD.test(args[i])) words.push(args[i]);
   }
   const [group, sub, ...rest] = words;
   if (group === "pr" && sub === "merge") {
