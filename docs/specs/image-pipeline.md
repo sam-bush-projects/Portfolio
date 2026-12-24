@@ -132,3 +132,4 @@ After the first green deploy: disable the Jenkins job, then delete the Jenkins c
 ## Results
 
 - 2026-12-10, WSL2 with Docker 29.4.1 (pre-merge, local): built both images from the root context, then ran the workflow's smoke script with `IMAGE_TAG=smoketest`. Output: `ok: /`, `ok: /blog`, `ok: /api/blog`, exit 0; nginx logged 200 for all three. Not a substitute for AC-10, which needs the CI run.
+- **AC-12** (2026-12-24, `master` at `75636fc`, `Images` run 51550775593): pass, on the Kubernetes deploy and the `ghcr.io/sam-bush-projects` images. `docker manifest inspect` exited 0 for both images at that SHA, run without a login from the cloud session once its network allowed `pkg-containers.githubusercontent.com` (config digests `sha256:8e09d99ce8fa…` and `sha256:40d7f8620a15…`), `deploy` is green, and `https://samuelbush.me/api/blog` returned `200` through Cloudflare.

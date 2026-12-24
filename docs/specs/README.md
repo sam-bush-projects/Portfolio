@@ -61,30 +61,30 @@ Put a spec's tests in `describe("<spec-slug>")`, with each test named `it("AC-n:
 
 ## Index
 
-| Spec                                    | Phase   | Packages                | Status                                           |
-| --------------------------------------- | ------- | ----------------------- | ------------------------------------------------ |
-| [fast-feedback](fast-feedback.md)       | harness | root, frontend, backend | implemented                                      |
-| [project-memory](project-memory.md)     | harness | root, frontend, backend | implemented                                      |
-| [specs-first](specs-first.md)           | harness | root                    | implemented                                      |
-| [test-pyramid](test-pyramid.md)         | harness | root, frontend, backend | implemented                                      |
-| [subagents](subagents.md)               | harness | root                    | implemented                                      |
-| [skills](skills.md)                     | harness | root                    | implemented                                      |
-| [hooks](hooks.md)                       | harness | root                    | implemented                                      |
-| [connected-tools](connected-tools.md)   | harness | root                    | implemented                                      |
-| [pr-loop](pr-loop.md)                   | harness | root                    | implemented                                      |
-| [guardrails](guardrails.md)             | harness | root                    | implemented                                      |
-| [learning-loop](learning-loop.md)       | harness | root                    | implemented                                      |
-| [frontend-image](frontend-image.md)     | feature | root, frontend          | implemented                                      |
-| [backend-image](backend-image.md)       | feature | root, backend           | approved (AC-6, AC-7 pending; AC-8 after merge)  |
-| [image-pipeline](image-pipeline.md)     | feature | root                    | approved (AC-10 to AC-12 pending)                |
-| [compose-restart](compose-restart.md)   | feature | root                    | approved (AC-2 pending after merge)              |
-| [k8s-deploy](k8s-deploy.md)             | feature | root, backend           | approved (AC-10 pending after merge)             |
-| [agent-commits](agent-commits.md)       | harness | root                    | implemented                                      |
-| [lan-address](lan-address.md)           | feature | root                    | draft                                            |
-| [public-cutover](public-cutover.md)     | feature | root                    | approved (AC-5, AC-6 after merge)                |
-| [pr-hygiene](pr-hygiene.md)             | harness | root                    | approved (AC-5 pending after merge)              |
-| [pre-push-review](pre-push-review.md)   | harness | root                    | approved (AC-10 pending after merge)             |
-| [vertical-slices](vertical-slices.md)   | harness | root                    | implemented                                      |
-| [agent-queue](agent-queue.md)           | harness | root                    | approved (AC-6 to AC-9 pending, slice 3)         |
-| [setup-check](setup-check.md)           | harness | root                    | approved (AC-5 to AC-9 pending, slice 2)         |
-| [conflict-autofix](conflict-autofix.md) | harness | root                    | approved (AC-7 to AC-12 pending, slices 3 and 4) |
+| Spec                                    | Phase   | Packages                | Status                                          |
+| --------------------------------------- | ------- | ----------------------- | ----------------------------------------------- |
+| [fast-feedback](fast-feedback.md)       | harness | root, frontend, backend | implemented                                     |
+| [project-memory](project-memory.md)     | harness | root, frontend, backend | implemented                                     |
+| [specs-first](specs-first.md)           | harness | root                    | implemented                                     |
+| [test-pyramid](test-pyramid.md)         | harness | root, frontend, backend | implemented                                     |
+| [subagents](subagents.md)               | harness | root                    | implemented                                     |
+| [skills](skills.md)                     | harness | root                    | implemented                                     |
+| [hooks](hooks.md)                       | harness | root                    | implemented                                     |
+| [connected-tools](connected-tools.md)   | harness | root                    | implemented                                     |
+| [pr-loop](pr-loop.md)                   | harness | root                    | implemented                                     |
+| [guardrails](guardrails.md)             | harness | root                    | implemented                                     |
+| [learning-loop](learning-loop.md)       | harness | root                    | implemented                                     |
+| [frontend-image](frontend-image.md)     | feature | root, frontend          | implemented                                     |
+| [backend-image](backend-image.md)       | feature | root, backend           | approved (AC-6, AC-7 pending; AC-8 after merge) |
+| [image-pipeline](image-pipeline.md)     | feature | root                    | approved (AC-10, AC-11 pending)                 |
+| [compose-restart](compose-restart.md)   | feature | root                    | approved (AC-2 pending after merge)             |
+| [k8s-deploy](k8s-deploy.md)             | feature | root, backend           | approved (AC-10 pending after merge)            |
+| [agent-commits](agent-commits.md)       | harness | root                    | implemented                                     |
+| [lan-address](lan-address.md)           | feature | root                    | draft                                           |
+| [public-cutover](public-cutover.md)     | feature | root                    | approved (AC-5, AC-6 after merge)               |
+| [pr-hygiene](pr-hygiene.md)             | harness | root                    | approved (AC-5 pending after merge)             |
+| [pre-push-review](pre-push-review.md)   | harness | root                    | approved (AC-10 pending after merge)            |
+| [vertical-slices](vertical-slices.md)   | harness | root                    | implemented                                     |
+| [agent-queue](agent-queue.md)           | harness | root                    | approved (AC-6 to AC-9 pending, slice 3)        |
+| [setup-check](setup-check.md)           | harness | root                    | approved (AC-5 to AC-9 pending, slice 2)        |
+| [conflict-autofix](conflict-autofix.md) | harness | root                    | approved (AC-7 to AC-12 pending, slices 3 to 4) |
