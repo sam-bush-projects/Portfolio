@@ -88,7 +88,7 @@ The secret stays unset until slice 3 is merged, so slices 1 and 2 do nothing on 
 ## Decisions
 
 - 2026-12-24: Spec approved with every default, by the repo owner (Sam): merge commits are signed through GitHub's API as the Claude app (no SSH key), PRs with auto-merge on and drafts are skipped, and `CLAUDE_CODE_OAUTH_TOKEN` pays for it.
-- 2026-12-24 (slice 2, approved by Sam with the plan): `push-merge.sh` itself also refuses a conflict in `package-lock.json` or a binary file, because git leaves no markers in a binary file and staging it would drop one side. The list skips a PR with no history in common with `master` instead of stopping, and says when the `--only` PR isn't in it.
+- 2026-12-24 (slice 2, approved by Sam with the plan): `push-merge.sh` itself also refuses a conflict in `package-lock.json`, a binary file, or a file that one side deleted or renamed. Git leaves no markers in the last two, and staging the file would drop one side's change. The list skips a PR with no history in common with `master` instead of stopping, and says when the `--only` PR isn't in it.
 
 ## Dependencies
 

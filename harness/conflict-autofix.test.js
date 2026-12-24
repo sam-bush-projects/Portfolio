@@ -85,8 +85,9 @@ function numbers(result) {
 }
 
 // A checkout of a PR with a merge of origin/master in progress, a bare origin
-// that logs what is pushed to it, and the stub gh. `both` change on both sides.
-function merging(both = ["index.md"]) {
+// that logs what is pushed to it, and the stub gh. `both` change on both sides;
+// the PR changes `gone` and master deletes it.
+function merging(both = ["index.md"], gone = []) {
   const [origin, dir, bin] = [temp(), temp(), temp()];
   const env = { ...cleanEnv(), BRANCH, GITHUB_REPOSITORY: "acme/site" };
   Object.assign(env, { GH_TOKEN: "stub", STUB_ORIGIN: origin });
@@ -112,10 +113,11 @@ function merging(both = ["index.md"]) {
   git("init", "-q", "-b", "master");
   const config = `user.name=T user.email=t@example.invalid commit.gpgsign=false`;
   config.split(" ").forEach((pair) => git("config", ...pair.split("=")));
-  commit([...both, "other.md", "keep.md"], "base");
+  commit([...both, ...gone, "other.md", "keep.md"], "base");
   git("checkout", "-q", "-b", BRANCH);
-  commit([...both, "pr.md"], "pr");
+  commit([...both, ...gone, "pr.md"], "pr");
   git("checkout", "-q", "master");
+  gone.forEach((name) => fs.rmSync(path.join(dir, name)));
   commit([...both, "other.md"], "master");
   git("remote", "add", "origin", origin);
   git("push", "-q", "origin", "master", BRANCH);
@@ -132,7 +134,7 @@ function merging(both = ["index.md"]) {
     inOrigin,
     resolve: () => {
       both.forEach((name) => write(name, "resolved"));
-      git("add", ...both);
+      git("add", ...both, ...gone);
     },
     tip: () => inOrigin("rev-parse", `refs/heads/${BRANCH}`),
     temporary: () => inOrigin("for-each-ref", "refs/conflict-autofix"),
@@ -285,6 +287,7 @@ case " $* " in *" version "*|*" --version "*) echo "git version 2.37.0" ;; *) ex
     ["a change to a cleanly merged file", /other\.md/, staged("other.md", "x")],
     ["a package-lock.json", /sub\/package-lock/, resolved, { both: [lock] }],
     ["a binary file", /img\.bin/, resolved, { both: ["img.bin"] }],
+    ["a file master deleted", /gone\.md/, resolved, { gone: ["gone.md"] }],
     [
       "an unverified commit",
       /verif|sign/i,
@@ -295,9 +298,9 @@ case " $* " in *" version "*|*" --version "*) echo "git version 2.37.0" ;; *) ex
     ["a PR branch that moved meanwhile", /ref|branch|moved|422/i, moved],
   ];
 
-  for (const [name, reason, prepare, { both, ...stub } = {}] of refused) {
+  for (const [name, reason, prepare, { both, gone, ...stub } = {}] of refused) {
     it(`AC-5: push-merge.sh refuses ${name}`, () => {
-      const m = merging(both);
+      const m = merging(both, gone);
       prepare(m);
       const before = m.tip();
       const result = m.push(stub);

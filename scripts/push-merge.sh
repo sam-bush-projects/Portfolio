@@ -48,10 +48,15 @@ for file in "${changed[@]}"; do
 done
 
 empty=$(git hash-object -t tree /dev/null) || refuse "git hash-object failed"
+old=$(git merge-base "$head" "$base") || refuse "git merge-base failed"
 marker='^(<{7}|={7}|>{7}|\|{7})( |'$'\r''?$)'
 for file in "${!conflicted[@]}"; do
   name=$(printf '%q' "$file")
   [ "${file##*/}" != package-lock.json ] || refuse "$name conflicted, which needs a human"
+  # Claude can't stage a deletion, so its only resolution would bring the file back.
+  if git cat-file -e "$old:$file" && ! { git cat-file -e "$head:$file" && git cat-file -e "$base:$file"; }; then
+    refuse "$name was deleted or renamed on one side, which needs a human"
+  fi
   # A binary file has no markers, so staging it would drop one side unnoticed.
   for side in "$head" "$base" "$tree"; do
     stat=$(git --literal-pathspecs diff-tree -r --numstat --no-renames "$empty" "$side" -- "$file") ||
