@@ -10,6 +10,12 @@ const { cleanEnv } = require("../test-support/clean-env.cjs");
 const SCRIPT = path.join(repoRoot, "scripts/conflict-autofix.mjs");
 // Git quotes the second name unless asked not to.
 const FILES = ["index.md", "notes é 1.md"];
+const PUSH = path.join(repoRoot, "scripts/push-merge.sh");
+const STUB = path.join(
+  repoRoot,
+  "test-support/fixtures/conflict-autofix/gh.js",
+);
+const BRANCH = "claude/pr-1";
 
 const temps = [];
 after(() => temps.map((dir) => fs.rmSync(dir, { recursive: true })));
@@ -76,6 +82,70 @@ function run(dir, prs, args = [], env = cleanEnv()) {
 function numbers(result) {
   assert.equal(result.status, 0, result.stderr);
   return JSON.parse(result.stdout).map((entry) => entry.number);
+}
+
+// A checkout of a PR with a merge of origin/master in progress, a bare origin
+// that logs what is pushed to it, and the stub gh. `both` change on both sides.
+function merging(both = ["index.md"]) {
+  const [origin, dir, bin] = [temp(), temp(), temp()];
+  const env = { ...cleanEnv(), BRANCH, GITHUB_REPOSITORY: "acme/site" };
+  Object.assign(env, { GH_TOKEN: "stub", STUB_ORIGIN: origin });
+  env.STUB_LOG = path.join(bin, "gh.log");
+  env.PATH = `${bin}${path.delimiter}${env.PATH}`;
+  const script = (file, text) =>
+    fs.writeFileSync(file, `#!/bin/sh\n${text}\n`, { mode: 0o755 });
+  script(path.join(bin, "gh"), `exec "${process.execPath}" "${STUB}" "$@"`);
+  const options = { cwd: dir, env, encoding: "utf8", stdio: "pipe" };
+  const git = (...args) => execFileSync("git", args, options).trim();
+  const write = (name, text) => {
+    fs.mkdirSync(path.dirname(path.join(dir, name)), { recursive: true });
+    const nul = name.endsWith(".bin") ? "\0" : "";
+    fs.writeFileSync(path.join(dir, name), `${nul}${text}\n`);
+  };
+  const commit = (names, text) => {
+    names.forEach((name) => write(name, text));
+    git("add", "-A");
+    git("commit", "-q", "--no-verify", "-m", text);
+  };
+  git("init", "-q", "--bare", origin);
+  script(path.join(origin, "hooks/post-receive"), `cat >> "${bin}/pushed"`);
+  git("init", "-q", "-b", "master");
+  const config = `user.name=T user.email=t@example.invalid commit.gpgsign=false`;
+  config.split(" ").forEach((pair) => git("config", ...pair.split("=")));
+  commit([...both, "other.md", "keep.md"], "base");
+  git("checkout", "-q", "-b", BRANCH);
+  commit([...both, "pr.md"], "pr");
+  git("checkout", "-q", "master");
+  commit([...both, "other.md"], "master");
+  git("remote", "add", "origin", origin);
+  git("push", "-q", "origin", "master", BRANCH);
+  git("checkout", "-q", BRANCH);
+  fs.rmSync(path.join(bin, "pushed"));
+  const merge = ["merge", "--no-commit", "--no-ff", "origin/master"];
+  assert.equal(spawnSync("git", merge, options).status, 1);
+  const lines = (file) =>
+    fs.readFileSync(path.join(bin, file), "utf8").trim().split("\n");
+  const inOrigin = (...args) => git("-C", origin, ...args);
+  return {
+    git,
+    write,
+    inOrigin,
+    resolve: () => {
+      both.forEach((name) => write(name, "resolved"));
+      git("add", ...both);
+    },
+    tip: () => inOrigin("rev-parse", `refs/heads/${BRANCH}`),
+    temporary: () => inOrigin("for-each-ref", "refs/conflict-autofix"),
+    pushed: () => lines("pushed"),
+    requests: () => lines("gh.log").map((line) => JSON.parse(line)),
+    push: (extra) => {
+      assert.ok(fs.existsSync(PUSH), "scripts/push-merge.sh is missing");
+      return spawnSync("bash", [PUSH], {
+        ...options,
+        env: { ...env, ...extra },
+      });
+    },
+  };
 }
 
 describe("conflict-autofix", () => {
@@ -150,4 +220,92 @@ case " $* " in *" version "*|*" --version "*) echo "git version 2.37.0" ;; *) ex
     git("update-ref", "-d", "refs/remotes/origin/master");
     assertError(run(dir, [pr(1)]), "missing origin/master");
   });
+
+  it("AC-1: a PR with no history in common with master is skipped with a reason, and the others are listed", () => {
+    const { dir, git } = repo([1]);
+    git("checkout", "-q", "--orphan", "unrelated");
+    git("commit", "-q", "--no-verify", "-m", "unrelated");
+    git("update-ref", "refs/remotes/origin/pr/3", "HEAD");
+    const result = run(dir, [pr(1), pr(3)]);
+    assert.deepEqual(numbers(result), [1]);
+    assert.match(result.stderr, /^conflict-autofix: PR 3 skipped: .*history/m);
+  });
+
+  it("AC-1: --only with a PR that isn't in the list prints [] and says so", () => {
+    const result = run(repo([1]).dir, [pr(1)], ["--only", "99"]);
+    assert.deepEqual(numbers(result), []);
+    const lines = result.stderr.match(/^conflict-autofix: PR 99 .*$/gm) ?? [];
+    assert.equal(lines.length, 1, result.stderr);
+    assert.match(lines[0], /not (in|on|among|one of|listed)|n't (in|on)/);
+  });
+
+  it("AC-4: push-merge.sh commits the staged tree on the PR head and master, moves the branch without force and removes the temporary ref", () => {
+    const m = merging(FILES);
+    m.resolve();
+    const tree = m.git("write-tree");
+    const parents = [m.git("rev-parse", "HEAD"), m.git("rev-parse", "master")];
+    const result = m.push();
+    assert.equal(result.status, 0, result.stderr);
+    const [post, patch, ...more] = m.requests();
+    assert.deepEqual(more, []);
+    const { message, ...sent } = post.body; // No author or committer.
+    assert.ok(message);
+    assert.deepEqual(sent, { tree, parents });
+    assert.equal(patch.url, `repos/acme/site/git/refs/heads/${BRANCH}`);
+    assert.deepEqual(patch.body, { sha: m.tip(), force: false });
+    const made = m.inOrigin("log", "-1", "--format=%T %P", m.tip());
+    assert.equal(made, [tree, ...parents].join(" "));
+    // Uploaded outside refs/heads, so no workflow starts, then deleted.
+    for (const line of m.pushed())
+      assert.match(line, / refs\/conflict-autofix\/[0-9a-f]+$/);
+    assert.equal(m.temporary(), "");
+  });
+
+  const resolved = (m) => m.resolve();
+  const staged = (name, text) => (m) => {
+    m.resolve();
+    m.write(name, text);
+    m.git("add", name);
+  };
+  const unstaged = (m) => (m.resolve(), m.write("index.md", "later"));
+  const marked = staged("index.md", "<<<<<<< HEAD\na\n=======\nb\n>>>>>>> pr");
+  const moved = (m) => {
+    const args = ["-p", "HEAD", "-m", "moved", "HEAD^{tree}"];
+    const sha = m.git("commit-tree", ...args);
+    m.git("push", "-q", "origin", `${sha}:${BRANCH}`);
+    m.resolve();
+  };
+  const lock = "sub/package-lock.json";
+  // What is refused, the reason, what is done to the merge, and the set-up.
+  const refused = [
+    ["an unmerged file", /index\.md/, () => {}],
+    ["an unstaged edit to a conflicted file", /index\.md/, unstaged],
+    ["a leftover marker", /marker.*index\.md|index\.md.*marker/i, marked],
+    ["a change to an untouched file", /keep\.md/, staged("keep.md", "x")],
+    ["a change to a cleanly merged file", /other\.md/, staged("other.md", "x")],
+    ["a package-lock.json", /sub\/package-lock/, resolved, { both: [lock] }],
+    ["a binary file", /img\.bin/, resolved, { both: ["img.bin"] }],
+    [
+      "an unverified commit",
+      /verif|sign/i,
+      resolved,
+      { STUB_VERIFIED: "false" },
+    ],
+    ["a refused update", /ref|branch|422/i, resolved, { STUB_PATCH: "refuse" }],
+    ["a PR branch that moved meanwhile", /ref|branch|moved|422/i, moved],
+  ];
+
+  for (const [name, reason, prepare, { both, ...stub } = {}] of refused) {
+    it(`AC-5: push-merge.sh refuses ${name}`, () => {
+      const m = merging(both);
+      prepare(m);
+      const before = m.tip();
+      const result = m.push(stub);
+      assert.equal(result.status, 1, result.stderr);
+      assert.match(result.stderr, /^push-merge: [^\n]+\n$/);
+      assert.match(result.stderr, reason);
+      assert.equal(m.tip(), before);
+      assert.equal(m.temporary(), "");
+    });
+  }
 });
