@@ -33,7 +33,7 @@ function conflicts(ref) {
   const flags = ["--write-tree", "--name-only", "--no-messages", "-z"];
   const { status, stdout, stderr } = git("merge-tree", ...flags, BASE, ref);
   if (status === 0) return null;
-  if (status !== 1) fail(`git merge-tree failed: ${stderr.trim()}`);
+  if (status !== 1) fail(`git merge-tree failed for ${ref}: ${stderr.trim()}`);
   // The first field is the merged tree.
   return [...new Set(stdout.split("\0").slice(1).filter(Boolean))];
 }
