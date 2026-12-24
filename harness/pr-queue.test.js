@@ -7,6 +7,7 @@ const path = require("node:path");
 const { repoRoot, readText } = require("./helpers");
 const { cleanEnv } = require("../test-support/clean-env.cjs");
 const e = require("../test-support/fixtures/pr-queue/edits.js");
+const { both } = e;
 
 const gh = path.join(repoRoot, "test-support/fixtures/pr-queue/gh.js");
 let dir;
@@ -53,7 +54,7 @@ function run(edit = () => {}, args = ["7"], origin = "o/r") {
     return method ? method !== "GET" : body;
   });
   const detail = `status ${result.status}\n${result.stdout}${result.stderr}${calls.join("\n")}`;
-  return { ...result, writes, detail };
+  return { ...result, calls, writes, detail };
 }
 
 function assertQueued(r) {
@@ -75,6 +76,21 @@ function assertRefused(r, reasons) {
   for (const reason of reasons) assert.match(lines.join("\n"), reason);
   assert.deepEqual(r.writes, [], r.detail);
 }
+
+// The exact write attempts in order: `graphql`, or the other call's words, sorted.
+function assertAttempts(r, ...attempts) {
+  const made = r.writes.map((line) => {
+    const words = JSON.parse(line);
+    return words.includes("graphql")
+      ? "graphql"
+      : words.slice(1).sort().join(" ");
+  });
+  assert.deepEqual(made, attempts, r.detail);
+}
+const put = (method = "squash") =>
+  ["-X", "PUT", e.CCR, "-f", `merge_method=${method}`].sort().join(" ");
+const allLines = (r) => `${r.stdout}${r.stderr}`.split("\n").filter(Boolean);
+const ALREADY = "pr-queue: #7 is already queued or set to queue\n";
 
 const { check, runs, runPages, without, otherApp, fullPage, status } = e;
 const c = e.cancelledRuns;
@@ -152,4 +168,132 @@ describe("agent-queue", () => {
       assert.match(r.stderr, /^pr-queue: .+\n$/, r.detail);
       assert.deepEqual(r.writes, [], r.detail);
     });
+
+  for (const method of ["SQUASH", "REBASE"])
+    it(`AC-4: GraphQL refused, queues by ccr/auto_merge (${method})`, () => {
+      const r = run(both(e.cloud(), e.mergeMethod(method)));
+      assert.equal(r.status, 0, r.detail);
+      const line = `pr-queue: queued #7 at ${e.sha.slice(0, 7)}\n`;
+      assert.equal(r.stdout, line, r.detail);
+      assertAttempts(r, "graphql", put(method.toLowerCase()));
+    });
+
+  const moved = "Head branch was modified.";
+  for (const [name, edit, read, ...attempts] of [
+    ["GraphQL is refused", e.cloud(), 2, "graphql"],
+    ["GraphQL rejects the head", e.graphqlError(moved), 2, "graphql"],
+    ["GraphQL rejects it, exit 0", e.graphqlError(moved, 0), 2, "graphql"],
+    ["the PUT fails", e.putFails("Server Error", 500), 3, "graphql", put()],
+  ])
+    it(`AC-4: exits 1 when the head commit changed and ${name}`, () => {
+      const r = run(both(edit, e.headMoves(read)));
+      assert.equal(r.status, 1, r.detail);
+      const line = "pr-queue: not queued: head commit changed while checking";
+      assert.deepEqual(allLines(r), [line], r.detail);
+      assertAttempts(r, ...attempts);
+    });
+
+  const other = "Not allowed here";
+  const queued = "Pull request is already in the merge queue";
+  for (const [ac, name, edit, error, ...attempts] of [
+    ["AC-4", "a GraphQL error", e.graphqlError(other), other, "graphql"],
+    ["AC-4", "one with exit 0", e.graphqlError(other, 0), other, "graphql"],
+    ["AC-4", "a 502", e.graphqlFails("gh: (HTTP 502)"), "502", "graphql"],
+    [
+      "AC-5",
+      "a failed PUT",
+      e.putFails("Server Error", 500),
+      "500",
+      "graphql",
+      put(),
+    ],
+    [
+      "AC-5",
+      "a non-JSON answer",
+      e.graphqlFails("", "<html>", 0),
+      "",
+      "graphql",
+    ],
+    [
+      "AC-5",
+      "a failed read before the PUT",
+      both(e.cloud(), e.readFails(2)),
+      "",
+      "graphql",
+    ],
+    [
+      "AC-5",
+      "a failed second read",
+      both(e.graphqlError(other), e.readFails(2)),
+      other,
+      "graphql",
+    ],
+    [
+      "AC-5",
+      "a failed read after the PUT",
+      both(e.putFails("Server Error", 500), e.readFails(3)),
+      "500",
+      "graphql",
+      put(),
+    ],
+  ])
+    it(`${ac}: exits 2 and says to check the PR page on ${name}`, () => {
+      const r = run(edit);
+      assert.equal(r.status, 2, r.detail);
+      assert.equal(r.stdout, "", r.detail);
+      assert.match(r.stderr, /^pr-queue: .*PR page.*\n$/, r.detail);
+      assert.ok(r.stderr.includes(error), r.detail);
+      assertAttempts(r, ...attempts);
+    });
+
+  for (const [name, edit, ...attempts] of [
+    ["auto-merge is on", e.autoMergeOn],
+    ["GraphQL says it is queued", e.graphqlError(queued), "graphql"],
+    ["GraphQL says so with exit 0", e.graphqlError(queued, 0), "graphql"],
+    ["the PUT says it is queued", e.putFails(queued, 422), "graphql", put()],
+  ])
+    it(`AC-5: exits 0 with the already line when ${name}`, () => {
+      const r = run(edit);
+      assert.equal(r.status, 0, r.detail);
+      assert.equal(r.stdout, ALREADY, r.detail);
+      assertAttempts(r, ...attempts);
+    });
+
+  it("AC-5: auto-merge on and not ready: a human must turn it off", () => {
+    const r = run(both(e.autoMergeOn, e.pr({ draft: true })));
+    assert.equal(r.status, 1, r.detail);
+    const lines = [
+      "pr-queue: not queued: the PR is a draft",
+      "pr-queue: auto-merge is already on for #7, so GitHub may still queue it: a human must turn it off",
+    ];
+    assert.deepEqual(allLines(r), lines, r.detail);
+    assertAttempts(r);
+  });
+
+  it("AC-5: exits 2 with no write on unknown mergeability, auto-merge on", () => {
+    const r = run(both(e.autoMergeOn, e.pr({ mergeable: null })));
+    assert.equal(r.status, 2, r.detail);
+    assert.match(r.stderr, /^pr-queue: .+\n$/, r.detail);
+    assertAttempts(r);
+  });
+
+  for (const args of ["", "0", "abc", "7 8", "7 --repo", "7 --repo x"])
+    it(`AC-5: exits 2 without calling gh on the arguments "${args}"`, () => {
+      const r = run(undefined, args.split(" ").filter(Boolean));
+      assert.equal(r.status, 2, r.detail);
+      assert.match(r.stderr, /^pr-queue: .+\n$/, r.detail);
+      assert.deepEqual(r.calls, [], r.detail);
+    });
+
+  it("AC-5: exits 2 with one line naming --repo when there is no origin", () => {
+    git("remote", "remove", "origin");
+    try {
+      const r = run();
+      assert.equal(r.status, 2, r.detail);
+      assert.match(r.stderr, /^pr-queue: .*--repo.*\n$/, r.detail);
+      assert.deepEqual(r.calls, [], r.detail);
+    } finally {
+      git("remote", "add", "origin", "https://github.com/o/r.git");
+    }
+  });
 });
