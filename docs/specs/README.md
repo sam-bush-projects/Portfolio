@@ -76,7 +76,7 @@ Put a spec's tests in `describe("<spec-slug>")`, with each test named `it("AC-n:
 | [learning-loop](learning-loop.md)       | harness | root                    | implemented                                     |
 | [frontend-image](frontend-image.md)     | feature | root, frontend          | implemented                                     |
 | [backend-image](backend-image.md)       | feature | root, backend           | approved (AC-6, AC-7 pending; AC-8 after merge) |
-| [image-pipeline](image-pipeline.md)     | feature | root                    | approved (AC-10 to AC-12 pending)               |
+| [image-pipeline](image-pipeline.md)     | feature | root                    | approved (AC-10, AC-11 pending)                 |
 | [compose-restart](compose-restart.md)   | feature | root                    | approved (AC-2 pending after merge)             |
 | [k8s-deploy](k8s-deploy.md)             | feature | root, backend           | approved (AC-10 pending after merge)            |
 | [agent-commits](agent-commits.md)       | harness | root                    | implemented                                     |
