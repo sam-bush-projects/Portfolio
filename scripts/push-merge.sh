@@ -35,11 +35,15 @@ mapfile -d '' unmerged <"$tmp/unmerged"
 
 # Redo the merge: only the files that conflicted may differ from it.
 status=0
-git merge-tree --write-tree --name-only --no-messages -z "$head" "$base" >"$tmp/merge" || status=$?
+git merge-tree --write-tree --no-messages -z "$head" "$base" >"$tmp/merge" || status=$?
 [ "$status" -le 1 ] || refuse "git merge-tree failed"
 mapfile -d '' merged <"$tmp/merge"
 declare -A conflicted=()
-for file in "${merged[@]:1}"; do conflicted[$file]=1; done
+# Each entry is "<mode> <object> <stage>\t<file>". Stage 2 is the PR's side, 3 is master's.
+for entry in "${merged[@]:1}"; do
+  file=${entry#*$'\t'} info=${entry%%$'\t'*}
+  conflicted[$file]+=" ${info##* }"
+done
 tree=$(git write-tree) || refuse "git write-tree failed"
 git diff-tree -r --name-only --no-renames -z "${merged[0]}" "$tree" >"$tmp/changed" || refuse "git diff-tree failed"
 mapfile -d '' changed <"$tmp/changed"
@@ -48,15 +52,12 @@ for file in "${changed[@]}"; do
 done
 
 empty=$(git hash-object -t tree /dev/null) || refuse "git hash-object failed"
-old=$(git merge-base "$head" "$base") || refuse "git merge-base failed"
 marker='^(<{7}|={7}|>{7}|\|{7})( |'$'\r''?$)'
 for file in "${!conflicted[@]}"; do
   name=$(printf '%q' "$file")
   [ "${file##*/}" != package-lock.json ] || refuse "$name conflicted, which needs a human"
   # Claude can't stage a deletion, so its only resolution would bring the file back.
-  if git cat-file -e "$old:$file" && ! { git cat-file -e "$head:$file" && git cat-file -e "$base:$file"; }; then
-    refuse "$name was deleted or renamed on one side, which needs a human"
-  fi
+  [[ ${conflicted[$file]} == *" 2 3" ]] || refuse "$name was deleted or renamed on one side, which needs a human"
   # A binary file has no markers, so staging it would drop one side unnoticed.
   for side in "$head" "$base" "$tree"; do
     stat=$(git --literal-pathspecs diff-tree -r --numstat --no-renames "$empty" "$side" -- "$file") ||

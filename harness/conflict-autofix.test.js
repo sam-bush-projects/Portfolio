@@ -86,7 +86,7 @@ function numbers(result) {
 
 // A checkout of a PR with a merge of origin/master in progress, a bare origin
 // that logs what is pushed to it, and the stub gh. `both` change on both sides;
-// the PR changes `gone` and master deletes it.
+// `gone` says what the PR and master each do to gone.md.
 function merging(both = ["index.md"], gone = []) {
   const [origin, dir, bin] = [temp(), temp(), temp()];
   const env = { ...cleanEnv(), BRANCH, GITHUB_REPOSITORY: "acme/site" };
@@ -108,16 +108,22 @@ function merging(both = ["index.md"], gone = []) {
     git("add", "-A");
     git("commit", "-q", "--no-verify", "-m", text);
   };
+  const change = (how) => {
+    if (how === "edit") write("gone.md", "edited");
+    if (how === "delete") git("rm", "-q", "gone.md");
+    if (how === "rename") git("mv", "gone.md", "moved.md");
+  };
   git("init", "-q", "--bare", origin);
   script(path.join(origin, "hooks/post-receive"), `cat >> "${bin}/pushed"`);
   git("init", "-q", "-b", "master");
   const config = `user.name=T user.email=t@example.invalid commit.gpgsign=false`;
   config.split(" ").forEach((pair) => git("config", ...pair.split("=")));
-  commit([...both, ...gone, "other.md", "keep.md"], "base");
+  commit([...both, "gone.md", "other.md", "keep.md"], "base");
   git("checkout", "-q", "-b", BRANCH);
-  commit([...both, ...gone, "pr.md"], "pr");
+  change(gone[0]);
+  commit([...both, "pr.md"], "pr");
   git("checkout", "-q", "master");
-  gone.forEach((name) => fs.rmSync(path.join(dir, name)));
+  change(gone[1]);
   commit([...both, "other.md"], "master");
   git("remote", "add", "origin", origin);
   git("push", "-q", "origin", "master", BRANCH);
@@ -134,7 +140,7 @@ function merging(both = ["index.md"], gone = []) {
     inOrigin,
     resolve: () => {
       both.forEach((name) => write(name, "resolved"));
-      git("add", ...both, ...gone);
+      git("add", "-A");
     },
     tip: () => inOrigin("rev-parse", `refs/heads/${BRANCH}`),
     temporary: () => inOrigin("for-each-ref", "refs/conflict-autofix"),
@@ -287,7 +293,17 @@ case " $* " in *" version "*|*" --version "*) echo "git version 2.37.0" ;; *) ex
     ["a change to a cleanly merged file", /other\.md/, staged("other.md", "x")],
     ["a package-lock.json", /sub\/package-lock/, resolved, { both: [lock] }],
     ["a binary file", /img\.bin/, resolved, { both: ["img.bin"] }],
-    ["a file master deleted", /gone\.md/, resolved, { gone: ["gone.md"] }],
+    ...[
+      ["edit", "delete"],
+      ["delete", "edit"],
+      ["rename", "delete"],
+      ["delete", "rename"],
+    ].map((gone) => [
+      `a file with ${gone.join(" in the PR and ")} in master`,
+      /(gone|moved)\.md .*deleted/,
+      resolved,
+      { gone },
+    ]),
     [
       "an unverified commit",
       /verif|sign/i,
