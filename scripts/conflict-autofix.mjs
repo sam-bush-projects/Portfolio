@@ -28,6 +28,12 @@ function git(...args) {
 const hasRef = (ref) =>
   git("rev-parse", "--verify", "--quiet", `${ref}^{commit}`).status === 0;
 
+function related(ref) {
+  const { status, stderr } = git("merge-base", BASE, ref);
+  if (status > 1) fail(`git merge-base failed for ${ref}: ${stderr.trim()}`);
+  return status === 0;
+}
+
 function conflicts(ref) {
   // merge-tree also exits 1 for an unknown ref, so callers check the refs first.
   const flags = ["--write-tree", "--name-only", "--no-messages", "-z"];
@@ -83,7 +89,10 @@ if (!hasRef(BASE)) fail(`missing ref ${BASE}`);
 // Held back until the end, so an error prints exactly one line.
 const notes = [];
 const found = [];
-for (const pr of readPrs()) {
+const prs = readPrs();
+if (only !== undefined && !prs.some((pr) => pr.number === only))
+  notes.push(`PR ${only} skipped: not in the list of open PRs`);
+for (const pr of prs) {
   const { number } = pr;
   const reason = skipReason(pr, only);
   if (reason) {
@@ -92,6 +101,10 @@ for (const pr of readPrs()) {
   }
   const ref = `refs/remotes/origin/pr/${number}`;
   if (!hasRef(ref)) fail(`missing ref ${ref}`);
+  if (!related(ref)) {
+    notes.push(`PR ${number} skipped: no history in common with master`);
+    continue;
+  }
   const files = conflicts(ref);
   if (files) found.push({ number, branch: pr.head.ref, files });
 }

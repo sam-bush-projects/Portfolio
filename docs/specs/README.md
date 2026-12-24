@@ -87,4 +87,4 @@ Put a spec's tests in `describe("<spec-slug>")`, with each test named `it("AC-n:
 | [vertical-slices](vertical-slices.md)   | harness | root                    | implemented                                     |
 | [agent-queue](agent-queue.md)           | harness | root                    | approved (AC-6 to AC-9 pending, slice 3)        |
 | [setup-check](setup-check.md)           | harness | root                    | approved (AC-5 to AC-9 pending, slice 2)        |
-| [conflict-autofix](conflict-autofix.md) | harness | root                    | approved (AC-4 to AC-12 pending, slices 2 to 4) |
+| [conflict-autofix](conflict-autofix.md) | harness | root                    | approved (AC-7 to AC-12 pending, slices 3 to 4) |
