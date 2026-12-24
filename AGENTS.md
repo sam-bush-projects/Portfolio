@@ -45,6 +45,7 @@ Run from the repo root on Node 26 (`.nvmrc`; `nvm install` reads it).
 - `npm run test:e2e` runs the Playwright tests in Chromium against local Vite. It needs `npx playwright install chromium` once.
 - `npm run retro:collect -- --since YYYY-MM-DD` summarizes the PRs merged since that date (read-only, through `gh api`); add `--until YYYY-MM-DD` or `--json` as needed.
 - `npm run slice:size [-- --base <ref>]` prints core lines and specs touched against `origin/master`; exit 1 over the hard cap or with two specs.
+- `npm run setup:check [-- --repo owner/name]` compares GitHub's `master` ruleset, secret scanning and push protection with what the repo expects (read-only, through `gh api`; repository from `origin`); exit 1 on a `fail`, exit 2 on bad arguments, no `gh` or a failed call.
 - `node backend/app.js` starts the API on port 8080. It needs `backend/.env` and a reachable Postgres.
 
 ## Architecture
@@ -66,6 +67,7 @@ test-support/    network guard, cleanEnv(), shared fixtures
 scripts/         repo scripts: check runner, hook installer
   slice-size.mjs     core lines and specs touched (slice:size); rule in core-lines.mjs
   pr-queue.mjs       checks a PR and queues it (pr:queue); agents may not use it yet
+  setup-check.mjs    checks GitHub's ruleset and secret scanning (setup:check)
 docs/specs/      specs: one per feature or harness layer
 .githooks/       tracked git hooks (pre-commit runs npm run check)
 .claude/agents/  Claude Code subagents (planner, test-writer, implementer, reviewer)
