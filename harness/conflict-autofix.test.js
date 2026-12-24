@@ -370,7 +370,7 @@ case " $* " in *" version "*|*" --version "*) echo "git version 2.37.0" ;; *) ex
     }
   });
 
-  it("AC-8: retro:collect counts claude[bot] commits as agent commits, not a human's", () => {
+  it("AC-8: retro:collect counts claude[bot] commits as agent commits, and its comment as no review", () => {
     const bot = (id) => `${id}+claude[bot]@users.noreply.github.com`;
     // The commit after the agent's, by PR number, and whether it is an agent's.
     const second = [
@@ -397,6 +397,11 @@ case " $* " in *" version "*|*" --version "*) echo "git version 2.37.0" ;; *) ex
         { sha: "b", commit: { message: "Merge", author: { email } } },
       ];
     });
+    const login = "github-actions[bot]";
+    data["repos/o/r/issues/1/comments"] = [
+      { user: { login }, body: "<!-- conflict-autofix -->\nx" },
+      { user: { login }, body: "Blocking: None" },
+    ];
     const gh = `#!/usr/bin/env node
 const route = process.argv.at(-1).split("?")[0];
 const data = ${JSON.stringify(data)};
@@ -414,7 +419,9 @@ process.stdout.write(JSON.stringify(data[route] ?? empty));
       { cwd: dir, env, encoding: "utf8" },
     );
     assert.equal(result.status, 0, result.stderr);
-    for (const [i, pr] of JSON.parse(result.stdout).prs.entries()) {
+    const { prs } = JSON.parse(result.stdout);
+    assert.equal(prs[0].review_rounds, 1, "the autofix comment is no review");
+    for (const [i, pr] of prs.entries()) {
       const [email, agent] = second[i];
       const counts = [pr.agent_commits, pr.human_commits];
       assert.deepEqual(counts, agent ? [2, 0] : [1, 1], email);

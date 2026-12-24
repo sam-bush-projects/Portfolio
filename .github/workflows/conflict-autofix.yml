@@ -183,7 +183,7 @@ jobs:
           # The names go in an indented code block, where Markdown and @mentions do nothing.
           names=$(jq -r '.[] | "    " + gsub("[\r\n]"; " ")' <<< "$FILES")
           body=$(printf '%s\n' '<!-- conflict-autofix -->' 'Claude could not merge `master` into this branch. Conflicted files:' '' \
-            "$names" '' 'Merge `master` by hand (`open-pr`), then remove the `conflict-autofix-failed` label.')
+            "$names" '' "Details: https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" '' 'Merge `master` by hand (`open-pr`), then remove the `conflict-autofix-failed` label.')
           # Only the workflow's own comment: anyone can write one with the marker.
           ids=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments?per_page=100" \
             --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- conflict-autofix -->"))) | .id')

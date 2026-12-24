@@ -188,6 +188,7 @@ function finishing(t, comments = []) {
       STUB_STATE: file("state.json"),
       RUNNER_TEMP: root,
       GITHUB_REPOSITORY: "acme/site",
+      GITHUB_RUN_ID: "42",
       GITHUB_STEP_SUMMARY: file("summary"),
       GITHUB_OUTPUT: file("output"),
     };
@@ -445,6 +446,7 @@ describe("conflict-autofix", () => {
     const first = assertLabelled(run(), "Claude declined");
     for (const name of NAMES)
       assert.ok(first.body.split("\n").includes(`    ${name}`), first.body);
+    assert.match(first.body, /acme\/site\/actions\/runs\/42$/m);
     const again = run();
     assert.equal(assertLabelled(again, "second run").id, first.id);
     assert.equal(again.comments.length, filler.length + 2);

@@ -10,6 +10,8 @@ const USAGE =
 const PER_PAGE = 100;
 const RED = new Set(["failure", "timed_out", "cancelled", "action_required"]);
 const REVIEWER = "github-actions[bot]";
+// conflict-autofix comments as the same bot; that is no review.
+const AUTOFIX = "<!-- conflict-autofix -->";
 const AGENT_TRAILER = /^(Claude-Session:|Co-Authored-By: Claude\b)/im;
 const AGENT_AUTHORS = ["noreply@anthropic.com"];
 // The Claude GitHub App, which conflict-autofix commits as; the number varies.
@@ -153,7 +155,7 @@ function summarize(repo, pr) {
   const reviewComments = all(`repos/${repo}/pulls/${pr.number}/comments`);
   const isBot = (c) => c.user?.type === "Bot";
   const reviewRounds = issueComments.filter(
-    (c) => c.user?.login === REVIEWER,
+    (c) => c.user?.login === REVIEWER && !c.body?.startsWith(AUTOFIX),
   ).length;
   const botComments = [...issueComments, ...reviewComments].filter(
     isBot,
