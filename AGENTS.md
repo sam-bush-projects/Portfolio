@@ -34,7 +34,7 @@ Run from the repo root on Node 26 (`.nvmrc`; `nvm install` reads it).
 - `npm install` installs all workspaces and points git at `.githooks/`, so the pre-commit hook runs the check.
 - `npm ci` does a clean install from the lockfile without changing it (CI, automated builds).
 - A change to any `package.json` commits the matching `package-lock.json` (run `npm install` from the root), and `npm ci` must succeed with it.
-- `npm run check` is **the one check**: format → lint → typecheck → test, stopping at the first failure (~19s warm; the hook tests take about half).
+- `npm run check` is **the one check**: format → lint → typecheck → test, stopping at the first failure (~19s warm; the hook tests take about half). A harness test needs `jq` on the PATH.
 - `npm run format` fixes formatting with Prettier.
 - `npm run lint` runs root ESLint, then each workspace's `lint` script.
 - `npm test` runs root and harness tests (`node --test`), then each workspace's `test` script.
@@ -68,6 +68,7 @@ scripts/         repo scripts: check runner, hook installer
   slice-size.mjs     core lines and specs touched (slice:size); rule in core-lines.mjs
   pr-queue.mjs       checks a PR and queues it (pr:queue); agents may not use it yet
   setup-check.mjs    checks GitHub's ruleset and secret scanning (setup:check)
+  conflict-autofix.mjs  lists PRs that conflict with master, for conflict-autofix.yml (lists only until slice 2)
 docs/specs/      specs: one per feature or harness layer
 .githooks/       tracked git hooks (pre-commit runs npm run check)
 .claude/agents/  Claude Code subagents (planner, test-writer, implementer, reviewer)
