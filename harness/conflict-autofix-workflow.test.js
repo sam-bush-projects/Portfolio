@@ -4,10 +4,21 @@ const { execFileSync, spawnSync } = require("node:child_process");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { readYaml, exists } = require("./helpers");
+const {
+  exists,
+  readText,
+  readYaml,
+  repoRoot,
+  section,
+  table,
+} = require("./helpers");
 const { cleanEnv } = require("../test-support/clean-env.cjs");
 
 const WORKFLOW = ".github/workflows/conflict-autofix.yml";
+const STUB = path.join(
+  repoRoot,
+  "test-support/fixtures/conflict-autofix/gh-report.js",
+);
 
 function workflow() {
   assert.ok(exists(WORKFLOW), `${WORKFLOW} is missing`);
@@ -46,7 +57,7 @@ const actionStep = (job) =>
 
 // Runs the shell steps of job `fix` up to the Claude step, in a checkout of a PR
 // branch on a runner with no git identity. The PR edits push-merge.sh too.
-function prepare(t, conflict) {
+function prepare(t, conflict, names = ["index.md"]) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "conflict-fix-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const work = path.join(root, "work");
@@ -68,13 +79,14 @@ function prepare(t, conflict) {
     git("add", "-A");
     git("commit", "-q", "--no-verify", "-m", "c");
   };
+  const all = (text) => Object.fromEntries(names.map((n) => [n, text]));
   git("init", "-q", "-b", "master");
-  commit({ "index.md": "base", "scripts/push-merge.sh": "master's" });
+  commit({ ...all("base"), "scripts/push-merge.sh": "master's" });
   git("checkout", "-q", "-b", "claude/pr-1");
-  const file = conflict ? "index.md" : "pr.md";
-  commit({ "scripts/push-merge.sh": "the PR's", [file]: "pr" });
+  const edits = conflict ? all("pr") : { "pr.md": "pr" };
+  commit({ "scripts/push-merge.sh": "the PR's", ...edits });
   git("checkout", "-q", "master");
-  commit({ "index.md": "master" });
+  commit(all("master"));
   git("remote", "add", "origin", work);
   git("update-ref", "refs/remotes/origin/master", "master");
   git("checkout", "-q", "claude/pr-1");
@@ -110,7 +122,106 @@ function prepare(t, conflict) {
   }
   const unmerged = git("diff", "--name-only", "--diff-filter=U");
   const copy = path.join(root, "push-merge.sh");
-  return { fix, outputs, unmerged, copy };
+  const master = git("rev-parse", "origin/master");
+  return { fix, outputs, unmerged, copy, master };
+}
+
+// Fills each `${{ }}` of a step's env from the given contexts.
+function fillEnv(vars, context) {
+  const value = (e) =>
+    new Function(...Object.keys(context), `return (${e})`)(
+      ...Object.values(context),
+    ) ?? "";
+  return Object.fromEntries(
+    Object.entries(vars).map(([key, text]) => [
+      key,
+      String(text).replace(/\$\{\{(.*?)\}\}/g, (_, e) => value(e)),
+    ]),
+  );
+}
+
+const NAMES = ["index.md", 'notes é "1" @sam.md'];
+const MASTER = "a".repeat(40);
+const MARKER = "<!-- conflict-autofix -->";
+
+// Runs the last step of `fix` against the stub. `comments` persist across runs.
+function finishing(t, comments = []) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "conflict-last-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const gh = `#!/bin/sh\nexec "${process.execPath}" "${STUB}" "$@"\n`;
+  fs.writeFileSync(path.join(root, "gh"), gh, { mode: 0o755 });
+  const file = (name) => path.join(root, name);
+  const { fix } = workflow().jobs;
+  const step = fix.steps.at(-1);
+  assert.ok(step.run, "the last step of fix is not a shell step");
+  return (given = {}) => {
+    const { contains = false, outcome = "success", ago = 30 } = given;
+    const { log, fallback = false, reason, compare } = given;
+    const state = { master: MASTER, contains, compare, comments };
+    Object.assign(state, { labels: [], calls: [] });
+    fs.writeFileSync(file("state.json"), JSON.stringify(state));
+    fs.writeFileSync(file("summary"), "");
+    const logFile = file(
+      fallback ? "claude-execution-output.json" : "run.json",
+    );
+    for (const name of ["run.json", "claude-execution-output.json"])
+      fs.rmSync(file(name), { force: true });
+    fs.rmSync(file("push-merge.sh.reason"), { force: true });
+    if (log) fs.writeFileSync(logFile, JSON.stringify(log));
+    if (reason) fs.writeFileSync(file("push-merge.sh.reason"), `${reason}\n`);
+    const started = String(Math.floor(Date.now() / 1000) - ago);
+    const merge = { conflict: "true", master_sha: MASTER, started };
+    merge.files = JSON.stringify(NAMES);
+    const claude = { conclusion: outcome };
+    claude.execution_file = log && !fallback ? logFile : "";
+    const context = {
+      steps: { merge: { outputs: merge }, claude: { outputs: claude } },
+      matrix: { pr: { number: 1, branch: "claude/pr-1" } },
+      github: { token: "stub", repository: "acme/site" },
+      secrets: { GITHUB_TOKEN: "stub" },
+      runner: { temp: root },
+    };
+    const env = {
+      ...cleanEnv(),
+      ...fillEnv({ ...fix.env, ...step.env }, context),
+      PATH: `${root}${path.delimiter}${process.env.PATH}`,
+      STUB_STATE: file("state.json"),
+      RUNNER_TEMP: root,
+      GITHUB_REPOSITORY: "acme/site",
+      GITHUB_STEP_SUMMARY: file("summary"),
+      GITHUB_OUTPUT: file("output"),
+    };
+    const result = spawnSync("bash", ["-e", "-c", step.run], {
+      cwd: root,
+      env,
+      encoding: "utf8",
+    });
+    const after = JSON.parse(fs.readFileSync(file("state.json"), "utf8"));
+    for (const { args } of after.calls) assert.equal(args[0], "api");
+    comments = after.comments;
+    return {
+      ...result,
+      labels: after.labels,
+      comments,
+      writes: after.calls.filter((c) => c.method !== "GET"),
+      summary: fs.readFileSync(file("summary"), "utf8"),
+    };
+  };
+}
+
+function assertLabelled(result, label) {
+  assert.equal(result.status, 0, `${label}: ${result.stderr}`);
+  assert.deepEqual(result.labels, ["conflict-autofix-failed"], label);
+  const own = result.comments.filter(
+    (c) => c.user.login === "github-actions[bot]" && c.body.startsWith(MARKER),
+  );
+  assert.equal(own.length, 1, label);
+  return own[0];
+}
+
+function assertUntouched(result, label) {
+  assert.notEqual(result.status, 0, `${label}: should fail the job`);
+  assert.deepEqual(result.writes, [], label);
 }
 
 describe("conflict-autofix", () => {
@@ -224,6 +335,7 @@ describe("conflict-autofix", () => {
     assert.deepEqual(fix.permissions, {
       contents: "read",
       "id-token": "write",
+      "pull-requests": "write",
     });
     const checkout = fix.steps.find((s) =>
       s.uses?.startsWith("actions/checkout@"),
@@ -296,5 +408,147 @@ describe("conflict-autofix", () => {
     assert.match(gate, /steps\./);
     assert.ok(holds(gate, outputs), "Claude should run");
     assert.ok(!holds(gate, prepare(t, false).outputs), "Claude should not run");
+  });
+
+  it("AC-7: the merge step records master, the start time and the conflicted names, and the last step runs after any Claude result", (t) => {
+    const { fix, outputs, master } = prepare(t, true, NAMES);
+    const { merge } = outputs;
+    assert.equal(merge.master_sha, master);
+    assert.ok(Math.abs(Date.now() / 1000 - merge.started) < 120, "started");
+    assert.deepEqual(JSON.parse(merge.files ?? "null").sort(), NAMES);
+    const claude = actionStep(fix);
+    assert.equal(claude.id, "claude");
+    assert.equal(claude["continue-on-error"], true);
+    const last = fix.steps.at(-1);
+    assert.match(last.if, /always\(\)/);
+    const runs = (conflict) =>
+      holds(last.if.replace("always()", "true"), { merge: { conflict } });
+    assert.ok(runs("true") && !runs(""));
+    assert.doesNotMatch(last.run ?? "", /\$\{\{/);
+  });
+
+  it("AC-7: a branch that contains master is left alone", (t) => {
+    const result = finishing(t)({ contains: true });
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(result.writes, []);
+    assert.notEqual(result.summary, "");
+  });
+
+  it("AC-7: a branch without master is labelled and gets one comment, which a second run edits, never another user's", (t) => {
+    const other = { id: 7, body: `${MARKER}\nmine`, user: { login: "eve" } };
+    const filler = Array.from({ length: 120 }, (_, i) => ({
+      id: 1000 + i,
+      body: "hi",
+      user: { login: "sam" },
+    }));
+    const run = finishing(t, [other, ...filler]);
+    const first = assertLabelled(run(), "Claude declined");
+    for (const name of NAMES)
+      assert.ok(first.body.split("\n").includes(`    ${name}`), first.body);
+    const again = run();
+    assert.equal(assertLabelled(again, "second run").id, first.id);
+    assert.equal(again.comments.length, filler.length + 2);
+    assert.equal(again.comments[0].body, other.body);
+  });
+
+  const turns = { type: "result", subtype: "error_max_turns" };
+  const quoted = [
+    {
+      type: "assistant",
+      message: { content: [{ type: "text", text: JSON.stringify(turns) }] },
+    },
+    { type: "result", subtype: "error_during_execution" },
+  ];
+
+  it("AC-7: running out of turns or time labels", (t) => {
+    for (const [label, given] of [
+      ["turns", { outcome: "failure", log: [quoted[0], turns] }],
+      [
+        "turns, default log",
+        { outcome: "failure", log: [turns], fallback: true },
+      ],
+      ["time", { outcome: "", ago: 601 }],
+    ])
+      assertLabelled(finishing(t)(given), label);
+  });
+
+  it("AC-7: a broken Claude step or compare call fails the job and labels nothing", (t) => {
+    for (const [label, given] of [
+      ["no log", { outcome: "failure" }],
+      [
+        "error_max_turns only in a message",
+        { outcome: "failure", log: quoted },
+      ],
+      ["never finished, long before the limit", { outcome: "" }],
+      ["compare fails", { compare: "fail" }],
+    ])
+      assertUntouched(finishing(t)(given), label);
+  });
+
+  it("AC-7: a refusal by GitHub fails the job with its reason; any other refusal is reported and labelled", (t) => {
+    const github = "GitHub: GitHub did not sign the commit (not verified)";
+    const refused = finishing(t)({ reason: github });
+    assertUntouched(refused, "GitHub refusal");
+    const printed = refused.stdout + refused.stderr + refused.summary;
+    assert.match(printed, /did not sign the commit/);
+    const fixed = finishing(t)({ reason: github, contains: true });
+    assert.equal(fixed.status, 0, fixed.stderr);
+    assert.deepEqual(fixed.writes, []);
+    const local = finishing(t)({ reason: "conflict marker left in index.md" });
+    assertLabelled(local, "local refusal");
+    assert.match(local.summary, /conflict marker left in index\.md/);
+  });
+
+  it("AC-9: AGENTS.md describes the workflow and has Limits rows that match the files", () => {
+    const agents = readText("AGENTS.md");
+    assert.match(
+      agents,
+      /never[^.\n]*(\bforks?\b[^.\n]*\bmaster\b|\bmaster\b[^.\n]*\bforks?\b)/i,
+    );
+    const { fix } = workflow().jobs;
+    const turns = /--max-turns (\d+)/.exec(actionStep(fix).with.claude_args)[1];
+    const script = "scripts/conflict-autofix.mjs";
+    const [, prs] = /MAX_PRS = (\d+)/.exec(readText(script));
+    const rows = table(section(agents, "Limits"));
+    for (const [name, value, where] of [
+      [/turns/i, turns, WORKFLOW],
+      [/timeout/i, fix["timeout-minutes"], WORKFLOW],
+      [/PRs/, prs, script],
+    ])
+      assert.ok(
+        rows.some(
+          (row) =>
+            name.test(row.Limit) &&
+            Number.parseInt(row.Value, 10) === Number(value) &&
+            row["Where set"].includes(where),
+        ),
+        `no Limits row ${name} = ${value} in ${where}`,
+      );
+  });
+
+  it("AC-9: every human step is documented", () => {
+    const setup = "docs/setup.md";
+    const docs = readText("AGENTS.md") + (exists(setup) ? readText(setup) : "");
+    for (const step of [
+      "claude setup-token",
+      "gh secret set CLAUDE_CODE_OAUTH_TOKEN",
+      "Claude GitHub App",
+      "gh label create conflict-autofix-failed",
+      "gh label create no-conflict-autofix",
+      "gh workflow disable conflict-autofix.yml",
+    ])
+      assert.ok(docs.includes(step), `missing human step: ${step}`);
+  });
+
+  it("AC-9: open-pr removes the label after the push", () => {
+    const label = "labels/conflict-autofix-failed";
+    const step = readText(".claude/skills/open-pr/SKILL.md")
+      .split("\n")
+      .find((line) => line.includes(label));
+    assert.ok(step, `open-pr never names ${label}`);
+    assert.match(step, /origin\/master/);
+    assert.match(step, /DELETE/);
+    const push = step.search(/\bpush/i);
+    assert.ok(push >= 0 && push < step.indexOf(label), step);
   });
 });

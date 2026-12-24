@@ -16,6 +16,7 @@ const STUB = path.join(
   "test-support/fixtures/conflict-autofix/gh.js",
 );
 const BRANCH = "claude/pr-1";
+const CI = ".github/workflows/ci.yml";
 
 const temps = [];
 after(() => temps.map((dir) => fs.rmSync(dir, { recursive: true })));
@@ -86,8 +87,8 @@ function numbers(result) {
 
 // A checkout of a PR with a merge of origin/master in progress, a bare origin
 // that logs what is pushed to it, and the stub gh. `both` change on both sides;
-// `gone` says what the PR and master each do to gone.md.
-function merging(both = ["index.md"], gone = []) {
+// `gone` says what the PR and master each do to gone.md; only master changes `clean`.
+function merging(both = ["index.md"], gone = [], clean = "other.md") {
   const [origin, dir, bin] = [temp(), temp(), temp()];
   const env = { ...cleanEnv(), BRANCH, GITHUB_REPOSITORY: "acme/site" };
   Object.assign(env, { GH_TOKEN: "stub", STUB_ORIGIN: origin });
@@ -118,19 +119,22 @@ function merging(both = ["index.md"], gone = []) {
   git("init", "-q", "-b", "master");
   const config = `user.name=T user.email=t@example.invalid commit.gpgsign=false`;
   config.split(" ").forEach((pair) => git("config", ...pair.split("=")));
-  commit([...both, "gone.md", "other.md", "keep.md"], "base");
+  commit([...both, "gone.md", clean, "keep.md"], "base");
   git("checkout", "-q", "-b", BRANCH);
   change(gone[0]);
   commit([...both, "pr.md"], "pr");
   git("checkout", "-q", "master");
   change(gone[1]);
-  commit([...both, "other.md"], "master");
+  commit([...both, clean], "master");
   git("remote", "add", "origin", origin);
   git("push", "-q", "origin", "master", BRANCH);
   git("checkout", "-q", BRANCH);
   fs.rmSync(path.join(bin, "pushed"));
   const merge = ["merge", "--no-commit", "--no-ff", "origin/master"];
   assert.equal(spawnSync("git", merge, options).status, 1);
+  // A copy, as in the workflow, so what it writes next to itself stays here.
+  const copy = path.join(bin, "push-merge.sh");
+  fs.copyFileSync(PUSH, copy);
   const lines = (file) =>
     fs.readFileSync(path.join(bin, file), "utf8").trim().split("\n");
   const inOrigin = (...args) => git("-C", origin, ...args);
@@ -138,6 +142,8 @@ function merging(both = ["index.md"], gone = []) {
     git,
     write,
     inOrigin,
+    origin,
+    reason: () => fs.readFileSync(`${copy}.reason`, "utf8"),
     resolve: () => {
       both.forEach((name) => write(name, "resolved"));
       git("add", "-A");
@@ -148,7 +154,7 @@ function merging(both = ["index.md"], gone = []) {
     requests: () => lines("gh.log").map((line) => JSON.parse(line)),
     push: (extra) => {
       assert.ok(fs.existsSync(PUSH), "scripts/push-merge.sh is missing");
-      return spawnSync("bash", [PUSH], {
+      return spawnSync("bash", [copy], {
         ...options,
         env: { ...env, ...extra },
       });
@@ -292,6 +298,7 @@ case " $* " in *" version "*|*" --version "*) echo "git version 2.37.0" ;; *) ex
     ["a change to an untouched file", /keep\.md/, staged("keep.md", "x")],
     ["a change to a cleanly merged file", /other\.md/, staged("other.md", "x")],
     ["a package-lock.json", /sub\/package-lock/, resolved, { both: [lock] }],
+    ["a merged workflow file", /ci\.yml/, resolved, { both: [CI] }],
     ["a binary file", /img\.bin/, resolved, { both: ["img.bin"] }],
     ...[
       ["edit", "delete"],
@@ -327,4 +334,91 @@ case " $* " in *" version "*|*" --version "*) echo "git version 2.37.0" ;; *) ex
       assert.equal(m.temporary(), "");
     });
   }
+
+  it("AC-4: push-merge.sh pushes a workflow file that only master changed", () => {
+    const m = merging(["index.md"], [], CI);
+    m.resolve();
+    const result = m.push();
+    assert.equal(result.status, 0, result.stderr);
+  });
+
+  it("AC-7: push-merge.sh leaves each refusal reason next to itself, marked when GitHub refused", () => {
+    const noUpload = (m) => {
+      m.resolve();
+      const hook = path.join(m.origin, "hooks/pre-receive");
+      fs.writeFileSync(hook, "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+    };
+    const other = { GITHUB_REPOSITORY: "acme/other" }; // The stub refuses it.
+    for (const [name, github, prepare, stub] of [
+      ["unmerged", false, () => {}],
+      ["marker", false, marked],
+      ["upload", true, noUpload],
+      ["commit", true, resolved, other],
+      ["unverified", true, resolved, { STUB_VERIFIED: "false" }],
+      ["update", true, resolved, { STUB_PATCH: "refuse" }],
+    ]) {
+      const m = merging();
+      prepare(m);
+      const result = m.push(stub);
+      assert.equal(result.status, 1, `${name}: ${result.stderr}`);
+      assert.match(result.stderr, /^push-merge: [^\n]+\n$/, name);
+      const reason = m.reason();
+      assert.match(reason, /^[^\n]+\n$/, name);
+      assert.equal(reason.startsWith("GitHub: "), github, `${name}: ${reason}`);
+      const text = reason.trim().replace(/^GitHub: /, "");
+      assert.ok(result.stderr.includes(text), `${name}: ${reason}`);
+    }
+  });
+
+  it("AC-8: retro:collect counts claude[bot] commits as agent commits, not a human's", () => {
+    const bot = (id) => `${id}+claude[bot]@users.noreply.github.com`;
+    // The commit after the agent's, by PR number, and whether it is an agent's.
+    const second = [
+      [bot(209825114), true],
+      [bot(41898282), true],
+      ["jean-claude@example.com", false],
+      ["12+claude@users.noreply.github.com", false],
+      ["claude[bot]@example.com", false],
+    ];
+    const dir = temp();
+    const date = "2026-12-20T10:00:00Z";
+    const data = {
+      "repos/o/r/pulls": second.map((_, i) => ({
+        number: i + 1,
+        title: "feat",
+        merged_at: date,
+        updated_at: date,
+      })),
+    };
+    second.forEach(([email], i) => {
+      const trailer = "feat\n\nClaude-Session: https://claude.ai/code/x";
+      data[`repos/o/r/pulls/${i + 1}/commits`] = [
+        { sha: "a", commit: { message: trailer } },
+        { sha: "b", commit: { message: "Merge", author: { email } } },
+      ];
+    });
+    const gh = `#!/usr/bin/env node
+const route = process.argv.at(-1).split("?")[0];
+const data = ${JSON.stringify(data)};
+const empty = route.endsWith("check-runs") ? { check_runs: [] } : [];
+process.stdout.write(JSON.stringify(data[route] ?? empty));
+`;
+    fs.writeFileSync(path.join(dir, "gh"), gh, { mode: 0o755 });
+    const env = cleanEnv();
+    env.PATH = `${dir}${path.delimiter}${env.PATH}`;
+    const script = path.join(repoRoot, "scripts/retro-collect.mjs");
+    const args = ["--since", "2026-12-20", "--until", "2026-12-20"];
+    const result = spawnSync(
+      process.execPath,
+      [script, ...args, "--repo", "o/r", "--json"],
+      { cwd: dir, env, encoding: "utf8" },
+    );
+    assert.equal(result.status, 0, result.stderr);
+    for (const [i, pr] of JSON.parse(result.stdout).prs.entries()) {
+      const [email, agent] = second[i];
+      const counts = [pr.agent_commits, pr.human_commits];
+      assert.deepEqual(counts, agent ? [2, 0] : [1, 1], email);
+      assert.equal(pr.needs_look.length, agent ? 0 : 1, email);
+    }
+  });
 });

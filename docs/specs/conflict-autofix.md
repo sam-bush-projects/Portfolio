@@ -90,6 +90,8 @@ The secret stays unset until slice 3 is merged, so slices 1 and 2 do nothing on 
 - 2026-12-24: Spec approved with every default, by the repo owner (Sam): merge commits are signed through GitHub's API as the Claude app (no SSH key), PRs with auto-merge on and drafts are skipped, and `CLAUDE_CODE_OAUTH_TOKEN` pays for it.
 - 2026-12-24 (slice 2, approved by Sam with the plan): `push-merge.sh` itself also refuses a conflict in `package-lock.json` or a binary file, because git leaves no markers in a binary file and staging it would drop one side. The list skips a PR with no history in common with `master` instead of stopping, and says when the `--only` PR isn't in it.
 - 2026-12-24 (slice 2, from the review, not part of the approved plan): `push-merge.sh` also refuses a conflicted path that only one side still has, such as an edit or a rename against a deletion. Claude can't stage a deletion, so its only resolution would bring the file back.
+- 2026-12-24 (slice 3, approved by Sam with the plan): `push-merge.sh` saves its last refusal next to itself. If GitHub refused to upload, create, sign or move to the commit, the job fails with that reason and labels nothing, because the PR isn't at fault. The job token gets `pull-requests: write` for the label and comment.
+- 2026-12-24 (slice 3, from the review, not part of the approved plan): `push-merge.sh` also refuses a workflow file that both sides changed. The Claude app can't push new workflow content, so GitHub would refuse it on every merge and the PR would never get its label.
 
 ## Dependencies
 

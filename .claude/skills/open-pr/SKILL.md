@@ -26,8 +26,9 @@ description: Use when work on a branch is ready for review and the human has ask
 10. Open the PR against `master`.
 11. Watch CI until every check has finished. If a check fails, find the root cause from its log, fix it and run the check locally. Do this at most **2** CI fix rounds, then stop and ask a human. Run the reviewer again before pushing each fix (step 6).
 12. Mark the PR draft before pushing a fix to it: `gh pr ready <n> --undo`, or in cloud sessions where `gh pr` is unavailable, `gh api -X POST repos/{owner}/{repo}/pulls/<n>/ccr/convert_to_draft`. Tell the human it is draft while you fix it, push the fix, and mark it ready (`gh pr ready <n>`) once the fix's checks are green.
-13. The CI review (`.github/workflows/ai-review.yml`) runs only when the human adds the `ai-review` label; it is opt-in. Don't wait for it. If the human adds the label, fix its Blocking findings only, in the same CI fix-round limit, and handle its should-fix findings as in step 9. Reply to the rest without pushing. If the job skipped for lack of a secret, say so.
-14. When CI is green, hand the merge to a human. Say the PR is ready, and list any live procedures that run after merge.
+13. If the PR is labelled `conflict-autofix-failed`, mark it draft (step 12), merge master by hand (`git fetch origin master`, then `git merge origin/master`), run `npm run check` and the reviewer (step 6), push, then remove the label: `gh api -X DELETE repos/{owner}/{repo}/issues/<n>/labels/conflict-autofix-failed`.
+14. The CI review (`.github/workflows/ai-review.yml`) runs only when the human adds the `ai-review` label; it is opt-in. Don't wait for it. If the human adds the label, fix its Blocking findings only, in the same CI fix-round limit, and handle its should-fix findings as in step 9. Reply to the rest without pushing. If the job skipped for lack of a secret, say so.
+15. When CI is green, hand the merge to a human. Say the PR is ready, and list any live procedures that run after merge.
 
 ## Never
 
