@@ -63,6 +63,7 @@ backend/         Express API (CommonJS). See backend/AGENTS.md.
   test-int/          integration tests (real Postgres)
 harness/         tests of the harness configuration itself (node:test)
   spec-slices.js     checks each spec's Slices table (part of npm run check)
+  spec-index.js      checks the spec index is in slug order and unpadded (part of npm run check)
 test-support/    network guard, cleanEnv(), shared fixtures
 scripts/         repo scripts: check runner, hook installer
   slice-size.mjs     core lines and specs touched (slice:size); rule in core-lines.mjs

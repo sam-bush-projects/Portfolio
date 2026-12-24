@@ -1,7 +1,10 @@
 const { describe, it } = require("node:test");
 const assert = require("node:assert/strict");
+const { execFileSync, spawnSync } = require("node:child_process");
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
+const prettier = require("prettier");
 const {
   repoRoot,
   readText,
@@ -11,6 +14,7 @@ const {
   section,
   table,
 } = require("./helpers");
+const { cleanEnv } = require("../test-support/clean-env.cjs");
 
 const SPECS_DIR = "docs/specs";
 const STATUSES = ["draft", "approved", "implemented", "superseded"];
@@ -206,5 +210,124 @@ describe("specs-first", () => {
     const ac11 = results.find((row) => row.AC === "AC-11");
     assert.ok(ac11, "fast-feedback Results table has no AC-11 row");
     assert.match(ac11.Result, /✅/, "AC-11 result is not recorded as passing");
+  });
+});
+
+const INDEX = `${SPECS_DIR}/README.md`;
+const IGNORE = "<!-- prettier-ignore -->\n";
+
+// Loaded per test, so the tests above still run while the checker is missing.
+const checkSpecIndex = (text) => require("./spec-index").checkSpecIndex(text);
+
+const slugOf = (row) => /\]\(([^)]+)\.md\)/.exec(row)[1];
+
+/** An index row in the required form: single spaces, no padding. */
+const unpadded = (row) =>
+  `| ${row
+    .split("|")
+    .slice(1, -1)
+    .map((c) => c.trim())
+    .join(" | ")} |`;
+
+/** The real README with its index rewritten in the required form. */
+function goodIndex() {
+  const [intro, index] = readText(INDEX).split("\n## Index\n");
+  const [header, , ...rows] = index.split("\n").filter((l) => /^\|/.test(l));
+  rows.sort((a, b) => (slugOf(a) < slugOf(b) ? -1 : 1));
+  const lines = [header, "|---|---|---|---|", ...rows].map(unpadded);
+  return {
+    text: `${intro}\n## Index\n\n${IGNORE}${lines.join("\n")}\n`,
+    header: lines[0],
+    rows: lines.slice(2),
+  };
+}
+
+describe("conflict-autofix", () => {
+  it("AC-11: the real spec index passes the check", () => {
+    assert.deepEqual(checkSpecIndex(readText(INDEX)), []);
+  });
+
+  it("AC-11: swapped rows, padding and a missing prettier-ignore each fail", () => {
+    const { text, header, rows } = goodIndex();
+    assert.deepEqual(checkSpecIndex(text), [], "the known good index");
+    const [a, b] = rows;
+    const pad = (line) => line.replace(" |", "    |");
+    const cases = {
+      "swapped rows": [`${a}\n${b}`, `${b}\n${a}`, [slugOf(a), slugOf(b)]],
+      "padded row": [b, pad(b), [slugOf(b)]],
+      "padded header": [header, pad(header)],
+      "no prettier-ignore": [IGNORE, ""],
+    };
+    for (const [name, [from, to, slugs]] of Object.entries(cases)) {
+      const bad = text.replace(from, () => to);
+      assert.notEqual(bad, text, `${name}: the edit changed nothing`);
+      const messages = checkSpecIndex(bad);
+      assert.ok(messages.length > 0, `${name}: no message`);
+      if (!slugs) continue;
+      assert.ok(
+        slugs.some((slug) => messages.join("\n").includes(slug)),
+        `${name}: no message names ${slugs}: ${messages}`,
+      );
+    }
+  });
+
+  it("AC-12: rows added apart in slug order merge without a conflict", async (t) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "spec-index-"));
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+    const options = { cwd: dir, env: cleanEnv(), encoding: "utf8" };
+    const git = (...args) => execFileSync("git", args, options);
+    const file = path.join(dir, "README.md");
+    const config = await prettier.resolveConfig(path.join(repoRoot, INDEX));
+    const commit = (text) => {
+      fs.writeFileSync(file, text);
+      git("add", "README.md");
+      git("commit", "-q", "--no-verify", "-m", "index");
+    };
+    git("init", "-q", "-b", "master");
+    git("config", "user.name", "T");
+    git("config", "user.email", "t@example.invalid");
+    git("config", "commit.gpgsign", "false");
+    const base = readText(INDEX);
+    commit(base);
+
+    // Inserts one row before the first later slug, without re-sorting.
+    async function branch(slug) {
+      git("checkout", "-q", "-b", slug, "master");
+      const lines = base.split("\n");
+      const isRow = (line) => /^\|.*\.md\)/.test(line);
+      let at = lines.findIndex((l) => isRow(l) && slugOf(l) > slug);
+      if (at === -1) at = lines.findLastIndex(isRow) + 1;
+      const row = `| [${slug}](${slug}.md) | harness | root | draft |`;
+      lines.splice(at, 0, row);
+      const options = { ...config, parser: "markdown" };
+      commit(await prettier.format(lines.join("\n"), options));
+    }
+    const merge = (a, b) =>
+      spawnSync("git", ["merge-tree", "--write-tree", a, b], options);
+
+    const long = "aaa-a-new-spec-with-a-name-longer-than-every-listed-one";
+    assert.ok(specFiles.every((name) => name.length < long.length));
+    for (const slug of [long, "zz-new", "zz-other"]) await branch(slug);
+
+    const apart = merge(long, "zz-new");
+    assert.equal(apart.status, 0, `rows far apart: ${apart.stdout}`);
+    const sameGap = merge("zz-new", "zz-other");
+    assert.equal(sameGap.status, 1, "control: rows in one gap must conflict");
+
+    const merged = git("show", `${apart.stdout.split("\n")[0]}:README.md`);
+    assert.ok(
+      merged.includes(`(${long}.md)`) && merged.includes("(zz-new.md)"),
+    );
+    assert.deepEqual(checkSpecIndex(merged), []);
+  });
+
+  it('AC-12: the README workflow and write-spec say "in slug order"', () => {
+    assert.match(section(readText(INDEX), "Workflow"), /in slug order/);
+    const skill = readText(".claude/skills/write-spec/SKILL.md");
+    const step = section(skill, "Steps")
+      .split("\n")
+      .find((line) => /add .*row.*index/i.test(line));
+    assert.ok(step, "write-spec has no step that adds the index row");
+    assert.match(step, /in slug order/);
   });
 });
