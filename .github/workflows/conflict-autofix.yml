@@ -1,0 +1,62 @@
+name: conflict-autofix
+
+# Lists the open PRs that conflict with master. Spec: docs/specs/conflict-autofix.md.
+# A merge starts `Check` on master, and that run starts this one (workflow_run):
+# claude-code-action, which will fix the PRs (slice 2), rejects `push` events.
+
+on:
+  workflow_run:
+    workflows: [Check]
+    types: [requested]
+    branches: [master]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: List only this PR (a draft is allowed)
+        type: number
+
+# A PR's own `Check` run gets a group of its own, so its skipped run can't displace a waiting one.
+concurrency:
+  group: ${{ (github.event_name == 'workflow_dispatch' || github.event.workflow_run.event == 'push') && 'conflict-autofix' || format('conflict-autofix-skipped-{0}', github.run_id) }}
+  cancel-in-progress: false
+
+jobs:
+  find:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      prs: ${{ steps.list.outputs.prs }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: List the PRs that conflict with master
+        id: list
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HAS_SECRET: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+          ONLY: ${{ inputs.pr }}
+        run: |
+          set -euo pipefail
+          if [ "$HAS_SECRET" != true ]; then
+            echo "conflict-autofix: off, the CLAUDE_CODE_OAUTH_TOKEN secret is not set" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=open&base=master&per_page=100" \
+            | jq -s 'add // []' > open.json
+          specs=()
+          for n in $(jq -r '.[].number' open.json); do
+            specs+=("+refs/pull/$n/head:refs/remotes/origin/pr/$n")
+          done
+          [ "${#specs[@]}" -eq 0 ] || git fetch --no-tags origin "${specs[@]}"
+          prs=$(node scripts/conflict-autofix.mjs --list ${ONLY:+--only "$ONLY"} < open.json)
+          echo "prs=$prs" >> "$GITHUB_OUTPUT"
+          echo "conflict-autofix: PRs that conflict: $(jq -r 'map("#\(.number)") | join(", ") | if . == "" then "none" else . end' <<< "$prs"). Nothing is changed until slice 2." >> "$GITHUB_STEP_SUMMARY"

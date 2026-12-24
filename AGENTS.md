@@ -68,6 +68,7 @@ scripts/         repo scripts: check runner, hook installer
   slice-size.mjs     core lines and specs touched (slice:size); rule in core-lines.mjs
   pr-queue.mjs       checks a PR and queues it (pr:queue); agents may not use it yet
   setup-check.mjs    checks GitHub's ruleset and secret scanning (setup:check)
+  conflict-autofix.mjs  lists PRs that conflict with master, for conflict-autofix.yml (lists only until slice 2)
 docs/specs/      specs: one per feature or harness layer
 .githooks/       tracked git hooks (pre-commit runs npm run check)
 .claude/agents/  Claude Code subagents (planner, test-writer, implementer, reviewer)
