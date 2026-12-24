@@ -1,0 +1,102 @@
+---
+status: approved
+phase: feature
+packages: [root]
+---
+
+# Kubernetes hardening
+
+## Problem
+
+The site runs on the home cluster and is built to take public traffic through a Cloudflare Tunnel, but its pods use Kubernetes' defaults. Postgres, nginx and the API start as root with a writable disk and default capabilities, and every pod gets an API token it never uses. `k8s/` has no NetworkPolicy, so a compromised pod can reach the database, the rest of the cluster and the home LAN. The deploy ServiceAccount's Role exists only on the cluster, so nobody can review it in git.
+
+## Scope
+
+In:
+
+- security contexts for the four Deployments in `k8s/`, and the same limits in `compose.smoke.yml`, so CI runs the real images under them;
+- `k8s-admin/`: namespace, ServiceAccount, Role and RoleBinding for the deploy identity, applied by a human and never by CI;
+- `docs/cluster-access.md`: how to apply `k8s-admin/`, create the limited kubeconfig and turn on Pod Security enforcement;
+- `k8s/networkpolicy.yaml`: default deny, plus only the flows the site needs. This amends [k8s-deploy](k8s-deploy.md) AC-1 and [public-cutover](public-cutover.md) AC-3 from five files to six.
+
+Out:
+
+- **New public exposure.** The tunnel, the Ingress and the LAN address stay as they are.
+- **Installing or changing the CNI.** NetworkPolicy does nothing without a CNI that enforces it; a human checks that (open question).
+- **Image digests, action SHA pins and image scanning.** A later supply-chain spec.
+- **API behaviour** (`cors()`, error messages, the `/test` routes). A later backend spec.
+- **Other namespaces, nodes, the router and VLANs.** Not in this repo.
+
+## Behaviour
+
+**Pods (slice 1).** Every Deployment sets `automountServiceAccountToken: false`, `runAsNonRoot: true` and `seccompProfile: RuntimeDefault` on the pod, and `allowPrivilegeEscalation: false`, `readOnlyRootFilesystem: true` and `capabilities.drop: [ALL]` on the container. Writable paths are `emptyDir` volumes:
+
+| Deployment    | UID:GID     | Writable paths                                            | Also                                                                      |
+| ------------- | ----------- | --------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `frontend`    | 101:101     | `/etc/nginx/conf.d`, `/var/cache/nginx`, `/run`           | pod sysctl `net.ipv4.ip_unprivileged_port_start: "0"` to keep port 80     |
+| `backend`     | 1000:1000   | none                                                      |                                                                           |
+| `postgres`    | 70:70       | `/var/lib/postgresql/data`, `/var/run/postgresql`, `/tmp` | `fsGroup: 70`; `PGDATA=/var/lib/postgresql/data/pgdata`, a folder it owns |
+| `cloudflared` | 65532:65532 | none                                                      |                                                                           |
+
+Ports, Services, images, replicas, probes and memory limits don't change. That sysctl is on the Pod Security `restricted` allow-list.
+
+**Deploy identity (slice 2).** `k8s-admin/` is outside `k8s/`, so `kubectl apply -k` in CI never touches it. The Role covers only what `images.yml` does in `portfolio`: Deployments, Services, ConfigMaps, Ingresses and NetworkPolicies (get, list, watch, create, patch); Secrets (create; get and patch only for `postgres-auth` and `cloudflared-token`); Pods (get, list, watch) and `pods/portforward` (create). It has no wildcards, no `delete`, and no ClusterRole. Anyone who can create pods in a namespace can still mount its Secrets, so the kubeconfig stays sensitive.
+
+The namespace carries `pod-security.kubernetes.io/warn` and `audit` set to `restricted`. A human adds `enforce: restricted` after slice 1 is live, so enforcement never blocks a running site.
+
+**Network (slice 3).** One policy denies all ingress and egress in `portfolio`. The others allow:
+
+| Pod           | From                 | To                                                                                 |
+| ------------- | -------------------- | ---------------------------------------------------------------------------------- |
+| `frontend`    | anyone, TCP 80       | `backend` TCP 8080, cluster DNS                                                    |
+| `backend`     | `frontend`, TCP 8080 | `postgres` TCP 5432, cluster DNS                                                   |
+| `postgres`    | `backend`, TCP 5432  | nothing                                                                            |
+| `cloudflared` | nobody               | Traefik pods, cluster DNS, and TCP and UDP 7844 outside the private address ranges |
+
+`frontend` accepts port 80 from anyone because Traefik and the LAN address both send to it and the pages are public. Cluster DNS means pods labelled `k8s-app: kube-dns` in `kube-system`; Traefik means pods labelled `app.kubernetes.io/name: traefik` in any namespace.
+
+The live Role must allow NetworkPolicies before slice 3 merges, or the deploy fails. Rollback, by a cluster admin: `kubectl -n portfolio delete networkpolicy --all`, then revert the PR.
+
+## Acceptance criteria
+
+- **AC-1:** Given the `k8s/` manifests, when the harness test parses them, then every Deployment has the pod and container settings, UID, GID and writable paths in Behaviour, and no container adds a capability, runs privileged or uses a host namespace. Proof: `harness/k8s-hardening.test.js`
+- **AC-2:** Given `compose.smoke.yml`, when the harness test parses it, then `db`, `backend` and `frontend` run with the same UID and GID, `read_only: true`, `cap_drop: [ALL]` and `no-new-privileges`. Proof: `harness/k8s-hardening.test.js`
+- **AC-3:** Given the slice 1 PR, when `Images` runs on it, then `build` is green with `ok: /`, `ok: /blog` and `ok: /api/blog`. Live procedure: read the job log.
+- **AC-4:** Given slice 1 is merged and deployed, when a human runs `kubectl -n portfolio get pods` and `kubectl -n portfolio exec deploy/postgres -- id -u`, then all seven pods are Ready and the second prints `70`. Live procedure, after merge.
+- **AC-5:** Given `k8s-admin/`, when the harness test parses it, then the Role `github-deploy` has exactly the rules in Behaviour, no rule has `*` or `delete`, there is no ClusterRole or ClusterRoleBinding, no Secret holds data, and `k8s/kustomization.yaml` doesn't reference the folder. Proof: `harness/k8s-hardening.test.js`
+- **AC-6:** Given `docs/cluster-access.md`, when the harness test reads it, then it has the commands to apply `k8s-admin/`, create the kubeconfig, set `enforce=restricted` and check that the CNI enforces NetworkPolicy, and it holds no token, certificate or IP address. Proof: `harness/k8s-hardening.test.js`
+- **AC-7:** Given a human applied `k8s-admin/`, when they use the new kubeconfig, then `kubectl auth can-i create networkpolicies -n portfolio` prints `yes`, and `kubectl auth can-i get secrets -n kube-system` and `kubectl auth can-i '*' '*'` print `no`. Live procedure.
+- **AC-8:** Given `k8s/networkpolicy.yaml`, when the harness test parses it, then a policy with an empty pod selector denies both directions, the others allow exactly the flows in Behaviour, and `k8s/kustomization.yaml` lists the file. Proof: `harness/k8s-hardening.test.js`
+- **AC-9:** Given slice 3 is deployed, when a human runs `kubectl -n portfolio exec deploy/frontend -- nc -z -w 3 postgres 5432`, then it fails; and `curl -s https://samuelbush.me/api/blog` and the LAN address's `/api/blog` still return the 11 posts. Live procedure, after merge.
+
+## Slices
+
+One slice is one PR, and every criterion is in exactly one slice. See Slice rules in [README.md](README.md).
+
+| #   | ACs                    | What ships                                                                    | Est. core lines |
+| --- | ---------------------- | ----------------------------------------------------------------------------- | --------------- |
+| 1   | AC-1, AC-2, AC-3, AC-4 | Walking skeleton: all four Deployments run locked down, proved in CI and live | 300             |
+| 2   | AC-5, AC-6, AC-7       | The deploy identity in git and the kubeconfig guide                           | 300             |
+| 3   | AC-8, AC-9             | Default-deny network policies; needs the slice 2 Role on the cluster first    | 250             |
+
+Slice 1 touches five config files because the same settings must hold in every Deployment and in the smoke test.
+
+## Open questions
+
+- Which CNI does the cluster run, and does it enforce NetworkPolicy? Default: assume it does and prove it with AC-9. Plain Flannel doesn't; then slice 3 waits.
+- Do Traefik and DNS pods carry the labels in Behaviour? Default: yes (Traefik's Helm chart and kubeadm set them). A human checks before slice 3 merges, because a wrong Traefik label takes the public site down.
+- Should `frontend` accept port 80 from anyone, or only Traefik and the LAN? Default: anyone; a narrower rule would put LAN addresses in a public repo and depends on how MetalLB traffic is translated.
+
+## Decisions
+
+- 2026-12-24: Spec approved as drafted, with the default answers to the open questions and the amendments to k8s-deploy AC-1 and public-cutover AC-3. By the repo owner (Sam, on the decision card in the cluster-hosting thread).
+
+## Dependencies
+
+- [k8s-deploy](k8s-deploy.md) and [public-cutover](public-cutover.md): the manifests and deploy job this hardens; one criterion in each is amended in slice 3.
+- [image-pipeline](image-pipeline.md): the smoke test.
+
+## Results
+
+- 2026-12-24, spike in a cloud container (Docker, not Kubernetes): `postgres:16-alpine`, `nginx:alpine` with the repo's template, and the API on `node:26-alpine` ran together with the UIDs, writable paths and sysctl above, a read-only root and no capabilities. `/` returned 200 and `/api/blog` returned 11 posts. `cloudflared` was not run; its image already sets user 65532.
+- 2026-12-24, slice 1 before its PR, on a throwaway kind cluster (Kubernetes v1.37.0) with `enforce=restricted` on the namespace: the manifests from `master` were applied first, then these. Postgres, the API and nginx rolled out, ran as 70, 1000 and 101 with a read-only root and no API token, and `/api/blog` returned the 11 posts. The images were stand-ins built from the same final stages. `cloudflared` passed the `restricted` check, and in Docker it started as 65532 with a read-only root and no capabilities, but it has not connected to Cloudflare this way.
