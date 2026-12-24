@@ -6,3 +6,5 @@ Hand-written inputs for `scripts/pr-queue.mjs` (`docs/specs/agent-queue.md`), wr
 - `ready.json` maps each API path (no query) to its list of pages. It is a PR that meets every condition.
 - `edits.js` holds the changes the test makes to a copy of `ready.json`.
 - The stub serves page 1 unless the query (or a `page=` field) names another. An unknown path or page answers HTTP 404. `--paginate` and any command but `gh api` fail.
+- An answer `{ "$calls": [a, b] }` gives the nth call to exactly that path the nth answer; the last one repeats. A call to a longer path (`pulls/7/ccr/auto_merge`) does not count as one to `pulls/7`.
+- An answer `{ "$fail": { "stderr": "…", "stdout": "", "status": 1 } }` prints both and exits with `status`. With status 0 and a `stdout` that is not JSON, it is a non-JSON answer. `$calls` is resolved first, so one of its answers can be a `$fail`.
