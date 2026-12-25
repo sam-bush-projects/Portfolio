@@ -38,5 +38,18 @@ if (body.http) fail(`gh: request failed (HTTP ${body.http})`);
 // A list is served like GitHub does: 30 a page unless asked, 100 at most.
 const size = Math.min(Number(params.get("per_page") ?? 30), 100);
 const start = (Number(params.get("page") ?? 1) - 1) * size;
-const answer = Array.isArray(body) ? body.slice(start, start + size) : body;
+const page = (list) => list.slice(start, start + size);
+let answer = Array.isArray(body) ? page(body) : body;
+// GitHub also pages a list inside an object, next to the total.
+if ("total_count" in body)
+  answer = Object.fromEntries(
+    Object.entries(body).flatMap(([key, value]) =>
+      Array.isArray(value)
+        ? [
+            [key, page(value)],
+            ["total_count", value.length],
+          ]
+        : [[key, value]],
+    ),
+  );
 process.stdout.write(JSON.stringify(answer));

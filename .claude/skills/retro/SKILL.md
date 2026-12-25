@@ -14,7 +14,7 @@ description: 'Use when the monthly "Retro: YYYY-MM" issue is open, or a human as
 
 ## Steps
 
-1. Read the issue's table, or collect the data for the window yourself: `npm run retro:collect -- --since <YYYY-MM-DD> --until <YYYY-MM-DD>`.
+1. Read the issue's table, or collect the data for the window yourself: `npm run retro:collect -- --since <YYYY-MM-DD> --until <YYYY-MM-DD>`. Also run `npm run setup:check` and record each `fail` as a finding. In a local sandboxed session it exits 2, so ask the human to run it and paste the output.
 2. **Ask the human which tasks they fixed or steered by hand**: hook lockouts, rejected plans, chat corrections, commits they made on an agent's branch. Nothing else records these, so wait for the answer.
 3. For each PR under "Needs a look" and each answer, find the **root cause**: the missing `AGENTS.md` rule, skill step, hook case or test that would have prevented it, not the symptom. Read the PR, its CI logs and its review comments before deciding.
 4. Write `docs/retros/<YYYY-MM>.md` from `docs/retros/_template.md`.

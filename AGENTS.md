@@ -26,6 +26,7 @@ Exists:
 - Image pipeline: `.github/workflows/images.yml` builds and smoke-tests both images on every PR; on `master` it pushes them to GHCR and deploys them to the home Kubernetes cluster over Tailscale (see Deploy).
 - PR loop: the AI review workflow (`ai-review.yml`), `.github/CODEOWNERS` and the `master` ruleset file in `.github/rulesets/`.
 - Learning loop: the `retro:collect` script, the monthly retro workflow, the `retro` skill and the lessons log in `docs/retros/`.
+- Setup check: `setup:check` and the ledger of human-only steps in [docs/setup.md](docs/setup.md).
 
 ## Commands
 
@@ -45,7 +46,7 @@ Run from the repo root on Node 26 (`.nvmrc`; `nvm install` reads it).
 - `npm run test:e2e` runs the Playwright tests in Chromium against local Vite. It needs `npx playwright install chromium` once.
 - `npm run retro:collect -- --since YYYY-MM-DD` summarizes the PRs merged since that date (read-only, through `gh api`); add `--until YYYY-MM-DD` or `--json` as needed.
 - `npm run slice:size [-- --base <ref>]` prints core lines and specs touched against `origin/master`; exit 1 over the hard cap or with two specs.
-- `npm run setup:check [-- --repo owner/name]` compares GitHub's `master` ruleset, secret scanning and push protection with what the repo expects (read-only, through `gh api`; repository from `origin`); exit 1 on a `fail`, exit 2 on bad arguments, no `gh` or a failed call.
+- `npm run setup:check [-- --repo owner/name]` compares GitHub's `master` ruleset, secret scanning, push protection, CodeQL, workflows and `production` secret names with what the repo expects, and lists pending live procedures (read-only, through `gh api`; repository from `origin`). [docs/setup.md](docs/setup.md) says how to fix each `fail`; exit 1 on a `fail`, exit 2 on bad arguments, no `gh` or a failed call.
 - `npm run pr:queue -- <n> [--live] [--repo owner/name]` queues a ready PR, only when the human asked for it (see Boundaries); `--live` records their agreement to change the live site. Exit 1 lists why not, exit 2 is bad arguments or a failed call.
 - `node backend/app.js` starts the API on port 8080. It needs `backend/.env` and a reachable Postgres.
 
@@ -69,7 +70,7 @@ test-support/    network guard, cleanEnv(), shared fixtures
 scripts/         repo scripts: check runner, hook installer
   slice-size.mjs     core lines and specs touched (slice:size); rule in core-lines.mjs
   pr-queue.mjs       checks a PR and queues it (pr:queue), only when the human asked
-  setup-check.mjs    checks GitHub's ruleset and secret scanning (setup:check)
+  setup-check.mjs    checks GitHub's settings and secret names (setup:check)
   conflict-autofix.mjs  lists PRs that conflict with master, for conflict-autofix.yml
   push-merge.sh      checks Claude's merge and pushes it signed (conflict-autofix.yml)
 docs/specs/      specs: one per feature or harness layer
@@ -81,6 +82,7 @@ docs/specs/      specs: one per feature or harness layer
 .github/         CI workflows (incl. ai-review.yml), CODEOWNERS, rulesets/, dependabot, Copilot pointer files
 playwright/      e2e tests; import test/expect from playwright/fixtures.ts
 docs/testing.md  test tiers and rules
+docs/setup.md    ledger of human-only steps, with how to verify each
 docs/retros/     monthly retros and the lessons log
 compose.test.yml local Postgres 16 for integration tests
 compose.smoke.yml smoke-test stack for the built images (Postgres, backend, frontend on :8081)
@@ -118,6 +120,7 @@ k8s/             Kustomize manifests for namespace portfolio: postgres (seeded f
 4. No secrets in code, logs or commits.
 5. This file, the package `AGENTS.md` files and the spec index are updated.
 6. The report or PR lists the commands run with their results, any skipped checks, and any steps a human must do (under Risks).
+7. A PR with a new human step adds a row to [docs/setup.md](docs/setup.md).
 
 ## Boundaries
 
@@ -273,13 +276,7 @@ Use the template in `.github/pull_request_template.md` and name the spec path (`
 - **CI:** `check`, `integration`, `e2e`, `images` (build and smoke test) and CodeQL run on every PR.
 - **Review in session (default):** `open-pr` runs the `reviewer` subagent in session before every push, with only the spec path and `origin/master`. The `review-gate` hook denies a push without a passing review of exactly the pushed content. The verdict goes in the PR body under Commands run.
 - **AI reviewer (opt-in):** `.github/workflows/ai-review.yml` runs the `reviewer` agent only when a human adds the `ai-review` label to a non-draft PR from this repository, and posts exactly one comment. To review again, remove the label and add it back. It is read-only: 30 turns, `opus`, and only read, `git diff/log/show`, `gh pr diff` and `gh pr comment`. Without an `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN` repository secret it skips with a notice and stays green. Fix its blocking findings; reply to the rest. A human creates the label once: `gh label create ai-review`.
-- **Conflict autofix:** after each merge, `.github/workflows/conflict-autofix.yml` has Claude merge `master` into the open PRs that now conflict and pushes a signed merge commit (spec: [conflict-autofix](docs/specs/conflict-autofix.md)). It never touches PRs from forks or `master`. A PR it can't fix gets the `conflict-autofix-failed` label and a comment, and is skipped until the label is removed (`open-pr`); `no-conflict-autofix` skips a PR for good. It is off until a human does these steps:
-  1. Run `claude setup-token`, then `gh secret set CLAUDE_CODE_OAUTH_TOKEN --repo sam-bush-projects/Portfolio` and paste the token. The same secret enables the `ai-review` label's workflow. Verify: `gh secret list --repo sam-bush-projects/Portfolio` names it.
-  2. Include `Portfolio` in the `sam-bush-projects` installation of the Claude GitHub App (https://github.com/apps/claude). Verify: the installation page lists it.
-  3. Run `gh label create conflict-autofix-failed --repo sam-bush-projects/Portfolio` and `gh label create no-conflict-autofix --repo sam-bush-projects/Portfolio`. Verify: `gh label list --repo sam-bush-projects/Portfolio` shows both.
-
-  To turn it off: `gh workflow disable conflict-autofix.yml --repo sam-bush-projects/Portfolio`.
-
+- **Conflict autofix:** after each merge, `.github/workflows/conflict-autofix.yml` has Claude merge `master` into the open PRs that now conflict and pushes a signed merge commit (spec: [conflict-autofix](docs/specs/conflict-autofix.md)). It never touches PRs from forks or `master`. A PR it can't fix gets the `conflict-autofix-failed` label and a comment, and is skipped until the label is removed (`open-pr`); `no-conflict-autofix` skips a PR for good. It is off until a human does its steps in [docs/setup.md](docs/setup.md). To turn it off: `gh workflow disable conflict-autofix.yml --repo sam-bush-projects/Portfolio`.
 - **CODEOWNERS:** `.github/CODEOWNERS` requests a review from @sbush92. Nothing requires it.
 - **Ruleset:** `.github/rulesets/master.json` is the `master` branch ruleset: PRs only, signed commits, no force-push or deletion, and `check`, `integration` and `e2e` must pass. Agents never change repository settings; a human applies it once, then deletes the old rulesets:
 
@@ -304,7 +301,7 @@ All four Deployments and the smoke stack run non-root with a read-only root and 
 
 PR runs only build and smoke-test; they never log in, push or deploy. Rollback: `kubectl -n portfolio rollout undo deployment/frontend` (and `deployment/backend`, `deployment/postgres` or `deployment/cloudflared`), or re-run `Images` on an older `master` commit. Re-runs work only for commits from the 2026-12-23 registry move on; earlier ones push to `ghcr.io/sbush92` and fail. Keep the old `ghcr.io/sbush92` packages public until no rollback needs them. Public traffic for samuelbush.me comes in through a Cloudflare Tunnel (`cloudflared`, two pods) to Traefik and the Ingress `portfolio`; no router ports are open (spec: [public-cutover](docs/specs/public-cutover.md)). The public hostnames, cutover and rollback are set in the Cloudflare dashboard. Postgres keeps no data of its own: every new pod loads `backend/db/schema.sql` and `seed.sql`, so a new blog post is a PR to `seed.sql`.
 
-**Human setup (once).** A Tailscale `tag:ci` grant to the API server on TCP 6443 and an OAuth client, a subnet router on the LAN for that address, the `portfolio` namespace with ServiceAccount `github-deploy` and its token, public GHCR packages, the `production` secrets `TS_OAUTH_CLIENT_ID`, `TS_OAUTH_SECRET`, `KUBECONFIG` and `CLOUDFLARE_TUNNEL_TOKEN`, and `ingresses` in Role `github-deploy`. The steps are in the setup walkthrough. Agents never set secrets or touch the cluster.
+**Human setup (once):** the Production deploy table in [docs/setup.md](docs/setup.md). Agents never set secrets or touch the cluster.
 
 ## Learning loop
 
