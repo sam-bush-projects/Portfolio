@@ -154,7 +154,7 @@ Seven Claude Code hooks, run by `.claude/hooks/run.sh`. Read `.claude/rules/hook
 | `agent-scope` | Holds each subagent to its edit limits. |
 | `merge-guard` | Denies merging, queueing, approving, `--no-verify`, force-pushes and pushes to `master`. |
 | `after-edit` | Formats the edited file, then typechecks or lints it. |
-| `review-gate` | Denies a push without a passing review of that tree. Unlock (human only): `PORTFOLIO_REVIEW_GATE=off`. |
+| `review-gate` | Denies a push of a branch behind the local `origin/master`, or without a passing review of that tree. Unlock (human only): `PORTFOLIO_REVIEW_GATE=off`. |
 | `review-record` | Records a passing `reviewer` report. |
 | `stop-check` | With uncommitted changes, runs `npm run check`; blocks the stop once. |
 

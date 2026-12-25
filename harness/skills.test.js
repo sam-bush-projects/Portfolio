@@ -294,3 +294,56 @@ describe("pr-hygiene", () => {
     );
   });
 });
+
+describe("merge-master-before-push", () => {
+  it("AC-4: open-pr merges origin/master before every review and push; the review-gate rows say so", () => {
+    const { body } = skill("open-pr");
+    const steps = numberedSteps(section(body, "Steps") ?? "");
+    const at = (test) => steps.findIndex(test);
+    const commitAt = at((s) => s.includes("git commit"));
+    const mergeAt = at((s) => s.startsWith("6."));
+    const pushAt = at((s) => s.includes("git push"));
+    assert.ok(commitAt < mergeAt && mergeAt < pushAt, "commit, step 6, push");
+
+    const step6 = steps[mergeAt] ?? "";
+    const reviewerAt = step6.indexOf("reviewer");
+    for (const command of [
+      "git fetch origin master",
+      "git merge --no-edit origin/master",
+    ]) {
+      const commandAt = step6.indexOf(command);
+      assert.ok(
+        commandAt !== -1 && commandAt < reviewerAt,
+        `step 6 must have \`${command}\` before the reviewer`,
+      );
+    }
+    for (const name of [
+      "GIT_AUTHOR_EMAIL=noreply@anthropic.com",
+      "package-lock.json",
+      "backend/db/",
+      "git merge --abort",
+    ]) {
+      assert.ok(step6.includes(name), `step 6 must name ${name}`);
+    }
+
+    const step11 = steps.find((s) => s.startsWith("11.")) ?? "";
+    assert.match(step11, /merge[^.\n]*\bmaster\b/i, "step 11: merge master");
+    assert.match(step11, /before (pushing|each push|every push)/i);
+    assert.match(
+      section(body, "Stop and report if") ?? "",
+      /(merge|conflict)[^\n]*(can't|cannot)[^\n]*resolv|(can't|cannot)[^\n]*resolv[^\n]*(merge|conflict)/i,
+      "Stop and report if must list a merge that can't be resolved",
+    );
+
+    for (const file of ["AGENTS.md", ".claude/rules/hooks.md"]) {
+      const row = readText(file)
+        .split("\n")
+        .find((line) => /^\|\s*`review-gate`\s*\|/.test(line));
+      assert.match(
+        row ?? "",
+        /behind[^|]*local[^|]*origin\/master/i,
+        `${file}: the review-gate row must say it denies a branch behind the local origin/master`,
+      );
+    }
+  });
+});
