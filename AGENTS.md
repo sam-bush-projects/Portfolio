@@ -52,7 +52,7 @@ backend/         Express API (CommonJS). See backend/AGENTS.md.
 harness/         tests of the harness configuration itself (node:test)
   spec-slices.js     checks each spec's Slices table (part of npm run check)
   spec-index.js      checks the spec index is in slug order and unpadded (part of npm run check)
-  context-budget.js  checks the AGENTS.md size cap and re-reads (part of npm run check)
+  context-budget.js  checks the AGENTS.md size cap, re-reads and rule files (part of npm run check)
 test-support/    network guard, cleanEnv(), shared fixtures
 scripts/         repo scripts: check runner, hook installer
   slice-size.mjs     core lines and specs touched (slice:size); rule in core-lines.mjs
@@ -65,6 +65,7 @@ docs/specs/      specs: one per feature or harness layer
 .claude/agents/  Claude Code subagents (planner, test-writer, implementer, reviewer)
 .claude/skills/  Claude Code skills (write-spec, implement-spec, open-pr, add-page, add-endpoint, retro)
 .claude/hooks/   Claude Code hooks and their launcher (run.sh); wired in .claude/settings.json
+.claude/rules/   detail that loads with matching files (hooks, guardrails)
 .claude/settings.json  hooks, sandbox and permission rules
 .github/         CI workflows (incl. ai-review.yml), CODEOWNERS, rulesets/, dependabot, Copilot pointer files
 playwright/      e2e tests; import test/expect from playwright/fixtures.ts
@@ -153,7 +154,7 @@ Every cap on an agent run, and where it is set:
 | Conflict autofix `--max-turns` | 20 | `.github/workflows/conflict-autofix.yml` |
 | Conflict autofix job timeout | 15 min | `.github/workflows/conflict-autofix.yml` |
 | Conflict autofix PRs per run | 5 | `scripts/conflict-autofix.mjs` |
-| AGENTS.md size | 30500 | `harness/context-budget.js` (bytes) |
+| AGENTS.md size | 26500 | `AGENTS.md` (bytes) |
 
 ## Subagents
 
@@ -193,17 +194,18 @@ Each has Read first, Steps, Never, Stop and report if, and Report sections. Ever
 
 ## Hooks
 
-Claude Code hooks are wired in `.claude/settings.json`. Each runs through `.claude/hooks/run.sh <hook>`, which finds Node 22+ itself (PATH, nvm and `.nvmrc`, fnm, then fixed folders). Spec: [hooks](docs/specs/hooks.md).
+Seven Claude Code hooks, run by `.claude/hooks/run.sh`. Read `.claude/rules/hooks.md` before changing a hook, or when one blocks something wrongly: it has the events, the exact forms denied and the known gaps.
 
-| Hook            | When                                 | What it does                                                                                                                                                                                                             |
-| --------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `secrets-guard` | before Read, Edit, Write, Grep, Bash | Denies `.env` and `.env.*` files (not `.env.example`), including quoted, escaped, brace-expanded and dot-glob forms in Bash. Fails closed.                                                                               |
-| `agent-scope`   | before Edit, Write, NotebookEdit     | Enforces each project subagent's edit limits from `agent_type` (see Guardrails). Fails closed.                                                                                                                           |
-| `merge-guard`   | before Bash                          | Denies merging, auto-merge, adding to the merge queue, approving, pushes to `master`/`main`, force-pushes, the `migration-reviewed` label, `--no-verify` and a GraphQL query read from a file or variable. Fails closed. |
-| `after-edit`    | after Edit, Write                    | Formats the file, then typechecks its package (TypeScript) or lints the file (JavaScript); reports `path:line:col CODE message`.                                                                                         |
-| `review-gate`   | before Bash                          | Denies `git push` of a tree with no passing in-session review record. Unlock (human only): `PORTFOLIO_REVIEW_GATE=off`. Fails closed.                                                                                    |
-| `review-record` | on SubagentStop (`reviewer`)         | Records a passing reviewer report for the working tree in `.claude/reviews/`. Warns, never blocks.                                                                                                                       |
-| `stop-check`    | on Stop                              | With uncommitted changes, runs `npm run check`; on failure blocks the stop once, then allows it with a warning.                                                                                                          |
+<!-- prettier-ignore -->
+| Hook | Does |
+| --- | --- |
+| `secrets-guard` | Denies `.env` and `.env.*` files, not `.env.example`. |
+| `agent-scope` | Holds each subagent to its edit limits. |
+| `merge-guard` | Denies merging, queueing, approving, `--no-verify`, force-pushes and pushes to `master`. |
+| `after-edit` | Formats the edited file, then typechecks or lints it. |
+| `review-gate` | Denies a push without a passing review of that tree. Unlock (human only): `PORTFOLIO_REVIEW_GATE=off`. |
+| `review-record` | Records a passing `reviewer` report. |
+| `stop-check` | With uncommitted changes, runs `npm run check`; blocks the stop once. |
 
 If no Node 22+ is found, the four guards (`secrets-guard`, `merge-guard`, `agent-scope`, `review-gate`) block **every** tool call they check. Install Node (`nvm install`), or unlock with:
 
@@ -211,19 +213,16 @@ If no Node 22+ is found, the four guards (`secrets-guard`, `merge-guard`, `agent
 mv .claude/settings.json .claude/settings.json.off
 ```
 
-Hooks prevent accidents; they are not a security boundary. A command built at run time (`eval`, `$(printf …)`, a script that opens the file) gets past them. The sandbox and permission rules (Guardrails) are the next layer down. The git pre-commit hook (`.githooks/pre-commit`) still runs the check on every commit.
+Hooks prevent accidents; they are not a security boundary.
 
 ## Guardrails
 
-Everything here is in `.claude/settings.json` unless named. Spec: [guardrails](docs/specs/guardrails.md).
+Set in `.claude/settings.json`. Read `.claude/rules/guardrails.md` before changing them, or when a command is blocked: it has the exact permission rules, hidden credentials, commands that run outside the sandbox, Linux setup and known gaps, `pr:queue`'s included.
 
-- **Sandbox.** Claude's shell commands run in a sandbox (bubblewrap on Linux, Seatbelt on macOS). It fails closed: without it, Claude Code won't start in this repo (Anthropic-hosted cloud sessions excepted). Commands may write only in the repo and `$TMPDIR`. The network allows npm and GitHub hosts; any other host asks a human. Commands can't retry outside the sandbox.
-- **Hidden credentials.** Sandboxed commands don't see `ANTHROPIC_API_KEY`, `CLAUDE_CODE_OAUTH_TOKEN`, `GITHUB_TOKEN`, `GH_TOKEN`, `GITHUB_MCP_TOKEN` or `NPM_TOKEN`, and can't read `backend/.env`, `~/.config/gh`, `~/.aws` or `~/.npmrc`. `~/.ssh` stays readable for commit signing.
-- **Outside the sandbox** (still under the permission rules and hooks): `docker`, `git push`/`fetch`/`pull`, `npm install`/`ci`, `test:int`, `test:e2e`, `db:test:up`/`down`, `npm start`, `npm run preview`, `npm run pr:queue` and `gh`.
-- **Permission rules.** `allow`: the check commands and `git status`/`diff`/`log`/`show`. `ask`: edits to `.claude/` settings, hooks, agents and skills, CI workflows, rulesets, CODEOWNERS, `.githooks/`, `.mcp.json`, `backend/db/` and `.claude/reviews/` (only the `review-record` hook writes review records), and `npm run pr:queue`. `deny`: `.env` files, `gh pr merge`, approving and force-push. Bypass-permissions mode is off.
-- **`agent-scope`.** Planner and reviewer edit nothing; test-writer edits only tests and fixtures; implementer edits anything but tests, fixtures and specs.
-- **Credential scan.** `harness/credentials.test.js` (part of `npm run check`) fails on token, key and URL-password shapes in any tracked file. GitHub secret scanning and push protection are on; keep them on.
-- **CI.** The AI reviewer runs with the sandbox off (`--settings` in `ai-review.yml`), because hosted runners can't start bubblewrap. Its read-only tool list still limits it.
+- **Sandbox.** Shell commands may write only in the repo and `$TMPDIR`, and reach only npm and GitHub hosts; any other host asks a human. It fails closed, and commands can't retry outside it.
+- **Permission rules.** Edits to `.claude/` config, CI, `.githooks/`, `.mcp.json` and `backend/db/` ask a human.
+- **`agent-scope`.** Planner and reviewer edit nothing; test-writer only tests and fixtures; implementer anything but tests, fixtures and specs. A subagent's shell commands aren't covered.
+- **Credential scan.** `npm run check` fails on token, key and URL-password shapes in any tracked file. GitHub secret scanning and push protection are on; keep them on.
 
 Side effects of the sandbox, and how to work with them:
 
@@ -231,10 +230,7 @@ Side effects of the sandbox, and how to work with them:
 - `git stash`, rebase, and switching to a branch whose `.claude/` differs can fail halfway. Recover with `git reset -q` and `git restore .`; park work by copying it to `$TMPDIR`.
 - Stage named files and commit with `git commit -F <file>`. Never `git commit -a`.
 - A change to `.claude/hooks` or `.claude/skills` from `master` is merged into a local checkout by a human, from their own shell.
-- On Linux and WSL2 the sandbox needs bubblewrap and socat: `sudo apt-get install bubblewrap socat`. To unlock without them, move the settings file as for the hooks (this also turns off the hooks and rules).
 - One git worktree per agent session (`claude --worktree`), so parallel sessions don't share uncommitted files or the branch. A new worktree needs `npm install` first. `.claude/worktrees/` is ignored by git, Prettier and ESLint.
-
-Not covered: a subagent's shell commands can still write any file in the repo; a command run outside the sandbox has the user's full access. `pr:queue` runs repo code outside the sandbox. On the cloud route it misses a push between its last read and the queue call. It can't see a rollback, made on the cluster or by re-running `Images` on an older commit: after one, any merge ships `master` again.
 
 ## Connected tools
 
