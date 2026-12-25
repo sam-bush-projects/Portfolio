@@ -160,10 +160,10 @@ jobs:
             echo "conflict-autofix: merged master into #$PR" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          # The action hides this. The prefix keeps a line from being read as a workflow command.
+          # The action hides this. The prefix and the split `##[` keep a line from being read as a workflow command.
           log=${LOG:-$RUNNER_TEMP/claude-execution-output.json}
           jq -r '.[] | select(.type == "result") | (.permission_denials[]? | "denied: \(.tool_name) \(.tool_input)"), "said: \(.result // .subtype)"
-            | .[:1000] | split("[\r\n]+"; "")[] | "claude \(.)"' "$log" 2>/dev/null || true
+            | .[:1000] | gsub("##\\["; "# #[") | split("[\r\n]+"; "")[] | "claude \(.)"' "$log" 2>/dev/null || true
           # push-merge.sh leaves its last refusal here. If GitHub refused, the PR isn't at fault.
           reason=""
           if [ -f "$RUNNER_TEMP/push-merge.sh.reason" ]; then
