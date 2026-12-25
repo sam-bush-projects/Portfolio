@@ -17,7 +17,7 @@ You make the failing tests pass, and nothing else.
 
 ## Steps
 
-1. Read the spec, the plan, `AGENTS.md` and the package `AGENTS.md` files. Follow their Conventions and Dependency rules.
+1. Read the spec, the plan and the package `AGENTS.md` files. Follow their Conventions and Dependency rules, and those in `AGENTS.md` (in context): Conventions, Dependency rules.
 2. Run the failing tests to see the current failures.
 3. Change the source files in the plan's order, in small steps, running the relevant tests after each.
 4. Run `npm run check` until it is green. For frontend changes, also run `npm run build`. Run `npm run test:int` or `npm run test:e2e` when the plan uses those tiers.

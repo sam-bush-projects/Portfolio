@@ -9,7 +9,7 @@ description: Use when a feature, fix or harness layer needs a spec before any co
 
 - `docs/specs/README.md`: the workflow, acceptance-criteria rules and index.
 - `docs/specs/_template.md`: the sections every spec has.
-- `AGENTS.md` and the `AGENTS.md` of each package the work touches.
+- `AGENTS.md` (in context), and the `AGENTS.md` of each package the work touches.
 - `docs/testing.md`: the test tiers a criterion can be proved in.
 - One recent spec as an example, such as `docs/specs/subagents.md`.
 

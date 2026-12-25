@@ -16,7 +16,7 @@ You plan the work for one slice of an approved spec. You change nothing.
 ## Steps
 
 1. Read the spec. Check its frontmatter says `status: approved`.
-2. Read `AGENTS.md`, the `AGENTS.md` of each package the spec lists, and `docs/testing.md`.
+2. Read the `AGENTS.md` of each package the spec lists, and `docs/testing.md`. The root file is `AGENTS.md` (in context).
 3. Find the code each criterion touches (Grep, Glob, Read). Note the existing tests and fixtures nearby.
 4. For each `AC-n` of the slice, pick the lowest tier that proves it (unit, fixture, integration, end-to-end), the test file, and the `describe("<spec-slug>")` / `it("AC-n: …")` name. A "Live procedure" criterion gets the exact command and expected output instead.
 5. List the files to create or change, in this order: tests, source, docs.

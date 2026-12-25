@@ -11,7 +11,7 @@ You are the main session. You run the subagents, pass each its inputs and check 
 
 - The spec, with its `## Slices` table.
 - `docs/specs/README.md`: the workflow, the pending list in the index and the Slice rules.
-- `AGENTS.md`: Subagents, Limits, Definition of done and Boundaries.
+- `AGENTS.md` (in context): Subagents, Limits, Definition of done and Boundaries.
 - The agents: `.claude/agents/planner.md`, `.claude/agents/test-writer.md`, `.claude/agents/implementer.md`, `.claude/agents/reviewer.md`.
 
 ## Steps
