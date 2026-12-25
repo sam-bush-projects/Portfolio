@@ -146,20 +146,22 @@ describe("guardrails", () => {
       assert.notEqual(rule, "Bash(*)");
     }
     for (const target of ASK_PATHS) {
-      for (const tool of ["Edit", "Write"]) {
-        assert.ok(
-          (p.ask ?? []).includes(`${tool}(${target})`),
-          `ask is missing ${tool}(${target})`,
-        );
-      }
+      assert.ok(
+        (p.ask ?? []).includes(`Edit(${target})`),
+        `ask is missing Edit(${target})`,
+      );
     }
     for (const target of SECRET_PATTERNS) {
-      for (const tool of ["Read", "Edit", "Write"]) {
+      for (const tool of ["Read", "Edit"]) {
         assert.ok(
           (p.deny ?? []).includes(`${tool}(${target})`),
           `deny is missing ${tool}(${target})`,
         );
       }
+    }
+    // Edit(path) covers every file-editing tool; these forms never match a call.
+    for (const rule of [p.allow, p.ask, p.deny].flatMap((list) => list ?? [])) {
+      assert.doesNotMatch(rule, /^(Write|MultiEdit|NotebookEdit)\(/);
     }
     for (const rule of DENY_BASH) {
       assert.ok((p.deny ?? []).includes(rule), `deny is missing ${rule}`);
