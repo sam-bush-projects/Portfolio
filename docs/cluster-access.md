@@ -134,7 +134,7 @@ kubectl label --overwrite namespace portfolio pod-security.kubernetes.io/enforce
 
 To undo it: `kubectl label namespace portfolio pod-security.kubernetes.io/enforce-`.
 
-While it is on, `kubectl rollout undo` to a revision from before PR 213 is refused, because those pods break the rule.
+While it is on, you can't roll back to a revision from before PR 213. `kubectl rollout undo` reports success, but the cluster refuses the new pods, because they break the rule, and `kubectl rollout status` never finishes. Undo `enforce` first.
 
 ## Check that the CNI enforces NetworkPolicy
 
@@ -166,7 +166,7 @@ sleep 10
 kubectl -n netpol-check exec probe -- wget -qO /dev/null -T 5 http://web && echo reachable || echo blocked
 ```
 
-It must print `blocked`. If it prints `reachable`, the CNI ignores NetworkPolicy, and the network policies would protect nothing. Then clean up:
+It must print `blocked` after `wget: download timed out`; any other error means the check itself failed. If it prints `reachable`, the CNI ignores NetworkPolicy, and the network policies would protect nothing. Then clean up:
 
 ```bash
 kubectl delete namespace netpol-check
