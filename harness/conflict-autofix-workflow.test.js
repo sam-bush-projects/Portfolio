@@ -398,6 +398,7 @@ describe("conflict-autofix", () => {
         permissions.deny.some((entry) => rule.test(entry)),
         `no deny rule like ${rule}`,
       );
+    assert.match(action.with.prompt, /only with the Edit tool/);
   });
 
   it("AC-6: only a conflicting merge reaches Claude, with push-merge.sh copied from origin/master", (t) => {
