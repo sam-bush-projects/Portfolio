@@ -1,0 +1,61 @@
+# The identity GitHub Actions deploys with, limited to what images.yml does.
+# A human applies this with an admin login; CI never does.
+# How: docs/cluster-access.md. Spec: docs/specs/k8s-hardening.md
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: portfolio
+  labels:
+    # enforce is not here: a human adds it once the running pods pass.
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: github-deploy
+  namespace: portfolio
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: github-deploy
+  namespace: portfolio
+rules:
+  - apiGroups: [apps]
+    resources: [deployments]
+    verbs: [get, list, watch, create, patch]
+  - apiGroups: [""]
+    resources: [services, configmaps]
+    verbs: [get, list, watch, create, patch]
+  - apiGroups: [networking.k8s.io]
+    resources: [ingresses, networkpolicies]
+    verbs: [get, list, watch, create, patch]
+  # Two rules, because resourceNames can't limit create.
+  - apiGroups: [""]
+    resources: [secrets]
+    verbs: [create]
+  - apiGroups: [""]
+    resources: [secrets]
+    resourceNames: [postgres-auth, cloudflared-token]
+    verbs: [get, patch]
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [get, list, watch]
+  - apiGroups: [""]
+    resources: [pods/portforward]
+    verbs: [create]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: github-deploy
+  namespace: portfolio
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: github-deploy
+subjects:
+  - kind: ServiceAccount
+    name: github-deploy
+    namespace: portfolio

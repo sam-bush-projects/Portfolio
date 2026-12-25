@@ -70,6 +70,7 @@ docs/specs/      specs: one per feature or harness layer
 .github/         CI workflows (incl. ai-review.yml), CODEOWNERS, rulesets/, dependabot, Copilot pointer files
 playwright/      e2e tests; import test/expect from playwright/fixtures.ts
 docs/testing.md  test tiers and rules
+docs/cluster-access.md  how a human limits CI's cluster access
 docs/setup.md    ledger of human-only steps, with how to verify each
 docs/retros/     monthly retros and the lessons log
 compose.test.yml local Postgres 16 for integration tests
@@ -80,6 +81,7 @@ nginx/templates/default.conf.template  nginx config: SPA fallback, /api/ proxy; 
 .dockerignore    keeps node_modules, dist, .git and .env files out of image builds
 docker-compose.yml compose file for running both images locally (tag from IMAGE_TAG)
 k8s/             Kustomize manifests for namespace portfolio: postgres (seeded from backend/db/), backend, frontend, cloudflared, Ingress
+k8s-admin/       namespace and deploy identity; a human applies it, never CI
 .mcp.json        read-only MCP servers (GitHub, Playwright)
 ```
 
@@ -284,9 +286,9 @@ A human decides every merge, only after every check has finished. An agent queue
 
 All four Deployments and the smoke stack run non-root with a read-only root and no capabilities (spec: [k8s-hardening](docs/specs/k8s-hardening.md)); a new writable path needs an `emptyDir` in `k8s/` and a matching `tmpfs` in `compose.smoke.yml`.
 
-PR runs only build and smoke-test; they never log in, push or deploy. Rollback: `kubectl -n portfolio rollout undo deployment/frontend` (and `deployment/backend`, `deployment/postgres` or `deployment/cloudflared`), or re-run `Images` on an older `master` commit. Re-runs work only for commits from the 2026-12-23 registry move on; earlier ones push to `ghcr.io/sbush92` and fail. Keep the old `ghcr.io/sbush92` packages public until no rollback needs them. Public traffic for samuelbush.me comes in through a Cloudflare Tunnel (`cloudflared`, two pods) to Traefik and the Ingress `portfolio`; no router ports are open (spec: [public-cutover](docs/specs/public-cutover.md)). The public hostnames, cutover and rollback are set in the Cloudflare dashboard. Postgres keeps no data of its own: every new pod loads `backend/db/schema.sql` and `seed.sql`, so a new blog post is a PR to `seed.sql`.
+PR runs only build and smoke-test; they never log in, push or deploy. Rollback: `kubectl -n portfolio rollout undo deployment/frontend` (and `deployment/backend`, `deployment/postgres` or `deployment/cloudflared`; admin login), or re-run `Images` on an older `master` commit. Re-runs work only for commits from the 2026-12-23 registry move on; earlier ones push to `ghcr.io/sbush92` and fail. Keep the old `ghcr.io/sbush92` packages public until no rollback needs them. Public traffic for samuelbush.me comes in through a Cloudflare Tunnel (`cloudflared`, two pods) to Traefik and the Ingress `portfolio`; no router ports are open (spec: [public-cutover](docs/specs/public-cutover.md)). The public hostnames, cutover and rollback are set in the Cloudflare dashboard. Postgres keeps no data of its own: every new pod loads `backend/db/schema.sql` and `seed.sql`, so a new blog post is a PR to `seed.sql`.
 
-**Human setup (once):** the Production deploy table in [docs/setup.md](docs/setup.md). Agents never set secrets or touch the cluster.
+**Human setup:** the Production deploy table in [docs/setup.md](docs/setup.md). Agents never set secrets or touch the cluster.
 
 ## Learning loop
 
