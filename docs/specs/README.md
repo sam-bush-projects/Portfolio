@@ -10,7 +10,7 @@ Every feature and harness layer starts as a spec. Its acceptance criteria become
 4. Write failing tests, one per criterion (see Test naming), and show that they fail.
 5. Implement until `npm run check` passes.
 6. Set `status: implemented` and record live-procedure results in the spec's Results section. If a live procedure can only run after merge, keep `approved` and mark the index row "approved (AC-n pending after merge)" until the result is in.
-7. A spec built in slices keeps `approved` and marks the criteria of slices not built yet in its index row, for example "approved (AC-6 to AC-10 pending, slice 2)". `harness/specs.test.js` skips the proof check for criteria marked pending.
+7. A spec built in slices keeps `approved` and marks the criteria of slices not built yet in its index row, for example "approved (AC-10 pending after merge)". `harness/specs.test.js` skips the proof check for criteria marked pending.
 
 ## Acceptance criteria
 
@@ -91,7 +91,7 @@ Put a spec's tests in `describe("<spec-slug>")`, with each test named `it("AC-n:
 | [pre-push-review](pre-push-review.md) | harness | root | approved (AC-10 pending after merge) |
 | [project-memory](project-memory.md) | harness | root, frontend, backend | implemented |
 | [public-cutover](public-cutover.md) | feature | root | implemented |
-| [review-verdicts](review-verdicts.md) | harness | root | implemented |
+| [review-verdicts](review-verdicts.md) | harness | root | approved (AC-10 pending after merge) |
 | [setup-check](setup-check.md) | harness | root | implemented |
 | [skills](skills.md) | harness | root | implemented |
 | [specs-first](specs-first.md) | harness | root | implemented |

@@ -23,7 +23,7 @@ Run from the repo root on Node 26 (`.nvmrc`; `nvm install` reads it). Exit codes
 - `npm run format` fixes formatting (Prettier defaults); `npm run lint` and `npm test` run one step for the root and every workspace.
 - `npm start` starts the Vite dev server for the frontend only (http://localhost:5173). `npm run build` builds the frontend for production; `npm run preview` serves that build. `node backend/app.js` starts the API on port 8080; it needs `backend/.env` and a reachable Postgres.
 - `npm run test:int` runs the integration tests; start Postgres first with `npm run db:test:up` (Docker). `npm run test:e2e` runs the Playwright tests; it needs `npx playwright install chromium` once. Detail: [docs/testing.md](docs/testing.md).
-- `npm run slice:size [-- --base <ref>]` prints core lines and specs touched against `origin/master`; exit 1 over the hard cap or with two specs. `npm run review:verdicts` says whether the branch needs /security-review (`.github/security-paths.txt`).
+- `npm run slice:size [-- --base <ref>]` prints core lines and specs touched against `origin/master`; exit 1 over the hard cap or with two specs. `npm run review:verdicts` says whether the branch needs /security-review (`.github/security-paths.txt`); with `--check` it judges the review lines of the PR description in `PR_BODY`.
 - `npm run retro:collect -- --since YYYY-MM-DD` summarizes the PRs merged since that date (read-only).
 - `npm run setup:check` compares GitHub's settings and secret names with what the repo expects (read-only); [docs/setup.md](docs/setup.md) says how to fix each `fail`.
 - `npm run pr:queue -- <n> [--live]` queues a ready PR, only when the human asked for it (see Boundaries); `--live` records their agreement to change the live site.
@@ -91,7 +91,7 @@ Every cap on an agent run, and where it is set:
 <!-- prettier-ignore -->
 | Limit | Value | Where set |
 | --- | --- | --- |
-| CI `check` and `integration` job timeouts | 10 min | `.github/workflows/check.yml`, `.github/workflows/integration.yml` |
+| CI `check`, `integration` and `review-verdicts` job timeouts | 10 min | `.github/workflows/check.yml`, `.github/workflows/integration.yml`, `.github/workflows/review-verdicts.yml` |
 | CI `e2e` job timeout | 15 min | `.github/workflows/e2e.yml` |
 | CI `images` job timeouts | build 20 min, deploy 10 min | `.github/workflows/images.yml` |
 | `planner` maxTurns | 30 | `.claude/agents/planner.md` |
@@ -184,7 +184,7 @@ Project MCP servers in `.mcp.json`, both read-only (spec: [connected-tools](docs
 
 Use the template in `.github/pull_request_template.md` and name the spec path (`docs/specs/<slug>.md`) in the body. Spec: [pr-loop](docs/specs/pr-loop.md). Read `.claude/rules/pr.md` before changing a workflow, a label or a repository setting, or when a PR check behaves oddly.
 
-- **CI:** `check`, `integration`, `e2e`, `images` (build and smoke test) and CodeQL run on every PR.
+- **CI:** `check`, `integration`, `e2e`, `images` (build and smoke test) and CodeQL run on every PR. `review-verdicts` is red when the description lacks a passing review line: correct the description (`open-pr` step 11).
 - **Review in session (default):** `open-pr` runs the `reviewer` before every push; its verdict goes in the PR body under Commands run. If a sensitive path changed, it also runs /security-review before the push; only the human accepts a finding. The CI reviewer (`ai-review.yml`) is opt-in: it runs only when a human adds the `ai-review` label.
 - **Conflict autofix:** after each merge, Claude merges `master` into open PRs that now conflict. It never touches forks or `master`. A PR labelled `conflict-autofix-failed` needs a merge by hand (`open-pr`). It works only once its human steps in `docs/setup.md` are done.
 - **Settings:** agents never change repository settings. A PR that adds or removes a language lists the CodeQL default-setup change under Risks, as a human step.
