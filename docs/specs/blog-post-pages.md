@@ -1,5 +1,5 @@
 ---
-status: approved
+status: implemented
 phase: feature
 packages: [frontend]
 ---
@@ -69,3 +69,5 @@ Slice 1 is about half deletions, and also edits blog-editorial-style (two specs 
 - [test-pyramid](test-pyramid.md): its Blog tests must keep passing unchanged.
 
 ## Results
+
+No live procedures.
