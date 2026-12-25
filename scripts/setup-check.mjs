@@ -1,10 +1,16 @@
 // Compares GitHub's settings with what the repo expects: `npm run setup:check [-- --repo owner/name]`.
-// Spec: docs/specs/setup-check.md. Read-only (GET calls). Exit 0: nothing fails. Exit 1: a `fail`
-// line. Exit 2: bad arguments or any `gh` error or odd answer. Node built-ins only.
+// Checks the ruleset, secret scanning, CodeQL, workflows and `production` secret names, and lists
+// the live procedures still waiting. Spec: docs/specs/setup-check.md; fixes: docs/setup.md.
+// Read-only (GET calls). Exit 0: nothing fails. Exit 1: a `fail` line. Exit 2: bad arguments or
+// any `gh` error or odd answer, except HTTP 403 or 404 on the CodeQL and secrets calls (`skip`).
+// Node built-ins only.
 import { execFileSync, spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
 const RULESET = new URL("../.github/rulesets/master.json", import.meta.url);
+const IMAGES = new URL("../.github/workflows/images.yml", import.meta.url);
+const INDEX = new URL("../docs/specs/README.md", import.meta.url);
+const WORKFLOWS = ["check", "integration", "e2e", "images", "retro"];
 function die(reason) {
   process.stderr.write(`setup-check: ${reason.replace(/\s+/g, " ").trim()}\n`);
   process.exit(2);
@@ -13,11 +19,14 @@ process.on("uncaughtException", (e) => die(`unexpected error: ${e.message}`));
 const isObject = (v) =>
   v !== null && typeof v === "object" && !Array.isArray(v);
 
-// One `gh api` GET. Any error ends the script.
-function get(path) {
+// One `gh api` GET. Any error ends the script, but with `maySkip` an HTTP 403 or 404 returns
+// `{ denied: status }`.
+function get(path, maySkip = false) {
   const options = { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 };
   const r = spawnSync("gh", ["api", path], options);
   if (r.error?.code === "ENOENT") die(`gh not found, cannot call ${path}`);
+  const denied = maySkip && /\(HTTP (403|404)\)/.exec(r.stderr ?? "")?.[1];
+  if (r.status !== 0 && denied) return { denied };
   if (r.status !== 0)
     die(`gh api ${path} failed: ${r.error?.message ?? r.stderr}`);
   try {
@@ -29,11 +38,14 @@ function get(path) {
 const expect = (ok, path) =>
   ok || die(`gh api ${path} returned an unexpected shape`);
 
-// Page by page: `--paginate` can stop early in cloud sessions.
-function list(path) {
+// Page by page: `--paginate` can stop early in cloud sessions. `key` names the list when the
+// answer is an object. With `maySkip`, a denied call returns `{ denied }`.
+function list(path, { key, maySkip } = {}) {
   const items = [];
   for (let page = 1; ; page++) {
-    const found = get(`${path}?per_page=100&page=${page}`);
+    const answer = get(`${path}?per_page=100&page=${page}`, maySkip);
+    if (answer?.denied) return answer;
+    const found = key ? answer?.[key] : answer;
     expect(Array.isArray(found) && found.every(isObject), path);
     items.push(...found);
     if (found.length < 100) return items;
@@ -132,6 +144,72 @@ function checkSecurity(repository) {
   });
 }
 
+const notVisible = (name, { denied }) => [
+  "skip",
+  name,
+  `HTTP ${denied}, the token may not see it`,
+];
+
+function checkCodeql(repo) {
+  const path = `${repo}/code-scanning/default-setup`;
+  const setup = get(path, true);
+  if (setup?.denied) return notVisible("codeql", setup);
+  expect(typeof setup?.state === "string", path);
+  return setup.state === "configured"
+    ? ["ok", "codeql"]
+    : ["fail", "codeql", `default setup is ${setup.state}`];
+}
+
+// The required workflows, and the opt-in `ai-review` as information.
+function checkWorkflows(repo) {
+  const path = `${repo}/actions/workflows`;
+  const found = list(path, { key: "workflows" });
+  const state = (file) => {
+    const wanted = `.github/workflows/${file}.yml`;
+    const workflow = found.find((w) => w.path === wanted);
+    if (!workflow) return "missing";
+    expect(typeof workflow.state === "string", path);
+    return workflow.state;
+  };
+  const broken = WORKFLOWS.map((file) => [file, state(file)])
+    .filter(([, is]) => is !== "active")
+    .map(([file, is]) => `${file} is ${is}`);
+  const result = broken.length
+    ? ["fail", "workflows", broken.join(", ")]
+    : ["ok", "workflows"];
+  return [result, ["info", "ai-review", state("ai-review")]];
+}
+
+// Names only: GitHub never returns a secret's value.
+function checkSecrets(repo) {
+  const name = "production-secrets";
+  const path = `${repo}/environments/production/secrets`;
+  const found = list(path, { key: "secrets", maySkip: true });
+  if (found.denied) return notVisible(name, found);
+  const read = readFileSync(IMAGES, "utf8").match(/(?<=\bsecrets\.)\w+/g);
+  const has = new Set([...found.map((s) => s.name), "GITHUB_TOKEN"]);
+  const missing = [...new Set(read)].filter((secret) => !has.has(secret));
+  return missing.length
+    ? ["fail", name, `missing ${missing.join(", ")}`]
+    : ["ok", name];
+}
+
+// Index rows with criteria waiting on a live procedure. A part naming a slice is unbuilt work.
+function liveProcedures() {
+  const rows = readFileSync(INDEX, "utf8").matchAll(
+    /^\| *\[([\w.-]+)\]\(.*\|([^|]*)\| *$/gm,
+  );
+  return [...rows].flatMap(([, slug, status]) => {
+    const waiting = (/\((.*)\)/.exec(status)?.[1] ?? "")
+      .split(";")
+      .map((part) => part.trim())
+      .filter((part) => !/\bslices?\b/i.test(part))
+      .filter((part) => /pending|after merge/i.test(part));
+    if (!waiting.length) return [];
+    return [["info", "live-procedures", `${slug}: ${waiting.join("; ")}`]];
+  });
+}
+
 // The repository: --repo, then the origin remote.
 function resolveRepo(args) {
   const [flag, value, ...rest] = args;
@@ -164,6 +242,10 @@ expect(typeof repository?.default_branch === "string", repo);
 const results = [
   ...checkRuleset(repo, repository.default_branch),
   ...checkSecurity(repository),
+  checkCodeql(repo),
+  ...checkWorkflows(repo),
+  checkSecrets(repo),
+  ...liveProcedures(),
 ];
 // Printed only now, so a failed call leaves stdout empty.
 for (const [kind, name, detail] of results)
