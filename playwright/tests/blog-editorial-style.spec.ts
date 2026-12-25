@@ -170,7 +170,7 @@ test.describe("blog-editorial-style", () => {
       .locator("#home")
       .evaluate((el) => getComputedStyle(el).backgroundImage);
 
-    await openBlog(page, 1280);
+    await openBlog(page, 800);
     await expect(page.locator("body")).toHaveCSS("background-color", WHITE);
     await expect(page.locator("#nav-menu-button")).toHaveCSS(
       "background-color",

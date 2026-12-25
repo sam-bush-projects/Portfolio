@@ -105,18 +105,24 @@ h2,
 h3 {
   margin: 0;
   font-weight: 400;
+  color: #fff;
 }
 h1.lg-heading,
 h2.lg-heading,
 h3.lg-heading {
-  font-size: 6rem;
+  font-size: clamp(2.75rem, 8vw, 4rem);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
 }
 h1.sm-heading,
 h2.sm-heading,
 h3.sm-heading {
-  margin-bottom: 2rem;
-  padding: 0.2rem 1rem;
-  background: rgba(73, 73, 73, 0.5);
+  max-width: 40rem;
+  margin: 0.75rem 0 2rem;
+  font-size: clamp(1.15rem, 3vw, 1.4rem);
+  line-height: 1.4;
+  color: #d8d8dc;
 }
 
 a {
@@ -126,8 +132,49 @@ a {
 
 header {
   position: fixed;
+  top: 0;
   z-index: 2;
   width: 100%;
+  background: rgba(24, 24, 28, 0.96);
+}
+.site-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--bar-height);
+  /* Lines up with the 1200px column of the pages. */
+  padding: 0 max(1.5rem, calc((100% - 1200px) / 2));
+}
+.site-brand {
+  font-weight: 600;
+}
+.site-links {
+  display: none;
+  gap: 2rem;
+}
+.site-links a {
+  padding: 0.25rem 0;
+  border-bottom: 2px solid transparent;
+}
+.site-links a:hover,
+.site-links a[aria-current="page"] {
+  color: #eece1a;
+}
+.site-links a[aria-current="page"] {
+  border-bottom-color: #eece1a;
+}
+.site-bar a:focus-visible {
+  outline: 2px solid #eece1a;
+  outline-offset: 4px;
+}
+@media (min-width: 900px) {
+  .site-links {
+    display: flex;
+  }
+  /* By id, to outrank the display MUI sets at runtime. */
+  #nav-menu-button {
+    display: none;
+  }
 }
 
 .text-secondary {
@@ -135,8 +182,16 @@ header {
 }
 
 main {
-  padding: 4rem;
-  min-height: calc(100vh - 60px);
+  flex: 1;
+  /* Full width, with the content in a column of at most 1200px. */
+  padding: 3rem max(1.5rem, calc((100% - 1200px) / 2)) 4rem;
+}
+/* Scoped so the blog keeps its own footer. */
+main:not(#blog) + #main-footer {
+  padding: 1.25rem max(1.5rem, calc((100% - 1200px) / 2));
+  background: #18181c;
+  color: #b4b4bb;
+  font-size: 0.875rem;
 }
 main .icons {
   margin-top: 1rem;
@@ -159,10 +214,30 @@ main .icons a:hover {
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(68, 68, 68, 0.9);
-  opacity: 0.4;
+  /* Darkest behind the text. */
+  background: linear-gradient(
+    90deg,
+    rgba(24, 24, 28, 0.93),
+    rgba(24, 24, 28, 0.72)
+  );
   z-index: 0;
   pointer-events: none;
+}
+/* Less text on these two, so on wide screens more of the art shows. */
+@media (min-width: 900px) {
+  main#home.bg-overlay::before,
+  main#contact.bg-overlay::before {
+    background: linear-gradient(
+      90deg,
+      rgba(24, 24, 28, 0.94),
+      rgba(24, 24, 28, 0.1) 80%
+    );
+  }
+}
+@media (max-width: 899px) {
+  main.bg-overlay::before {
+    background: rgba(24, 24, 28, 0.85);
+  }
 }
 main#home {
   position: relative;
@@ -170,8 +245,12 @@ main#home {
   background: url("assets/home_background.jpg") center center fixed;
   background-size: cover;
 }
-main#home h1 {
+main#home h1.lg-heading {
   margin-top: 20vh;
+  font-size: clamp(3rem, 10vw, 5.5rem);
+}
+main#home h2.sm-heading {
+  max-width: 32rem;
 }
 main#about {
   position: relative;
@@ -186,6 +265,8 @@ main#about {
   margin: auto;
   border-radius: 50%;
   border: #eece1a 3px solid;
+  max-width: 100%;
+  height: auto;
 }
 .about-info .bio {
   grid-area: bio;
@@ -204,7 +285,7 @@ main#about {
   grid-area: job4;
 }
 .about-info .job {
-  background: #515151;
+  background: #2b2b30;
   padding: 0.5rem;
   border-bottom: #eece1a 5px solid;
 }
@@ -218,7 +299,7 @@ img[alt="Project"] {
   box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
   border: 3px solid #eece1a;
   background: #222;
-  margin: 1rem auto;
+  margin: 1rem 0;
   transition:
     box-shadow 0.3s,
     border-color 0.3s;
