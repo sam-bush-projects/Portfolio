@@ -1,6 +1,4 @@
 import React from "react";
-import GitHubIcon from "@mui/icons-material/GitHub";
-import VisibilityIcon from "@mui/icons-material/Visibility";
 import portfolioSite from "../assets/projects/portfolio_site.jpg";
 import jobAlerts from "../assets/projects/job_alerts.jpg";
 import aiBootstrap from "../assets/projects/ai_bootstrap.jpg";
@@ -10,130 +8,165 @@ import project4 from "../assets/projects/project4.jpg";
 import project5 from "../assets/projects/project5.jpg";
 import project6 from "../assets/projects/project6.jpg";
 
+type Project = {
+  title: string;
+  description: string;
+  tools: string[];
+  cover: string;
+  links: { label: string; href: string }[];
+};
+
+const featured: Project[] = [
+  {
+    title: "Job Alerts",
+    description:
+      "Watches company career pages and emails you when a new job matches your keywords.",
+    tools: ["TypeScript", "Fastify", "PostgreSQL", "Redis", "BullMQ"],
+    cover: jobAlerts,
+    links: [
+      {
+        label: "README",
+        href: "https://github.com/sam-bush-projects/job-alerts#readme",
+      },
+      {
+        label: "GitHub",
+        href: "https://github.com/sam-bush-projects/job-alerts",
+      },
+    ],
+  },
+  {
+    title: "AI Bootstrap",
+    description:
+      "A template repository that lets AI agents plan, build and test code while a human decides what merges.",
+    tools: ["TypeScript", "Node.js", "Claude Code", "GitHub Actions"],
+    cover: aiBootstrap,
+    links: [
+      {
+        label: "Harness plan",
+        href: "https://github.com/sam-bush-projects/ai-bootstrap/blob/main/docs/harness-plan.md",
+      },
+      {
+        label: "GitHub",
+        href: "https://github.com/sam-bush-projects/ai-bootstrap",
+      },
+    ],
+  },
+  {
+    title: "IEEE Publication",
+    description:
+      "Co-authored paper on how time-slice length affects CPU scheduling with a multilevel feedback queue, published at IETC 2020.",
+    tools: ["C#", ".NET Core"],
+    cover: ieee,
+    links: [
+      { label: "Paper", href: "https://ieeexplore.ieee.org/document/9249188" },
+      { label: "GitHub", href: "https://github.com/sbush92/Virtual-Machine" },
+    ],
+  },
+];
+
+const others: Project[] = [
+  {
+    title: "Portfolio Site",
+    description:
+      "This site: a React app and a small API, running on my own Kubernetes cluster.",
+    tools: ["React", "TypeScript", "Express", "PostgreSQL", "Kubernetes"],
+    cover: portfolioSite,
+    links: [
+      { label: "Live site", href: "https://www.samuelbush.me" },
+      { label: "GitHub", href: "https://github.com/sbush92/Portfolio" },
+    ],
+  },
+  {
+    title: "Sentiment Analysis with CUDA",
+    description:
+      "Graduate project testing whether GPUs can speed up real-time sentiment analysis of streamed text.",
+    tools: ["C++", "CUDA"],
+    cover: graduateProject,
+    links: [
+      { label: "Paper", href: "files/Graduate_Project.pdf" },
+      {
+        label: "GitHub",
+        href: "https://github.com/sbush92/Sentiment-Analysis",
+      },
+    ],
+  },
+  {
+    title: "Stable Marriage Algorithm",
+    description:
+      "Pairs up two groups by their preferences with the Gale-Shapley algorithm, with benchmarks.",
+    tools: ["Python", "LaTeX"],
+    cover: project4,
+    links: [
+      { label: "Report", href: "https://www.overleaf.com/read/ytkvgbhtnvqx" },
+      { label: "GitHub", href: "https://github.com/sbush92/Stable-Marriage" },
+    ],
+  },
+  {
+    title: "Two-Wheeled Robot",
+    description:
+      "A LEGO EV3 robot that balances on two wheels using its gyroscope and motor readings.",
+    tools: ["Java", "leJOS EV3"],
+    cover: project5,
+    links: [
+      { label: "Report", href: "https://www.overleaf.com/read/kbtnkkmmsjkz" },
+      { label: "GitHub", href: "https://github.com/sbush92/Two-Wheeled-Robot" },
+    ],
+  },
+  {
+    title: "Dimension Reduction",
+    description:
+      "Reduces 13 wine measurements to two with PCA, then classifies the wines with logistic regression.",
+    tools: ["Python", "scikit-learn", "pandas", "Jupyter"],
+    cover: project6,
+    links: [
+      {
+        label: "GitHub",
+        href: "https://github.com/sbush92/Dimension-Reduction",
+      },
+      {
+        label: "Notebook (PDF)",
+        href: "https://github.com/sbush92/Dimension-Reduction/blob/main/data_reduction.pdf",
+      },
+    ],
+  },
+];
+
+const ProjectCard = ({ title, description, tools, cover, links }: Project) => (
+  <article className="item">
+    <img src={cover} alt="" />
+    <h3>{title}</h3>
+    <p>{description}</p>
+    <ul className="tools" aria-label="Tools">
+      {tools.map((tool) => (
+        <li key={tool}>{tool}</li>
+      ))}
+    </ul>
+    <div className="actions">
+      {links.map(({ label, href }) => (
+        <a key={href} href={href} aria-label={`${label}: ${title}`}>
+          {label}
+        </a>
+      ))}
+    </div>
+  </article>
+);
+
 const Work: React.FC = () => (
   <main id="work" className="bg-overlay">
     <h1 className="lg-heading">
-      My<span className="text-secondary">Work</span>
+      My <span className="text-secondary">work</span>
     </h1>
     <h2 className="sm-heading">Check out some of my projects...</h2>
-    <div className="projects">
-      <div className="item">
-        <img src={portfolioSite} alt="Project" />
-        <a href="https://www.samuelbush.me" className="btn-light">
-          <VisibilityIcon style={{ verticalAlign: "middle" }} /> Portfolio Site
-        </a>
-        <a href="https://github.com/sbush92/Portfolio" className="btn-dark">
-          <GitHubIcon style={{ verticalAlign: "middle" }} /> GitHub
-        </a>
-      </div>
-      <div className="item">
-        <img src={jobAlerts} alt="Project" />
-        <a
-          href="https://github.com/sam-bush-projects/job-alerts#readme"
-          className="btn-light"
-        >
-          <VisibilityIcon style={{ verticalAlign: "middle" }} /> Job Alerts
-        </a>
-        <a
-          href="https://github.com/sam-bush-projects/job-alerts"
-          className="btn-dark"
-        >
-          <GitHubIcon style={{ verticalAlign: "middle" }} /> GitHub
-        </a>
-      </div>
-      <div className="item">
-        <img src={aiBootstrap} alt="Project" />
-        <a
-          href="https://github.com/sam-bush-projects/ai-bootstrap/blob/main/docs/harness-plan.md"
-          className="btn-light"
-        >
-          <VisibilityIcon style={{ verticalAlign: "middle" }} /> AI Bootstrap
-        </a>
-        <a
-          href="https://github.com/sam-bush-projects/ai-bootstrap"
-          className="btn-dark"
-        >
-          <GitHubIcon style={{ verticalAlign: "middle" }} /> GitHub
-        </a>
-      </div>
-      <div className="item">
-        <img src={ieee} alt="Project" />
-        <a
-          href="https://ieeexplore.ieee.org/document/9249188"
-          className="btn-light"
-        >
-          <VisibilityIcon style={{ verticalAlign: "middle" }} /> IEEE
-          Publication
-        </a>
-        <a
-          href="https://github.com/sbush92/Virtual-Machine"
-          className="btn-dark"
-        >
-          <GitHubIcon style={{ verticalAlign: "middle" }} /> Github
-        </a>
-      </div>
-      <div className="item">
-        <img src={graduateProject} alt="Project" />
-        <a href="files/Graduate_Project.pdf" className="btn-light">
-          <VisibilityIcon style={{ verticalAlign: "middle" }} /> Sentiment
-          Analysis with CUDA
-        </a>
-        <a
-          href="https://github.com/sbush92/Sentiment-Analysis"
-          className="btn-dark"
-        >
-          <GitHubIcon style={{ verticalAlign: "middle" }} /> Github
-        </a>
-      </div>
-      <div className="item">
-        <img src={project4} alt="Project" />
-        <a
-          href="https://www.overleaf.com/read/ytkvgbhtnvqx"
-          className="btn-light"
-        >
-          <VisibilityIcon style={{ verticalAlign: "middle" }} /> Stable Marriage
-          Algorithm
-        </a>
-        <a
-          href="https://github.com/sbush92/Stable-Marriage"
-          className="btn-dark"
-        >
-          <GitHubIcon style={{ verticalAlign: "middle" }} /> Github
-        </a>
-      </div>
-      <div className="item">
-        <img src={project5} alt="Project" />
-        <a
-          href="https://www.overleaf.com/read/kbtnkkmmsjkz"
-          className="btn-light"
-        >
-          <VisibilityIcon style={{ verticalAlign: "middle" }} />{" "}
-          Two-Wheeled-Robot
-        </a>
-        <a
-          href="https://github.com/sbush92/Two-Wheeled-Robot"
-          className="btn-dark"
-        >
-          <GitHubIcon style={{ verticalAlign: "middle" }} /> Github
-        </a>
-      </div>
-      <div className="item">
-        <img src={project6} alt="Project" />
-        <a
-          href="https://github.com/sbush92/Dimension-Reduction"
-          className="btn-light"
-        >
-          <VisibilityIcon style={{ verticalAlign: "middle" }} /> Dimension
-          Reduction
-        </a>
-        <a
-          href="https://github.com/sbush92/Dimension-Reduction/blob/main/data_reduction.pdf"
-          className="btn-dark"
-        >
-          <GitHubIcon style={{ verticalAlign: "middle" }} /> Github
-        </a>
-      </div>
-    </div>
+    <section className="projects featured" aria-label="Featured projects">
+      {featured.map((project) => (
+        <ProjectCard key={project.title} {...project} />
+      ))}
+    </section>
+    <section className="projects" aria-label="More projects">
+      {others.map((project) => (
+        <ProjectCard key={project.title} {...project} />
+      ))}
+    </section>
   </main>
 );
 
