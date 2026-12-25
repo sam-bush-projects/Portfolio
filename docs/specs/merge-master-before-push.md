@@ -48,7 +48,7 @@ git merge --no-edit origin/master
 - **Already up to date:** the tree is unchanged, so an earlier passing review still covers it.
 - **Merged cleanly:** run `npm install` if `package-lock.json` changed, then `npm run check`, then the reviewer, because the tree changed.
 - **Conflicts:** keep the intent of both sides (in a table, both rows). For `package-lock.json`, resolve every `package.json` first, take `master`'s lockfile and run `npm install`; never edit it by hand. Then `git add` the files by name, `git commit --no-edit`, `npm run check` and the reviewer.
-- **Can't resolve:** a conflict that needs a product decision, any conflict in `backend/db/` (its SQL loads into the live database), or a merge that fails because `master` changed `.claude/` (read-only to sandboxed commands). Run `git merge --abort`; if git says there is no merge to abort, `git reset -q` then `git restore .`. Then stop and ask the human to run `git merge origin/master` in the worktree from their own shell.
+- **Can't resolve:** a conflict that needs a product decision, any conflict in `backend/db/` (its SQL loads into the live database), or a merge that fails because `master` changed `.claude/` (read-only to sandboxed commands). Run `git merge --abort`; if git says there is no merge to abort, `git reset -q` then `git restore .`. Then delete by name any untracked file the failed merge left (`git status --short`; the tree was clean before it), or the next merge stops on it. Then stop and ask the human to run `git merge origin/master` in the worktree from their own shell.
 
 Step 11 (CI fixes) says to merge `master` and run the reviewer again before each push. Step 13 (`conflict-autofix-failed`) points to step 6's merge and conflict rules in place of its own `git merge` command.
 
@@ -76,6 +76,7 @@ Step 11 (CI fixes) says to merge `master` and run the reviewer again before each
 
 - 2026-12-25: Drafted from the template's spec, with `master`, npm and the lockfile rule. New here: the merge commit's author in a local session.
 - 2026-12-25: Approved by Sam, with the slice 1 plan and every default.
+- 2026-12-25: Behaviour amended after the in-session review: a merge that fails on `.claude/` can leave new files behind, so the agent deletes them before the human merges. No criterion changed.
 
 ## Dependencies
 
