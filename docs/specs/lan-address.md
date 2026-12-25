@@ -1,5 +1,5 @@
 ---
-status: approved
+status: implemented
 phase: feature
 packages: [root]
 ---
@@ -70,4 +70,4 @@ MetalLB assigns 192.168.86.240 and announces it on the LAN, so `http://192.168.8
 
 ## Results
 
-- AC-2 (pending): on 2026-12-21, `frontend-lan` had EXTERNAL-IP 192.168.86.240, and `/` and `/blog` on `http://192.168.86.240` returned 200 from the LAN (cluster-setup session). That doesn't yet show the 11 posts, because the SPA fallback returns 200 for `/blog` either way. Still to do: open `http://192.168.86.240/blog` at home and count the posts.
+- **AC-2** (2026-12-25): pass. `frontend-lan` has EXTERNAL-IP 192.168.86.240 (cluster-setup session, 2026-12-21), and the repo owner opened `http://192.168.86.240/blog` on the home network and saw the 11 posts listed.
