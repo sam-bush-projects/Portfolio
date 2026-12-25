@@ -44,7 +44,7 @@ Out:
 2. Copies `push-merge.sh` from `origin/master` to the runner's temp folder, so a PR can't change it.
 3. Runs `anthropics/claude-code-action@v1` as the Claude GitHub App (no `github_token`, so its push starts the PR's CI). Claude edits the conflicted files, stages them and runs the copied script. It can run nothing else that writes: no `git commit`, `git push`, `npm`, `npx` or `node`. The PR's own `.claude/` and `.mcp.json` don't load. Limit: 20 turns.
 4. Claude keeps both sides' intent. If a conflict needs a product decision, or is in `package-lock.json` or a file that isn't text, it changes nothing and stops.
-5. The last step checks that the PR branch now contains the merged `master` commit. If not, it adds the `conflict-autofix-failed` label and one `<!-- conflict-autofix -->` comment that names the files. If the Claude step broke for a reason that isn't the PR's (token, quota, outage), the job fails without a label, so the next merge tries again.
+5. The last step checks that the PR branch now contains the merged `master` commit. If not, it adds the `conflict-autofix-failed` label and one `<!-- conflict-autofix -->` comment that names the files. If the Claude step broke for a reason that isn't the PR's (token, quota, outage), the job fails without a label, so the next merge tries again. Either way the log shows Claude's last message and the actions the permission rules denied.
 
 **`push-merge.sh`** refuses, with one `push-merge:` line and exit 1, if a file is still unmerged, a conflict marker is left, or a file changed that had no conflict. Otherwise it uploads the merged files under a temporary ref and creates the merge commit through GitHub's API, which signs commits an app makes. It moves the PR branch only if GitHub reports the commit as verified and the move is a fast-forward, and always deletes the temporary ref.
 
@@ -93,6 +93,7 @@ The secret stays unset until slice 3 is merged, so slices 1 and 2 do nothing on 
 - 2026-12-24 (slice 3, approved by Sam with the plan): `push-merge.sh` saves its last refusal next to itself. If GitHub refused to upload, create, sign or move to the commit, the job fails with that reason and labels nothing, because the PR isn't at fault. The job token gets `pull-requests: write` for the label and comment.
 - 2026-12-24 (slice 3, from the review, not part of the approved plan): `push-merge.sh` also refuses a workflow file that both sides changed. The Claude app can't push new workflow content, so GitHub would refuse it on every merge and the PR would never get its label.
 - 2026-12-24 (slice 4, approved by Sam with the plan): the index check also fails without the `<!-- prettier-ignore -->` line or with a padded header, because Prettier would otherwise pad every row again.
+- 2026-12-25 (from the live test): when a PR isn't fixed, the last step of `fix` prints Claude's last message and the actions the permission rules denied. The action hides both, so the cause couldn't be found. Not part of the approved plan; Sam sees it in the PR.
 
 ## Dependencies
 
