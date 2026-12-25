@@ -100,6 +100,7 @@ It **denies**, each with its own message:
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------- |
 | merge          | `gh pr merge 12`; `gh api -X PUT repos/o/r/pulls/12/merge`; a GraphQL `mergePullRequest`                                       | `merge-guard: merging is for a human`                      |
 | auto-merge     | `gh pr merge --auto`; `gh api …/auto_merge`; a GraphQL `enablePullRequestAutoMerge`                                            | `merge-guard: auto-merge is for a human`                   |
+| merge queue    | a GraphQL `enqueuePullRequest` (added by [agent-queue](agent-queue.md))                                                        | `merge-guard: adding to the merge queue is for a human`    |
 | approve        | `gh pr review 12 --approve` or `-a`; `gh api …/pulls/12/reviews -f event=APPROVE`                                              | `merge-guard: approving is for a human`                    |
 | default branch | `git push origin master`, `HEAD:master`, `x:refs/heads/main`, `--delete master`; a bare `git push` while on `master` or `main` | `merge-guard: no pushes to the default branch`             |
 | force push     | `git push --force`, `-f`, `--force-with-lease`, `--mirror`, a `+refspec`                                                       | `merge-guard: no force-push`                               |
@@ -110,6 +111,7 @@ It **denies**, each with its own message:
 
 - `gh pr view`, `list`, `create`, `diff`, `checks`;
 - `gh pr review --comment`;
+- `npm run pr:queue`, the only way an agent queues a PR ([agent-queue](agent-queue.md));
 - `gh label list`;
 - `gh api repos/o/r/labels` and `gh api repos/o/r/pulls/12` (read-only);
 - `git push -u origin claude/x`;
