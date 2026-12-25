@@ -8,7 +8,7 @@ description: Use when an approved spec adds or changes an Express API route. Add
 ## Read first
 
 - The approved spec in `docs/specs/`.
-- `backend/AGENTS.md` (Gotchas) and `AGENTS.md` (Dependency rules, Subagents).
+- `backend/AGENTS.md` (Gotchas) and `AGENTS.md` (in context): Dependency rules, Subagents.
 - `backend/createApp.js`: every route; the database arrives as `createApp(db)`.
 - `backend/test/app.test.js`: unit tests with a fake `db`.
 - `backend/test-int/blog.int.test.js` and `backend/db/schema.sql`: integration tests against real Postgres.

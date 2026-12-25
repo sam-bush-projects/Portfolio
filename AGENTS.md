@@ -8,25 +8,11 @@ Samuel Bush's personal portfolio site (samuelbush.me). It's a single-page React 
 
 ## Status
 
-Exists:
+Everything in this file exists and works; an item marked "planned" doesn't exist yet. The state of each spec is in the index in [docs/specs/README.md](docs/specs/README.md). Human-only steps and their state are in [docs/setup.md](docs/setup.md).
 
-- npm workspaces `frontend` (React 19, Vite 8, MUI 9, TypeScript 6) and `backend` (Express 5, CommonJS, `pg`).
-- `npm run check`, the pre-commit hook and the CI `check` job.
-- Specs workflow in `docs/specs/`, with harness tests in `harness/`.
-- Test tiers (see [docs/testing.md](docs/testing.md)):
-  - unit: Vitest for the frontend, `node:test` for the backend and harness, with a network guard;
-  - fixture: shared blog posts;
-  - integration: Postgres 16 (`test:int`);
-  - end-to-end: Playwright against local Vite (`test:e2e`).
-- Claude Code subagents in `.claude/agents/`: planner, test-writer, implementer, reviewer.
-- Claude Code skills in `.claude/skills/`: write-spec, implement-spec, open-pr, add-page, add-endpoint, retro.
-- Claude Code hooks in `.claude/settings.json` and `.claude/hooks/`: secrets guard, merge guard, agent-scope, after-edit, stop-check, review-gate, review-record.
-- Read-only MCP servers in `.mcp.json`: GitHub and Playwright.
-- Guardrails: a fail-closed sandbox, permission rules, the `agent-scope` hook and a credential scan (`harness/credentials.test.js`).
-- Image pipeline: `.github/workflows/images.yml` builds and smoke-tests both images on every PR; on `master` it pushes them to GHCR and deploys them to the home Kubernetes cluster over Tailscale (see Deploy).
-- PR loop: the AI review workflow (`ai-review.yml`), `.github/CODEOWNERS` and the `master` ruleset file in `.github/rulesets/`.
-- Learning loop: the `retro:collect` script, the monthly retro workflow, the `retro` skill and the lessons log in `docs/retros/`.
-- Setup check: `setup:check` and the ledger of human-only steps in [docs/setup.md](docs/setup.md).
+- `frontend`: React 19, Vite 8, MUI 9, TypeScript 6.
+- `backend`: Express 5, CommonJS, `pg`.
+- Test tiers (unit, fixture, integration, end-to-end): [docs/testing.md](docs/testing.md).
 
 ## Commands
 
@@ -66,6 +52,7 @@ backend/         Express API (CommonJS). See backend/AGENTS.md.
 harness/         tests of the harness configuration itself (node:test)
   spec-slices.js     checks each spec's Slices table (part of npm run check)
   spec-index.js      checks the spec index is in slug order and unpadded (part of npm run check)
+  context-budget.js  checks the AGENTS.md size cap and re-reads (part of npm run check)
 test-support/    network guard, cleanEnv(), shared fixtures
 scripts/         repo scripts: check runner, hook installer
   slice-size.mjs     core lines and specs touched (slice:size); rule in core-lines.mjs
@@ -135,36 +122,38 @@ k8s/             Kustomize manifests for namespace portfolio: postgres (seeded f
 
 Every cap on an agent run, and where it is set:
 
-| Limit                                                      | Value            | Where set                                |
-| ---------------------------------------------------------- | ---------------- | ---------------------------------------- |
-| CI `check` job timeout                                     | 10 min           | `.github/workflows/check.yml`            |
-| CI `integration` job timeout                               | 10 min           | `.github/workflows/integration.yml`      |
-| CI `e2e` job timeout                                       | 15 min           | `.github/workflows/e2e.yml`              |
-| CI `images` build job timeout                              | 20 min           | `.github/workflows/images.yml`           |
-| CI `images` deploy job timeout                             | 10 min           | `.github/workflows/images.yml`           |
-| `planner` maxTurns                                         | 30               | `.claude/agents/planner.md`              |
-| `test-writer` maxTurns                                     | 40               | `.claude/agents/test-writer.md`          |
-| `implementer` maxTurns                                     | 60               | `.claude/agents/implementer.md`          |
-| `reviewer` maxTurns                                        | 30               | `.claude/agents/reviewer.md`             |
-| Review rounds with blocking findings before asking a human | 2                | `AGENTS.md` (Subagents)                  |
-| CI fix rounds before asking a human                        | 2                | `.claude/skills/open-pr/SKILL.md`        |
-| `stop-check` blocks when the check fails                   | 1 block per stop | `.claude/hooks/stop-check.cjs`           |
-| `secrets-guard` hook timeout                               | 10 s             | `.claude/settings.json`                  |
-| `merge-guard` hook timeout                                 | 10 s             | `.claude/settings.json`                  |
-| `agent-scope` hook timeout                                 | 10 s             | `.claude/settings.json`                  |
-| `review-gate` hook timeout                                 | 10 s             | `.claude/settings.json`                  |
-| `review-record` hook timeout                               | 30 s             | `.claude/settings.json`                  |
-| `after-edit` hook timeout                                  | 120 s            | `.claude/settings.json`                  |
-| `stop-check` hook timeout                                  | 300 s            | `.claude/settings.json`                  |
-| AI reviewer `--max-turns`                                  | 30               | `.github/workflows/ai-review.yml`        |
-| AI review job timeout                                      | 10 min           | `.github/workflows/ai-review.yml`        |
-| Core lines per slice                                       | 400              | `AGENTS.md`                              |
-| Core lines per slice, hard cap                             | 600              | `scripts/slice-size.mjs`                 |
-| Acceptance criteria per slice                              | 5                | `AGENTS.md`                              |
-| Retro job timeout                                          | 10 min           | `.github/workflows/retro.yml`            |
-| Conflict autofix `--max-turns`                             | 20               | `.github/workflows/conflict-autofix.yml` |
-| Conflict autofix job timeout                               | 15 min           | `.github/workflows/conflict-autofix.yml` |
-| Conflict autofix PRs per run                               | 5                | `scripts/conflict-autofix.mjs`           |
+<!-- prettier-ignore -->
+| Limit | Value | Where set |
+| --- | --- | --- |
+| CI `check` job timeout | 10 min | `.github/workflows/check.yml` |
+| CI `integration` job timeout | 10 min | `.github/workflows/integration.yml` |
+| CI `e2e` job timeout | 15 min | `.github/workflows/e2e.yml` |
+| CI `images` build job timeout | 20 min | `.github/workflows/images.yml` |
+| CI `images` deploy job timeout | 10 min | `.github/workflows/images.yml` |
+| `planner` maxTurns | 30 | `.claude/agents/planner.md` |
+| `test-writer` maxTurns | 40 | `.claude/agents/test-writer.md` |
+| `implementer` maxTurns | 60 | `.claude/agents/implementer.md` |
+| `reviewer` maxTurns | 30 | `.claude/agents/reviewer.md` |
+| Review rounds with blocking findings before asking a human | 2 | `AGENTS.md` (Subagents) |
+| CI fix rounds before asking a human | 2 | `.claude/skills/open-pr/SKILL.md` |
+| `stop-check` blocks when the check fails | 1 block per stop | `.claude/hooks/stop-check.cjs` |
+| `secrets-guard` hook timeout | 10 s | `.claude/settings.json` |
+| `merge-guard` hook timeout | 10 s | `.claude/settings.json` |
+| `agent-scope` hook timeout | 10 s | `.claude/settings.json` |
+| `review-gate` hook timeout | 10 s | `.claude/settings.json` |
+| `review-record` hook timeout | 30 s | `.claude/settings.json` |
+| `after-edit` hook timeout | 120 s | `.claude/settings.json` |
+| `stop-check` hook timeout | 300 s | `.claude/settings.json` |
+| AI reviewer `--max-turns` | 30 | `.github/workflows/ai-review.yml` |
+| AI review job timeout | 10 min | `.github/workflows/ai-review.yml` |
+| Core lines per slice | 400 | `AGENTS.md` |
+| Core lines per slice, hard cap | 600 | `scripts/slice-size.mjs` |
+| Acceptance criteria per slice | 5 | `AGENTS.md` |
+| Retro job timeout | 10 min | `.github/workflows/retro.yml` |
+| Conflict autofix `--max-turns` | 20 | `.github/workflows/conflict-autofix.yml` |
+| Conflict autofix job timeout | 15 min | `.github/workflows/conflict-autofix.yml` |
+| Conflict autofix PRs per run | 5 | `scripts/conflict-autofix.mjs` |
+| AGENTS.md size | 30500 | `harness/context-budget.js` (bytes) |
 
 ## Subagents
 

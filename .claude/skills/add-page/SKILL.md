@@ -8,7 +8,7 @@ description: Use when an approved spec adds a new route-level page to the React 
 ## Read first
 
 - The approved spec in `docs/specs/`.
-- `frontend/AGENTS.md` and `AGENTS.md` (Conventions, Subagents).
+- `frontend/AGENTS.md` and `AGENTS.md` (in context): Conventions, Subagents.
 - `frontend/src/AppRoutes.tsx`: every route.
 - `frontend/src/components/Header.tsx`: the navigation menu.
 - `frontend/src/AppRoutes.test.tsx`: the route test, which renders every path and expects a heading.

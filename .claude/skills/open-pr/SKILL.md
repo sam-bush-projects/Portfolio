@@ -7,7 +7,7 @@ description: Use when work on a branch is ready for review and the human has ask
 
 ## Read first
 
-- `AGENTS.md`: Definition of done, Boundaries, Pull requests and Limits.
+- `AGENTS.md` (in context): Definition of done, Boundaries, Pull requests and Limits.
 - `.github/pull_request_template.md`: the PR body layout.
 - The spec the work implements, in `docs/specs/`.
 - The CI workflows in `.github/workflows/`: `check`, `integration`, `e2e`.
