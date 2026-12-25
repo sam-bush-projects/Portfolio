@@ -61,6 +61,7 @@ Slice 1 is about half deletions, and also edits blog-editorial-style (two specs 
 
 - 2026-12-25: Spec and design approved by the repo owner (Sam, in the blog thread, on the decision card), in two PRs.
 - 2026-12-25: The approved mockup had the old photo background and centred text. In the interview about the whole site's look, the repo owner chose a plain dark background, left-aligned text and the full page width, so the Behaviour section and AC-1 follow those answers. By the agent, before any code was written.
+- 2026-12-25: AC-1's test compares the headline font and the Menu button's colours with Home at 800 px, because the site-wide restyle replaces the button with a top bar on desktop widths. The rest is checked at 1440 px. By the agent.
 
 ## Dependencies
 

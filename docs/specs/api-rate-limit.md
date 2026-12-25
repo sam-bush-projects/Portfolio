@@ -1,5 +1,5 @@
 ---
-status: approved
+status: implemented
 phase: feature
 packages: [backend]
 ---
@@ -63,3 +63,6 @@ One slice is one PR, and every criterion is in exactly one slice. See Slice rule
 - [public-cutover](public-cutover.md): the Cloudflare Tunnel that sets the visitor's address.
 
 ## Results
+
+- 2026-12-25, AC-4: pass. PR 233 merged as 38d058b and CodeQL ran on `master`. Alert 7 prints `fixed`. PR 231's edit to the route had given the finding a new number, alert 11, which was fixed at 20:10 UTC by PR 233's scan. No `js/missing-rate-limiting` alert is open.
+- 2026-12-25, live site after the deploy: `https://samuelbush.me/api/blog` answers 200 with `RateLimit` headers. The `pk` value in `RateLimit-Policy` matched the hash of the caller's public address, so visitors are counted by `CF-Connecting-IP` through Cloudflare, Traefik and nginx. The limit itself was not reached on the live site.

@@ -289,4 +289,13 @@ describe("context-budget", () => {
     assert.ok(cap <= 22000, `AGENTS.md size row is ${cap}`);
     assert.deepEqual(check(repoRoot), []);
   });
+
+  it("AC-7: AGENTS.md is under 200 lines and the 18000 cap, with no problems", () => {
+    const text = readText("AGENTS.md");
+    const cap = readLimit(text, "AGENTS.md size");
+    assert.ok(cap <= 18000, `AGENTS.md size row is ${cap}`);
+    const lines = text.trimEnd().split("\n").length;
+    assert.ok(lines < 200, `AGENTS.md has ${lines} lines`);
+    assert.deepEqual(check(repoRoot), []);
+  });
 });

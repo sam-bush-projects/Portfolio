@@ -66,14 +66,14 @@ Put a spec's tests in `describe("<spec-slug>")`, with each test named `it("AC-n:
 | --- | --- | --- | --- |
 | [agent-commits](agent-commits.md) | harness | root | implemented |
 | [agent-queue](agent-queue.md) | harness | root | implemented |
-| [api-rate-limit](api-rate-limit.md) | feature | backend | approved (AC-4 pending after merge) |
+| [api-rate-limit](api-rate-limit.md) | feature | backend | implemented |
 | [backend-image](backend-image.md) | feature | root, backend | approved (AC-6, AC-7 pending; AC-8 after merge) |
 | [blog-editorial-style](blog-editorial-style.md) | feature | frontend, backend | implemented |
 | [blog-post-pages](blog-post-pages.md) | feature | frontend | approved (AC-2 to AC-6 pending, slice 2) |
 | [compose-restart](compose-restart.md) | feature | root | approved (AC-2 pending after merge) |
 | [conflict-autofix](conflict-autofix.md) | harness | root | approved (AC-10 pending after merge) |
 | [connected-tools](connected-tools.md) | harness | root | implemented |
-| [context-budget](context-budget.md) | harness | root | approved (AC-7 pending, slice 4) |
+| [context-budget](context-budget.md) | harness | root | implemented |
 | [fast-feedback](fast-feedback.md) | harness | root, frontend, backend | implemented |
 | [frontend-image](frontend-image.md) | feature | root, frontend | implemented |
 | [guardrails](guardrails.md) | harness | root | implemented |

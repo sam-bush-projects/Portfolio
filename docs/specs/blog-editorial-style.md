@@ -6,6 +6,8 @@ packages: [frontend, backend]
 
 # Editorial style for the blog
 
+> The look described here was replaced by [blog-post-pages](blog-post-pages.md). AC-3, AC-4 and AC-5 still hold.
+
 ## Problem
 
 The Blog page sets white centred text in grey boxes over a stock photo of app icons. The title is hard to read against the photo, every post looks equally important, and on a 390 px phone the page is wider than the screen (476 px), so it scrolls sideways. The oldest post comes first. The repo owner wants it to look modern, like wired.com.
