@@ -223,14 +223,16 @@ main .icons a:hover {
   z-index: 0;
   pointer-events: none;
 }
-/* Less text on these two, so on wide screens more of the art shows. */
+/* Less text on these two, so on wide screens the art shows beside it. */
 @media (min-width: 900px) {
   main#home.bg-overlay::before,
   main#contact.bg-overlay::before {
+    --column-left: max(1.5rem, calc((100% - 1200px) / 2));
     background: linear-gradient(
       90deg,
       rgba(24, 24, 28, 0.94),
-      rgba(24, 24, 28, 0.1) 80%
+      rgba(24, 24, 28, 0.8) calc(var(--column-left) + 34rem),
+      rgba(24, 24, 28, 0.1) calc(var(--column-left) + 62rem)
     );
   }
 }
