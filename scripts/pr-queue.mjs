@@ -1,13 +1,17 @@
-// Adds a ready PR to the merge queue: `npm run pr:queue -- <n> [--repo owner/name]`.
+// Adds a ready PR to the merge queue: `npm run pr:queue -- <n> [--live] [--repo owner/name]`.
 // Spec: docs/specs/agent-queue.md. It queues through GraphQL or, where a cloud session refuses
-// that, `ccr/auto_merge`. Exit 0: queued, or already queued or set to queue. Exit 1: one
-// `not queued:` line per failed condition or for a changed head commit. Exit 2: bad arguments, a
-// `gh` error or odd answer (one line on stderr). Node built-ins only.
+// that, `ccr/auto_merge`. A merge that changes the live site needs `--live`: the human agreed to it.
+// Exit 0: queued, or already queued or set to queue. Exit 1: one `not queued:` line per failed
+// condition or for a changed head commit. Exit 2: bad arguments, a `gh` error or odd answer (one
+// line on stderr). Node built-ins only.
 import { execFileSync, spawnSync } from "node:child_process";
 
 const PASSED = new Set(["success", "neutral", "skipped"]);
 // Not a required check, so the queue would not wait for the image build.
 const BUILD = { context: "build", integration_id: 15368 };
+// Paths whose change leaves what the site serves alone. Anything else counts as live.
+const NOT_LIVE =
+  /^(?:(?:docs|harness|scripts|playwright|test-support|\.claude|\.githooks)\/|\.github\/(?!workflows\/images\.yml$)|[^/]*\.md$|(?:frontend|backend)\/AGENTS\.md$)/;
 const MUTATION = `mutation($id: ID!, $oid: GitObjectID!) { enablePullRequestAutoMerge(input: { pullRequestId: $id, expectedHeadOid: $oid }) { pullRequest { number } } }`;
 function fail(reason) {
   process.stderr.write(`pr-queue: ${reason.replace(/\s+/g, " ").trim()}\n`);
@@ -86,6 +90,41 @@ function checkReasons(rules, runs, statuses) {
   return reasons;
 }
 
+// Why merging would change the live site; empty when it would not.
+function liveChanges(repo, pr, number) {
+  const files = list(`${repo}/pulls/${number}/files`);
+  const paths = files
+    .flatMap((f) => [f.filename, f.previous_filename])
+    .filter((name) => name && !NOT_LIVE.test(name))
+    // Names come from the PR: a reason must stay one line.
+    .map((name) => name.replace(/[\s\p{C}]+/gu, " "));
+  const changes = paths.slice(0, 10);
+  if (paths.length > 10) changes.push(`+${paths.length - 10} more`);
+  // GitHub lists at most 3000 files.
+  if (pr.changed_files > files.length)
+    changes.push("the file list is cut short");
+
+  // If the last deploy failed, this merge also ships what that one did not.
+  const branch = pr.base.repo.default_branch;
+  const query = `branch=${encodeURIComponent(branch)}&event=push&status=completed&per_page=100`;
+  const body = api([`${repo}/actions/workflows/images.yml/runs?${query}`]);
+  if (!Array.isArray(body?.workflow_runs))
+    fail("unexpected workflow runs response");
+  const last = body.workflow_runs.find((r) => r.conclusion !== "cancelled");
+  if (!last) changes.push(`no finished deploy of ${branch}`);
+  else if (last.conclusion !== "success")
+    changes.push(`the last deploy of ${branch} failed: ${last.html_url}`);
+  return changes;
+}
+
+// Whether the PR is in the merge queue. The cloud route leaves `auto_merge` empty.
+function inQueue(repo, number) {
+  const last = list(`${repo}/issues/${number}/events`).findLast(({ event }) =>
+    /^(added_to|removed_from)_merge_queue$/.test(event),
+  );
+  return last?.event === "added_to_merge_queue";
+}
+
 // May this PR be queued? The reasons why not; empty when it is ready.
 function notReadyReasons({ pr, rules, runs, statuses }) {
   const reasons = [];
@@ -126,11 +165,20 @@ function resolveRepo(repo) {
     fail("cannot find the repository: pass --repo owner/name")
   );
 }
-const [number = "", flag, value, ...rest] = process.argv.slice(2);
-const badFlag = flag !== undefined && (flag !== "--repo" || !value);
-if (!/^[1-9]\d*$/.test(number) || rest.length || badFlag)
-  fail("usage: pr-queue <n> [--repo owner/name]");
-const repo = `repos/${resolveRepo(value)}`;
+const usage = "usage: pr-queue <n> [--live] [--repo owner/name]";
+const [number = "", ...flags] = process.argv.slice(2);
+if (!/^[1-9]\d*$/.test(number)) fail(usage);
+let live = false;
+let value;
+while (flags.length) {
+  const flag = flags.shift();
+  if (flag === "--live" && !live) live = true;
+  else if (flag === "--repo" && !value && /^[^-]/.test(flags[0] ?? ""))
+    value = flags.shift();
+  else fail(usage);
+}
+const slug = resolveRepo(value);
+const repo = `repos/${slug}`;
 const pr = api([`${repo}/pulls/${number}`]);
 const { sha } = pr.head;
 if (typeof sha !== "string" || typeof pr.node_id !== "string")
@@ -143,13 +191,30 @@ const reasons = notReadyReasons({
   runs: list(`${repo}/commits/${sha}/check-runs`, "check_runs"),
   statuses: list(`${repo}/commits/${sha}/status`, "statuses"),
 });
+const changes = live ? [] : liveChanges(repo, pr, number);
+if (changes.length) {
+  const flag = value ? ` --repo ${value}` : "";
+  reasons.push(
+    `merging changes the live site (${changes.join(", ")}): if the human agreed to that, run npm run pr:queue -- ${number} --live${flag}`,
+  );
+}
+const queued = inQueue(repo, number);
 function done(line, code = 0) {
   process.stdout.write(`pr-queue: ${line}\n`);
+  if (code === 0)
+    process.stdout.write(
+      `pr-queue: merging deploys ${pr.base.repo.default_branch} to the live site: https://github.com/${slug}/actions/workflows/images.yml\n`,
+    );
   process.exit(code);
 }
 if (reasons.length) {
   for (const reason of reasons)
     process.stdout.write(`pr-queue: not queued: ${reason}\n`);
+  if (queued)
+    done(
+      `#${number} is already in the merge queue, so it may still merge: a human must take it out`,
+      1,
+    );
   if (pr.auto_merge)
     done(
       `auto-merge is already on for #${number}, so GitHub may still queue it: a human must turn it off`,
@@ -160,7 +225,7 @@ if (reasons.length) {
 if (pr.mergeable !== true)
   fail("GitHub has not worked out yet whether the PR conflicts; try again");
 const already = `#${number} is already queued or set to queue`;
-if (pr.auto_merge) done(already);
+if (queued || pr.auto_merge) done(already);
 
 const failed = `queueing #${number} failed, check the PR page`;
 // Ends the script if the head commit is no longer the one checked, or cannot be read.

@@ -1,6 +1,7 @@
 // PreToolUse hook (Bash): deny the steps that belong to a human — merging,
-// auto-merge, approving, pushing to the default branch, force-pushing, the
-// migration-reviewed label, and skipping the pre-commit hook.
+// auto-merge, adding to the merge queue, approving, pushing to the default
+// branch, force-pushing, the migration-reviewed label, and skipping the
+// pre-commit hook. An agent queues a PR only with `npm run pr:queue`.
 // Fails closed: any internal error blocks the call (exit 2).
 // Hooks prevent accidents; they are not a security boundary.
 // Spec: docs/specs/hooks.md
@@ -15,10 +16,13 @@ const NAME = "merge-guard";
 const DEFAULT_BRANCHES = new Set(["master", "main"]);
 const LABEL = "migration-reviewed";
 
+const QUEUE_HINT =
+  "For a PR the human asked you to queue, run npm run pr:queue <n>.";
+
 const MESSAGES = {
-  merge:
-    "merging is for a human. Hand the PR over; a human merges after every check has finished.",
-  auto: "auto-merge is for a human. Leave the merge to a human.",
+  merge: `merging is for a human. Hand the PR over; a human merges after every check has finished. ${QUEUE_HINT}`,
+  auto: `auto-merge is for a human. Leave the merge to a human. ${QUEUE_HINT}`,
+  queue: `adding to the merge queue is for a human. ${QUEUE_HINT}`,
   approve:
     "approving is for a human. Comment instead (gh pr review --comment).",
   default:
@@ -258,6 +262,7 @@ function checkGhApi(args, command) {
   if (endpoint === "graphql") {
     if (/enablePullRequestAutoMerge/.test(body))
       throw new Denied("auto", command);
+    if (/enqueuePullRequest/.test(body)) throw new Denied("queue", command);
     if (/mergePullRequest/.test(body)) throw new Denied("merge", command);
     if (/addPullRequestReview[\s\S]*APPROVE/.test(body)) {
       throw new Denied("approve", command);

@@ -43,20 +43,22 @@ Out:
 
 **What changes the live site.** Every merge rebuilds both images and restarts the frontend and backend pods. A merge changes what they serve if either holds:
 
-- The PR touches (or renames from) a file outside this list: `docs/`, `harness/`, `scripts/`, `playwright/`, `.claude/`, `.githooks/`, `.github/` except `.github/workflows/images.yml`, `*.md` in the root, `frontend/AGENTS.md`, `backend/AGENTS.md`. Anything not listed counts as live, so a new kind of file is never missed. `package.json` counts even for a script line.
+- The PR touches (or renames from) a file outside this list: `docs/`, `harness/`, `scripts/`, `playwright/`, `test-support/`, `.claude/`, `.githooks/`, `.github/` except `.github/workflows/images.yml`, `*.md` in the root, `frontend/AGENTS.md`, `backend/AGENTS.md`. Anything not listed counts as live, so a new kind of file is never missed. `package.json` counts even for a script line.
 - The newest finished, not cancelled `images.yml` push run on `master` didn't succeed, or there is none. The merge then also ships everything merged since the last good deploy.
 
 **Queueing.** The script uses GitHub's `enablePullRequestAutoMerge` mutation with the head commit it checked (`expectedHeadOid`). On a branch with a queue, that adds a PR whose required checks passed to the queue. Cloud sessions refuse GraphQL with HTTP 403; only then the script reads the head again and uses `PUT repos/{owner}/{repo}/pulls/<n>/ccr/auto_merge` with the queue's merge method.
 
-| Exit | Output                                                                                                                                                                                                                                                       |
-| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 0    | `pr-queue: queued #<n> at <short sha>`, or `pr-queue: #<n> is already queued or set to queue` with no write. Then `pr-queue: merging deploys master to the live site: <URL of the Images runs>`.                                                             |
-| 1    | One `pr-queue: not queued: <reason>` line per failed condition, no write. If auto-merge is already on, a last line says GitHub may still queue the PR and a human must turn it off. A changed head commit: `not queued: head commit changed while checking`. |
-| 2    | Bad arguments, a `gh` error, or GitHub hasn't worked out yet whether the PR conflicts: one `pr-queue:` line on stderr. A failed queue call also says to check the PR page.                                                                                   |
+| Exit | Output                                                                                                                                                                                                                                                                                                                         |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 0    | `pr-queue: queued #<n> at <short sha>`, or `pr-queue: #<n> is already queued or set to queue` with no write. Then `pr-queue: merging deploys master to the live site: <URL of the Images runs>`.                                                                                                                               |
+| 1    | One `pr-queue: not queued: <reason>` line per failed condition, no write. If auto-merge is already on, a last line says GitHub may still queue the PR and a human must turn it off; if the PR is already in the queue, that a human must take it out. A changed head commit: `not queued: head commit changed while checking`. |
+| 2    | Bad arguments, a `gh` error, or GitHub hasn't worked out yet whether the PR conflicts: one `pr-queue:` line on stderr. A failed queue call also says to check the PR page.                                                                                                                                                     |
+
+**Already queued.** A PR queued by the cloud route keeps an empty `auto_merge` field. So the script also reads the PR's events: it is in the queue when the latest of `added_to_merge_queue` and `removed_from_merge_queue` is the first.
 
 **Settings.** `npm run pr:queue *` runs outside the sandbox (the sandbox hides the GitHub token) and is in the `ask` rules, so a local session asks the human each time. Cloud threads don't load these settings; there the rule text and the script apply. **`merge-guard`** also denies `enqueuePullRequest` (it passes today), and its merge, auto-merge and queue messages name `npm run pr:queue`. Every current denial stays.
 
-**Known gaps**, added to `AGENTS.md` Guardrails: the script runs repo code outside the sandbox; on the cloud route a push between the last read and the queue call is missed; and the script can't see a rollback made on the cluster, so after a rollback any merge ships `master` again.
+**Known gaps**, added to `AGENTS.md` Guardrails: the script runs repo code outside the sandbox; on the cloud route a push between the last read and the queue call is missed; and the script can't see a rollback, made on the cluster or by re-running `Images` on an older commit, so after a rollback any merge ships `master` again.
 
 ## Acceptance criteria
 
@@ -89,6 +91,8 @@ Slice 3 is one intent, the permission together with its safeguards, so agents ar
 
 - 2026-12-23: Agents queue only PRs the human asked for, never any green PR on their own. By the repo owner (Sam), for ai-bootstrap, carried over to this port.
 - 2026-12-23: Spec approved with both defaults: a PR that changes the live site needs the human's agreement to that before it is queued, and a failed last deploy counts as a live change. By the repo owner (Sam).
+- 2026-12-24: `test-support/` joins the paths that don't change the live site: the frontend image build only typechecks it, and the `build` check catches a break. By the repo owner (Sam), with the slice 3 plan.
+- 2026-12-24: The script recognises a PR that is already in the queue by its events (seen live on PR 206, where `auto_merge` stayed empty). Tested under AC-5. By the repo owner (Sam), with the slice 3 plan.
 
 ## Dependencies
 

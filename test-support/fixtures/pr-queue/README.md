@@ -4,6 +4,7 @@ Hand-written inputs for `scripts/pr-queue.mjs` (`docs/specs/agent-queue.md`), wr
 
 - `gh.js` stands in for `gh`. It logs each call's arguments to `PR_QUEUE_LOG` and answers `gh api` from the JSON file in `PR_QUEUE_FIXTURE`.
 - `ready.json` maps each API path (no query) to its list of pages. It is a PR that meets every condition.
+- The ready PR changes one file under `docs/`, the last `Images` run succeeded and it has no events.
 - `edits.js` holds the changes the test makes to a copy of `ready.json`.
 - The stub serves page 1 unless the query (or a `page=` field) names another. An unknown path or page answers HTTP 404. `--paginate` and any command but `gh api` fail.
 - An answer `{ "$calls": [a, b] }` gives the nth call to exactly that path the nth answer; the last one repeats. A call to a longer path (`pulls/7/ccr/auto_merge`) does not count as one to `pulls/7`.

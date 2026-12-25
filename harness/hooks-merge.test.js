@@ -12,6 +12,7 @@ const bash = (command, extra) => toolCall("Bash", { command }, extra);
 const MSG = {
   merge: "merge-guard: merging is for a human",
   auto: "merge-guard: auto-merge is for a human",
+  queue: "merge-guard: adding to the merge queue",
   approve: "merge-guard: approving is for a human",
   default: "merge-guard: no pushes to the default branch",
   force: "merge-guard: no force-push",
@@ -174,4 +175,30 @@ describe("hooks", () => {
       assert.equal(status, 0, stderr);
     });
   });
+});
+
+describe("agent-queue", () => {
+  const mutation = (name) => `query='mutation { ${name}(input: {}) { id } }'`;
+  for (const [command, kind] of [
+    [`gh api graphql -f ${mutation("enqueuePullRequest")}`, "queue"],
+    [`gh api graphql --raw-field ${mutation("enqueuePullRequest")}`, "queue"],
+    [`bash -c "gh api graphql -F ${mutation("enqueuePullRequest")}"`, "queue"],
+    [`gh api graphql -f ${mutation("enablePullRequestAutoMerge")}`, "auto"],
+    [`gh api graphql -f ${mutation("mergePullRequest")}`, "merge"],
+    ["gh api -X PUT repos/o/r/pulls/12/ccr/auto_merge", "auto"],
+    ["gh pr merge 12 --auto", "auto"],
+    ["gh pr merge 12", "merge"],
+  ])
+    it(`AC-8: merge-guard denies (${kind}) and names the command: ${command}`, () => {
+      const { status, stderr } = runHook("merge-guard", bash(command));
+      assert.equal(status, 2, `expected deny, got ${status}: ${stderr}`);
+      assert.ok(stderr.startsWith(MSG[kind]), stderr);
+      assert.ok(stderr.includes("npm run pr:queue"), stderr);
+    });
+
+  for (const command of ["npm run pr:queue 7", "npm run pr:queue -- 7 --live"])
+    it(`AC-8: merge-guard allows ${command}`, () => {
+      const { status, stderr } = runHook("merge-guard", bash(command));
+      assert.equal(status, 0, stderr);
+    });
 });

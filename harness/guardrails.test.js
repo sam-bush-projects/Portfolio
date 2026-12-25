@@ -25,6 +25,7 @@ const EXCLUDED = [
   "npm run db:test:down *",
   "npm start *",
   "npm run preview *",
+  "npm run pr:queue *",
   "gh *",
 ];
 const ENV_VARS = [

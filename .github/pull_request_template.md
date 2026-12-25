@@ -37,4 +37,4 @@ None
 - [ ] No secrets in the diff.
 - [ ] Every check has finished and is green before merging.
 
-A human merges this PR. Agents never merge, approve or enable auto-merge.
+A human decides this merge. Agents never merge, approve or push to `master`; they queue this PR only with `npm run pr:queue`, and only when the human asked. Merging deploys `master` to the live site.

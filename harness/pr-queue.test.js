@@ -57,10 +57,13 @@ function run(edit = () => {}, args = ["7"], origin = "o/r") {
   return { ...result, calls, writes, detail };
 }
 
+const DEPLOY =
+  "pr-queue: merging deploys master to the live site: https://github.com/o/r/actions/workflows/images.yml\n";
+const QUEUED = `pr-queue: queued #7 at ${e.sha.slice(0, 7)}\n${DEPLOY}`;
+
 function assertQueued(r) {
   assert.equal(r.status, 0, r.detail);
-  const line = `pr-queue: queued #7 at ${e.sha.slice(0, 7)}\n`;
-  assert.equal(r.stdout, line, r.detail);
+  assert.equal(r.stdout, QUEUED, r.detail);
   assert.equal(r.writes.length, 1, r.detail);
   const parts = ["graphql", "enablePullRequestAutoMerge", "expectedHeadOid"];
   for (const part of [...parts, "PR_node7", e.sha])
@@ -90,7 +93,10 @@ function assertAttempts(r, ...attempts) {
 const put = (method = "squash") =>
   ["-X", "PUT", e.CCR, "-f", `merge_method=${method}`].sort().join(" ");
 const allLines = (r) => `${r.stdout}${r.stderr}`.split("\n").filter(Boolean);
-const ALREADY = "pr-queue: #7 is already queued or set to queue\n";
+const ALREADY = `pr-queue: #7 is already queued or set to queue\n${DEPLOY}`;
+const LIVE = "pr-queue: not queued: merging changes the live site (";
+const liveCommand = (tail = "") =>
+  `): if the human agreed to that, run npm run pr:queue -- 7 --live${tail}`;
 
 const { check, runs, runPages, without, otherApp, fullPage, status } = e;
 const c = e.cancelledRuns;
@@ -173,8 +179,7 @@ describe("agent-queue", () => {
     it(`AC-4: GraphQL refused, queues by ccr/auto_merge (${method})`, () => {
       const r = run(both(e.cloud(), e.mergeMethod(method)));
       assert.equal(r.status, 0, r.detail);
-      const line = `pr-queue: queued #7 at ${e.sha.slice(0, 7)}\n`;
-      assert.equal(r.stdout, line, r.detail);
+      assert.equal(r.stdout, QUEUED, r.detail);
       assertAttempts(r, "graphql", put(method.toLowerCase()));
     });
 
@@ -296,4 +301,135 @@ describe("agent-queue", () => {
       git("remote", "add", "origin", "https://github.com/o/r.git");
     }
   });
+
+  const added = "added_to_merge_queue";
+  const removed = "removed_from_merge_queue";
+  const labels = Array(99).fill("labeled");
+  for (const [name, edit] of [
+    ["the last queue event added it", e.events([removed, added, "labeled"])],
+    ["it was added on page 2", e.events([removed, ...labels], [added])],
+  ])
+    it(`AC-5: exits 0 with the already line, no write, when ${name}`, () => {
+      const r = run(edit);
+      assert.equal(r.status, 0, r.detail);
+      assert.equal(r.stdout, ALREADY, r.detail);
+      assertAttempts(r);
+    });
+
+  for (const [name, edit] of [
+    ["removed after it was added", e.events([added, removed])],
+    ["removed on page 2", e.events([added, ...labels], [removed])],
+  ])
+    it(`AC-5: queues again when ${name}`, () => assertQueued(run(edit)));
+
+  it("AC-5: in the queue and not ready: a human must take it out", () => {
+    const r = run(both(e.events([added]), e.pr({ draft: true })));
+    assert.equal(r.status, 1, r.detail);
+    const lines = [
+      "pr-queue: not queued: the PR is a draft",
+      "pr-queue: #7 is already in the merge queue, so it may still merge: a human must take it out",
+    ];
+    assert.deepEqual(allLines(r), lines, r.detail);
+    assertAttempts(r);
+  });
+
+  const app = "frontend/src/App.tsx";
+  const renamed = {
+    filename: "docs/backend.yaml",
+    previous_filename: "k8s/backend.yaml",
+    status: "renamed",
+  };
+  const docs = Array.from({ length: 100 }, (_, i) => `docs/${i}.md`);
+  for (const [name, edit, ...named] of [
+    ["touches the frontend", e.files("docs/a.md", app), app],
+    ["renames a file out of k8s/", e.files(renamed), "k8s/backend.yaml"],
+    ["touches the Images workflow", e.files(".github/workflows/images.yml")],
+    ["touches package.json", e.files("package.json")],
+    ["adds Markdown below the root", e.files("frontend/public/notes.md")],
+    ["adds a new kind of file", e.files("infra/main.tf")],
+    ["touches a live file on page 2", e.files(...docs, app), app],
+    ["has a file list cut short", e.pr({ changed_files: 3001 })],
+    ["follows a failed deploy", e.deploys("failure", "success"), e.runUrl(900)],
+    [
+      "follows a cancelled run after a failed one",
+      e.deploys("cancelled", "failure", "success"),
+      e.runUrl(899),
+    ],
+    ["has no deploy before it", e.deploys()],
+    ["has only cancelled deploys", e.deploys("cancelled")],
+    [
+      "has a live file and a failed deploy",
+      both(e.files(app), e.deploys("failure")),
+      app,
+      e.runUrl(900),
+    ],
+  ])
+    it(`AC-6: refuses without --live a PR that ${name}`, () => {
+      const r = run(edit);
+      assertRefused(r, [/live site/]);
+      const [line] = allLines(r);
+      assert.ok(line.startsWith(LIVE), r.detail);
+      assert.ok(line.endsWith(liveCommand()), r.detail);
+      for (const text of named) assert.ok(line.includes(text), r.detail);
+    });
+
+  it("AC-6: the refusal line is exact, and keeps --repo", () => {
+    for (const [args, tail] of [
+      [["7"], ""],
+      [["7", "--repo", "o/r"], " --repo o/r"],
+    ]) {
+      const r = run(e.files(app), args);
+      const line = `${LIVE}${app}${liveCommand(tail)}`;
+      assert.deepEqual(allLines(r), [line], r.detail);
+    }
+  });
+
+  it("AC-6: names at most 10 paths, then the number left", () => {
+    const many = Array.from({ length: 12 }, (_, i) => `frontend/src/f${i}.ts`);
+    const r = run(e.files(...many));
+    assertRefused(r, [/\+2 more/]);
+    assert.equal(r.stdout.match(/frontend\/src\/f\d+\.ts/g).length, 10);
+  });
+
+  it("AC-6: a live change is one reason among the others", () => {
+    const edit = both(e.files(app), e.pr({ draft: true }));
+    assertRefused(run(edit), [/draft/, /live site/]);
+    assertRefused(run(edit, ["7", "--live"]), [/draft/]);
+  });
+
+  for (const [name, edit, args] of [
+    ["a frontend change", e.files(app), ["7", "--live"]],
+    ["a failed deploy", e.deploys("failure"), ["7", "--live"]],
+    ["--repo after --live", e.files(app), ["7", "--live", "--repo", "o/r"]],
+    ["--live after --repo", e.files(app), ["7", "--repo", "o/r", "--live"]],
+  ])
+    it(`AC-6: queues with --live: ${name}`, () =>
+      assertQueued(run(edit, args)));
+
+  const notLive = [
+    ...["docs/a.md", "harness/a.test.js", "scripts/a.mjs", "playwright/a.ts"],
+    ...["test-support/a.js", ".claude/hooks/a.cjs", ".githooks/pre-commit"],
+    ...[".github/workflows/check.yml", "README.md"],
+    ...["frontend/AGENTS.md", "backend/AGENTS.md"],
+  ];
+  for (const [name, edit] of [
+    ["only paths that are not live", e.files(...notLive)],
+    ["a cancelled run after a good deploy", e.deploys("cancelled", "success")],
+  ])
+    it(`AC-6: queues without --live: ${name}`, () => assertQueued(run(edit)));
+
+  it("AC-6: reads finished push runs of the default branch", () => {
+    const r = run();
+    const call = r.calls.find((line) => line.includes("images.yml/runs"));
+    for (const part of ["branch=master", "event=push", "status=completed"])
+      assert.ok(call?.includes(part), `${part}\n${r.detail}`);
+  });
+
+  for (const api of [e.FILES, e.DEPLOYS, e.EVENTS])
+    it(`AC-6: exits 2 with no write on a gh error on ${api}`, () => {
+      const r = run(e.ghError(api));
+      assert.equal(r.status, 2, r.detail);
+      assert.match(r.stderr, /^pr-queue: .+\n$/, r.detail);
+      assert.deepEqual(r.writes, [], r.detail);
+    });
 });

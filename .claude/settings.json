@@ -15,6 +15,7 @@
       "Bash(git show *)"
     ],
     "ask": [
+      "Bash(npm run pr:queue *)",
       "Edit(.claude/settings.json)",
       "Write(.claude/settings.json)",
       "Edit(.claude/hooks/**)",
@@ -106,6 +107,7 @@
       "npm run db:test:down *",
       "npm start *",
       "npm run preview *",
+      "npm run pr:queue *",
       "gh *"
     ]
   },
