@@ -6,6 +6,7 @@ const ONE = `${LIST}/1`;
 const CODEQL = `${REPO}/code-scanning/default-setup`;
 const WORKFLOWS = `${REPO}/actions/workflows`;
 const SECRETS = `${REPO}/environments/production/secrets`;
+const REPO_SECRETS = `${REPO}/actions/secrets`;
 
 // The workflow names on GitHub differ from the file names.
 const workflows = Object.entries({
@@ -64,6 +65,7 @@ function matching() {
       total_count: secrets.length,
       secrets: structuredClone(secrets),
     },
+    [REPO_SECRETS]: { total_count: 0, secrets: [] },
   };
 }
 const summary = ({ id, name, target, enforcement }) => ({
@@ -123,8 +125,14 @@ const withoutSecrets =
     (d[SECRETS].secrets = d[SECRETS].secrets.filter(
       (s) => !names.includes(s.name),
     ));
+// The secrets set for the whole repository.
+const repositorySecrets =
+  (...names) =>
+  (d) =>
+    (d[REPO_SECRETS].secrets = names.map((name) => ({ name })));
 
 module.exports = {
+  ...{ REPO_SECRETS, repositorySecrets },
   ...{ CODEQL, WORKFLOWS, SECRETS, workflow, workflowsOnPage2, withoutSecrets },
   ...{ REPO, LIST, ONE, matching, summary, onPage2 },
   ...{ drop, param, ruleset, branches, off, bypass, hidden, all },

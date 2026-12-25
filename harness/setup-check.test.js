@@ -10,7 +10,7 @@ const { cleanEnv } = require("../test-support/clean-env.cjs");
 const gh = path.join(repoRoot, "test-support/fixtures/setup-check/gh.js");
 const RULESET = ".github/rulesets/master.json";
 const e = require("../test-support/fixtures/setup-check/edits.js");
-const { REPO, LIST, ONE, CODEQL, WORKFLOWS, SECRETS } = e;
+const { REPO, LIST, ONE, CODEQL, WORKFLOWS, SECRETS, REPO_SECRETS } = e;
 const IMAGES = ".github/workflows/images.yml";
 const INDEX = "docs/specs/README.md";
 const read = (file) => fs.readFileSync(path.join(repoRoot, file), "utf8");
@@ -335,6 +335,25 @@ describe("setup-check", () => {
   it("AC-6: every secret images.yml reads is present", () =>
     assertOk(run(), "production-secrets"));
 
+  it("AC-6: accepts secrets set for the whole repository", () => {
+    const names = ["TS_OAUTH_CLIENT_ID", "TS_OAUTH_SECRET"];
+    const edit = e.all(
+      e.withoutSecrets(...names),
+      e.repositorySecrets(...names),
+    );
+    assertOk(run(edit), "production-secrets");
+  });
+
+  it("AC-6: fails only the secret set in neither place", () => {
+    const edit = e.all(
+      e.withoutSecrets("TS_OAUTH_SECRET", "KUBECONFIG"),
+      e.repositorySecrets("TS_OAUTH_SECRET"),
+    );
+    const r = run(edit);
+    assertFails(r, { "production-secrets": [/KUBECONFIG/] });
+    assert.doesNotMatch(r.stdout, /TS_OAUTH_SECRET/, r.detail);
+  });
+
   const newSecret = "\n          DSN: ${{ secrets.NEW_DSN }}";
   const grown = read(IMAGES).replace(
     /TUNNEL_TOKEN: \$\{\{.*/,
@@ -354,10 +373,11 @@ describe("setup-check", () => {
 
   for (const [check, api] of [
     ["production-secrets", SECRETS],
+    ["production-secrets", REPO_SECRETS],
     ["codeql", CODEQL],
   ]) {
     for (const http of [403, 404])
-      it(`AC-6: skips ${check} on HTTP ${http}`, () => {
+      it(`AC-6: skips ${check} on HTTP ${http} from ${api}`, () => {
         const r = run((d) => (d[api] = { http }));
         assertExit(r, 0);
         const skip = new RegExp(`^skip ${check}: \\S`);
@@ -367,7 +387,7 @@ describe("setup-check", () => {
         );
         assert.ok(!r.lines.includes(`ok ${check}`), r.detail);
       });
-    it(`AC-6: exits 2 on HTTP 500 for ${check}`, () =>
+    it(`AC-6: exits 2 on HTTP 500 from ${api}`, () =>
       assertStops(
         run((d) => (d[api] = { http: 500 })),
         new RegExp(api),
