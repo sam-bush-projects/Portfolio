@@ -118,11 +118,14 @@ describe("connected-tools", () => {
     assert.doesNotMatch(text, /password=/i);
   });
 
-  it("AC-5: AGENTS.md documents the servers and the token setup", () => {
+  it("AC-5: AGENTS.md documents the servers, docs/setup.md the token setup", () => {
     const connected = section(readText("AGENTS.md"), "Connected tools") ?? "";
     assert.match(connected, /`github`/);
     assert.match(connected, /`playwright`/);
-    assert.ok(connected.includes(TOKEN_SETUP), `must give: ${TOKEN_SETUP}`);
+    assert.ok(
+      readText("docs/setup.md").includes(TOKEN_SETUP),
+      `docs/setup.md must give: ${TOKEN_SETUP}`,
+    );
     assert.match(connected, /writes stay with `gh`/i);
     assert.doesNotMatch(connected, /Planned/);
   });

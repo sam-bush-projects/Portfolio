@@ -255,12 +255,15 @@ describe("pr-loop", () => {
     const agentsMd = readText("AGENTS.md");
     const prs = section(agentsMd, "Pull requests") ?? "";
     assert.match(prs, /ai-review\.yml/);
-    assert.match(prs, /CODEOWNERS/);
+    // The detail moved out of AGENTS.md (context-budget slice 3).
+    const rules = readText(".claude/rules/pr.md");
+    assert.match(rules, /CODEOWNERS/);
+    assert.match(rules, /\.github\/rulesets\/master\.json/);
     assert.ok(
-      prs.includes(
-        "gh api -X POST repos/sbush92/Portfolio/rulesets --input .github/rulesets/master.json",
+      readText("docs/setup.md").includes(
+        "gh api -X POST repos/sam-bush-projects/Portfolio/rulesets --input .github/rulesets/master.json",
       ),
-      "Pull requests must give the ruleset command",
+      "docs/setup.md must give the ruleset command",
     );
     assert.doesNotMatch(prs, /planned/i);
 
@@ -363,8 +366,8 @@ describe("pre-push-review", () => {
     assert.match(text, /opt-in/i);
     assert.match(text, /`ai-review`/);
     assert.ok(
-      text.includes("gh label create ai-review"),
-      "must give gh label create ai-review",
+      readText("docs/setup.md").includes("gh label create ai-review"),
+      "docs/setup.md must give gh label create ai-review",
     );
   });
 
