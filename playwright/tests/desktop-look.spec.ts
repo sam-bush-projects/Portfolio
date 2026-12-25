@@ -104,12 +104,22 @@ test.describe("desktop-look", () => {
 
       await page.getByRole("button", { name: "Menu" }).click();
       const menu = page.getByRole("menu");
-      await expect(menu.getByRole("menuitem")).toHaveCount(LINKS.length);
+      // The five pages, then "Resume" (see "Resume" in the spec's Behaviour).
+      await expect(menu.getByRole("menuitem")).toHaveCount(LINKS.length + 1);
       for (const { name, path } of LINKS) {
         const item = menu.getByRole("menuitem", { name, exact: true });
         await expect(item).toBeVisible();
         await expect(item).toHaveAttribute("href", path);
       }
+      const resume = menu.getByRole("menuitem", {
+        name: "Resume",
+        exact: true,
+      });
+      await expect(resume).toBeVisible();
+      await expect(resume).toHaveAttribute(
+        "href",
+        "/files/Samuel_Bush_Resume.pdf",
+      );
     });
   }
 });
