@@ -1,5 +1,5 @@
 ---
-status: approved
+status: implemented
 phase: harness
 packages: [root]
 ---
@@ -102,3 +102,13 @@ Slice 3 is one intent, the permission together with its safeguards, so agents ar
 ## Results
 
 Live-procedure results, recorded after merge.
+
+Recorded 2026-12-25 (UTC) in a cloud session, on PR 217 (docs only), which Sam asked to have queued.
+
+| AC           | Result                                                                                                                                                                                                             |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| AC-1 to AC-8 | ✅ `harness/pr-queue.test.js`, `harness/pr-queue-docs.test.js` and `harness/hooks-merge.test.js` pass in `npm run check`                                                                                           |
+| AC-9, draft  | ✅ With every check green, the command exited 1 with `pr-queue: not queued: the PR is a draft`                                                                                                                     |
+| AC-9, queued | ✅ Once the PR was ready, the command printed `pr-queue: queued #217 at 98d9cde` and exited 0. The PR landed on `master` as the squash commit `febaf5c`, and an `Images` push run started for it (run 51704668564) |
+
+A second run while the PR was in the queue printed `pr-queue: #217 is already queued or set to queue`, although `auto_merge` was still empty.
