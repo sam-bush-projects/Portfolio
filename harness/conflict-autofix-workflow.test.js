@@ -398,6 +398,7 @@ describe("conflict-autofix", () => {
         permissions.deny.some((entry) => rule.test(entry)),
         `no deny rule like ${rule}`,
       );
+    assert.match(action.with.prompt, /only with the Edit tool/);
   });
 
   it("AC-6: only a conflicting merge reaches Claude, with push-merge.sh copied from origin/master", (t) => {
@@ -485,6 +486,26 @@ describe("conflict-autofix", () => {
       ["compare fails", { compare: "fail" }],
     ])
       assertUntouched(finishing(t)(given), label);
+  });
+
+  it("AC-7: an unfixed PR's log says what Claude was denied and what it said, never as a workflow command", (t) => {
+    const denied = { tool_name: "Bash", tool_input: { command: "ls" } };
+    const log = [
+      {
+        type: "result",
+        result: "no ##[stop]\n::stop",
+        permission_denials: [denied],
+      },
+    ];
+    for (const outcome of ["success", "failure"]) {
+      const { stdout } = finishing(t)({ outcome, log });
+      assert.match(stdout, /^claude denied: Bash .*"ls"/m, outcome);
+      assert.match(
+        stdout,
+        /^claude said: no # #\[stop\]\nclaude ::stop$/m,
+        outcome,
+      );
+    }
   });
 
   it("AC-7: a refusal by GitHub fails the job with its reason; any other refusal is reported and labelled", (t) => {

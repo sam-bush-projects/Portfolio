@@ -1,20 +1,13 @@
-import React, { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
-
-type BlogPost = {
-  id?: number | string;
-  title?: string | null;
-  content?: string | null;
-};
+import React, { useEffect } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import "./Blog.css";
+import { useBlogPosts } from "./useBlogPosts";
 
 const POSTS_PER_PAGE = 6;
-const BLOG_API_ENDPOINT = import.meta.env.VITE_BLOG_API_ENDPOINT ?? "/api/blog";
 
 const Blog: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const [blogPosts, setBlogPosts] = useState<BlogPost[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { blogPosts, loading, error } = useBlogPosts();
 
   const parsedPage = Number(searchParams.get("page") ?? "1");
   const requestedPage =
@@ -23,47 +16,6 @@ const Blog: React.FC = () => {
   const currentPage = Math.min(requestedPage, totalPages);
   const startIndex = (currentPage - 1) * POSTS_PER_PAGE;
   const visiblePosts = blogPosts.slice(startIndex, startIndex + POSTS_PER_PAGE);
-
-  useEffect(() => {
-    let isActive = true;
-
-    async function loadPosts() {
-      setLoading(true);
-      setError(null);
-
-      try {
-        const response = await fetch(BLOG_API_ENDPOINT);
-
-        if (!response.ok) {
-          throw new Error(`Request failed with status ${response.status}`);
-        }
-
-        const data = (await response.json()) as BlogPost[];
-
-        if (isActive) {
-          setBlogPosts(Array.isArray(data) ? data : []);
-        }
-      } catch (fetchError) {
-        if (isActive) {
-          setError(
-            fetchError instanceof Error
-              ? fetchError.message
-              : "Unable to load blog posts.",
-          );
-        }
-      } finally {
-        if (isActive) {
-          setLoading(false);
-        }
-      }
-    }
-
-    void loadPosts();
-
-    return () => {
-      isActive = false;
-    };
-  }, []);
 
   useEffect(() => {
     // Clamp ?page= only once posts have loaded: before that totalPages is 1,
@@ -96,13 +48,11 @@ const Blog: React.FC = () => {
   }
 
   return (
-    <main id="blog" className="bg-overlay">
-      <h1 className="lg-heading">
+    <main id="blog">
+      <h1>
         Tech<span className="text-secondary">Blog</span>
       </h1>
-      <h2 className="sm-heading">
-        Greetings tech enthusiasts, learners, and fellow explorers!
-      </h2>
+      <h2>Greetings tech enthusiasts, learners, and fellow explorers!</h2>
 
       {loading ? (
         <p className="blog-status">Loading blog posts...</p>
@@ -120,8 +70,21 @@ const Blog: React.FC = () => {
 
               return (
                 <article key={postKey} className="post">
-                  <h5>{post.title ?? "Untitled Post"}</h5>
+                  <h5>
+                    {post.id != null ? (
+                      <Link to={`/blog/${post.id}`}>
+                        {post.title ?? "Untitled Post"}
+                      </Link>
+                    ) : (
+                      (post.title ?? "Untitled Post")
+                    )}
+                  </h5>
                   <p>{post.content ?? ""}</p>
+                  {post.id != null && (
+                    <span className="post-more" aria-hidden="true">
+                      Read more
+                    </span>
+                  )}
                 </article>
               );
             })}

@@ -1,5 +1,5 @@
 ---
-status: approved
+status: implemented
 phase: feature
 packages: [root]
 ---
@@ -73,4 +73,5 @@ Deploy job, before `kubectl apply -k`: if `CLOUDFLARE_TUNNEL_TOKEN` is set, run 
 
 ## Results
 
-Live-procedure results, recorded after merge.
+- **AC-5** (2026-12-24, `Images` run 51463888055 attempt 2 on master): pass. `deploy` created Secret `cloudflared-token`, Deployment `cloudflared` and Ingress `portfolio`; all four rollouts completed and it logged `ok: /` and `ok: /api/blog`. The Cloudflare dashboard showed tunnel `portfolio` Healthy with 2 connectors (cloudflared 2026.12.2) and 2 routes, `samuelbush.me` and `www.samuelbush.me` (screenshot from the repo owner).
+- **AC-6** (2026-12-25 06:00 UTC, from an Anthropic cloud session, off the home network): pass. `curl -sI https://samuelbush.me/` returned `HTTP/2 200` with `server: cloudflare` (no `server: GitHub.com`), and `curl -s https://samuelbush.me/api/blog` returned 11 posts. For `www.samuelbush.me`: on 2026-12-24 at 08:53 UTC another project session got 200 for `/` without the GitHub Pages header, and on 2026-12-25 the repo owner opened `https://www.samuelbush.me/blog` and saw the 11 posts listed. The repo owner removed GitHub Pages on 2026-12-24.

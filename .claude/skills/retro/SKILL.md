@@ -10,7 +10,7 @@ description: 'Use when the monthly "Retro: YYYY-MM" issue is open, or a human as
 - `docs/retros/README.md`: how a retro works and the lessons log.
 - `docs/retros/_template.md`: the sections every retro has.
 - The "Retro: YYYY-MM" issue, if there is one.
-- `AGENTS.md`, and the skills and specs the flagged PRs touched.
+- `AGENTS.md` (in context), and the skills and specs the flagged PRs touched.
 
 ## Steps
 

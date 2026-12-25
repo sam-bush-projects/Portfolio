@@ -31,7 +31,10 @@ describe("agent-queue", () => {
     const prs = section(agents, "Pull requests");
     must(prs, "Pull requests", /`npm run pr:queue`/, ONLY_ASKED, /deploys/i);
     const guard = section(agents, "Guardrails");
-    must(guard, "Guardrails", /pr:queue/, /roll(ed)?[ -]?back/i);
+    must(guard, "Guardrails", /pr:queue/);
+    // The rollback gap moved to the rule file (context-budget slice 2).
+    const rules = readText(".claude/rules/guardrails.md");
+    must(rules, "rules/guardrails.md", /roll(ed)?[ -]?back/i);
   });
 
   it("AC-7: open-pr says what counts as asking", () => {

@@ -66,27 +66,34 @@ Put a spec's tests in `describe("<spec-slug>")`, with each test named `it("AC-n:
 | --- | --- | --- | --- |
 | [agent-commits](agent-commits.md) | harness | root | implemented |
 | [agent-queue](agent-queue.md) | harness | root | implemented |
+| [api-rate-limit](api-rate-limit.md) | feature | backend | implemented |
 | [backend-image](backend-image.md) | feature | root, backend | approved (AC-6, AC-7 pending; AC-8 after merge) |
+| [blog-editorial-style](blog-editorial-style.md) | feature | frontend, backend | implemented |
+| [blog-post-pages](blog-post-pages.md) | feature | frontend | implemented |
 | [compose-restart](compose-restart.md) | feature | root | approved (AC-2 pending after merge) |
 | [conflict-autofix](conflict-autofix.md) | harness | root | approved (AC-10 pending after merge) |
 | [connected-tools](connected-tools.md) | harness | root | implemented |
+| [context-budget](context-budget.md) | harness | root | implemented |
+| [desktop-look](desktop-look.md) | feature | root, frontend | approved (AC-7, AC-8 pending, slice 3; AC-9, AC-10 pending, slice 4; AC-11, AC-12 pending, slice 5) |
 | [fast-feedback](fast-feedback.md) | harness | root, frontend, backend | implemented |
 | [frontend-image](frontend-image.md) | feature | root, frontend | implemented |
 | [guardrails](guardrails.md) | harness | root | implemented |
 | [hooks](hooks.md) | harness | root | implemented |
 | [image-pipeline](image-pipeline.md) | feature | root | approved (AC-10, AC-11 pending) |
 | [k8s-deploy](k8s-deploy.md) | feature | root, backend | approved (AC-10 pending after merge) |
-| [k8s-hardening](k8s-hardening.md) | feature | root | approved (AC-3 to AC-9 pending, slices 1 to 3) |
-| [lan-address](lan-address.md) | feature | root | draft |
+| [k8s-hardening](k8s-hardening.md) | feature | root | approved (AC-7 pending after merge; AC-8, AC-9 pending, slice 3) |
+| [lan-address](lan-address.md) | feature | root | implemented |
 | [learning-loop](learning-loop.md) | harness | root | implemented |
+| [merge-master-before-push](merge-master-before-push.md) | harness | root | approved (AC-5 pending after merge) |
 | [pr-hygiene](pr-hygiene.md) | harness | root | approved (AC-5 pending after merge) |
 | [pr-loop](pr-loop.md) | harness | root | implemented |
 | [pre-push-review](pre-push-review.md) | harness | root | approved (AC-10 pending after merge) |
 | [project-memory](project-memory.md) | harness | root, frontend, backend | implemented |
-| [public-cutover](public-cutover.md) | feature | root | approved (AC-5, AC-6 after merge) |
+| [public-cutover](public-cutover.md) | feature | root | implemented |
 | [setup-check](setup-check.md) | harness | root | approved (AC-9 pending after merge) |
 | [skills](skills.md) | harness | root | implemented |
 | [specs-first](specs-first.md) | harness | root | implemented |
 | [subagents](subagents.md) | harness | root | implemented |
 | [test-pyramid](test-pyramid.md) | harness | root, frontend, backend | implemented |
 | [vertical-slices](vertical-slices.md) | harness | root | implemented |
+| [work-projects](work-projects.md) | feature | root, frontend | implemented |

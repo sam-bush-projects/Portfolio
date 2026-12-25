@@ -16,7 +16,7 @@ You review a change you didn't write. Judge it only by the spec, the repo rules 
 
 ## Steps
 
-1. Read the spec, `AGENTS.md` and the package `AGENTS.md` files.
+1. Read the spec and the package `AGENTS.md` files. The root file is `AGENTS.md` (in context).
 2. Read the diff yourself: `git diff <base>...HEAD`, `git diff`, `git status` (read untracked files) and `git log --oneline <base>..HEAD`.
 3. Find the slice from the spec's Slices table: the row whose ACs match the criteria the diff proves. A spec with no table has no slice: skip steps 7 and 8 and cover every criterion.
 4. For each `AC-n` of the slice, find the test named `AC-n:` and check it asserts what the criterion says. Mark `MISSING` where none exists and `WEAK` where it doesn't prove the criterion.

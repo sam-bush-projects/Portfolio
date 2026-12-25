@@ -90,6 +90,7 @@ Slice 1 touches five config files because the same settings must hold in every D
 ## Decisions
 
 - 2026-12-24: Spec approved as drafted, with the default answers to the open questions and the amendments to k8s-deploy AC-1 and public-cutover AC-3. By the repo owner (Sam, on the decision card in the cluster-hosting thread).
+- 2026-12-25: The deploy token lasts one year and is renewed by hand, instead of a token Secret that never expires. By the repo owner (Sam, approving the slice 2 plan).
 
 ## Dependencies
 
@@ -100,3 +101,8 @@ Slice 1 touches five config files because the same settings must hold in every D
 
 - 2026-12-24, spike in a cloud container (Docker, not Kubernetes): `postgres:16-alpine`, `nginx:alpine` with the repo's template, and the API on `node:26-alpine` ran together with the UIDs, writable paths and sysctl above, a read-only root and no capabilities. `/` returned 200 and `/api/blog` returned 11 posts. `cloudflared` was not run; its image already sets user 65532.
 - 2026-12-24, slice 1 before its PR, on a throwaway kind cluster (Kubernetes v1.37.0) with `enforce=restricted` on the namespace: the manifests from `master` were applied first, then these. Postgres, the API and nginx rolled out, ran as 70, 1000 and 101 with a read-only root and no API token, and `/api/blog` returned the 11 posts. The images were stand-ins built from the same final stages. `cloudflared` passed the `restricted` check, and in Docker it started as 65532 with a read-only root and no capabilities, but it has not connected to Cloudflare this way.
+- **AC-3** (2026-12-24, PR 213, `Images` run 51652079261): pass. `build` is green and logged `ok: /`, `ok: /blog` and `ok: /api/blog`.
+- **AC-4** (2026-12-25, after the merge of PR 213, `Images` run 51653065294): pass. The repo owner's `kubectl -n portfolio get pods` showed 1 postgres, 2 backend, 2 frontend and 2 cloudflared pods Running and Ready, and `id -u` in postgres printed `70`.
+- 2026-12-25, open questions, from the repo owner's `kubectl get pods`: the CNI is Cilium. Two Traefik pods carry `app.kubernetes.io/name: traefik`, and two CoreDNS pods carry `k8s-app: kube-dns`. Whether Cilium enforces policies here is not checked yet; AC-9 proves it.
+- 2026-12-25, slice 2 before its PR, on a throwaway kind cluster (Kubernetes v1.35.0) that started with a copy of the live Role: the commands in [cluster-access](../cluster-access.md) ran as written, except the `gh` ones. The new kubeconfig answered AC-7's checks with `yes`, `no`, `no`. With it, the `deploy` steps of `images.yml` passed twice with the images from `master`, up to `ok: /` and `ok: /api/blog`; the `cloudflared` rollout was left out, because it needs a real tunnel token. Pod logs, ReplicaSets, other Secrets and `rollout undo` were refused. The CNI check printed `reachable` before and after the policy, because kind's CNI could not load its rules in that container, so its `blocked` result has not been seen.
+- AC-7: after merge.

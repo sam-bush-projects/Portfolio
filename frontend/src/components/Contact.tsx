@@ -1,18 +1,23 @@
 import React from "react";
+import Button from "@mui/material/Button";
 
 const Contact: React.FC = () => (
   <main id="contact" className="bg-overlay">
     <h1 className="lg-heading">
-      Contact<span className="text-secondary">ME</span>
+      Contact <span className="text-secondary">me</span>
     </h1>
-    <h2 className="sm-heading">Reach me by phone or email...</h2>
-    <div className="boxes">
-      <div>
-        <span className="text-secondary">Email:</span> sjbush92@gmail.com
-      </div>
-      <div>
-        <span className="text-secondary">Phone:</span> (801) 671-4292
-      </div>
+    <h2 className="sm-heading">Reach me by email or on LinkedIn.</h2>
+    <div className="actions">
+      <Button variant="contained" href="mailto:sjbush92@gmail.com">
+        Email me
+      </Button>
+      <span>sjbush92@gmail.com</span>
+      <Button
+        variant="outlined"
+        href="https://www.linkedin.com/in/samuelbush92/"
+      >
+        LinkedIn
+      </Button>
     </div>
   </main>
 );

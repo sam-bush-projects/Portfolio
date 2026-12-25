@@ -2,7 +2,15 @@ import * as React from "react";
 import Button from "@mui/material/Button";
 import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
-import { Link } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
+
+const LINKS = [
+  { label: "Home", to: "/" },
+  { label: "About", to: "/about" },
+  { label: "Work", to: "/work" },
+  { label: "Blog", to: "/blog" },
+  { label: "Contact", to: "/contact" },
+];
 
 export default function Header() {
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
@@ -16,16 +24,28 @@ export default function Header() {
 
   return (
     <header>
-      <Button
-        id="nav-menu-button"
-        aria-controls={open ? "nav-menu" : undefined}
-        aria-haspopup="true"
-        aria-expanded={open ? "true" : undefined}
-        onClick={handleClick}
-        variant="contained"
-      >
-        Menu
-      </Button>
+      <div className="site-bar">
+        <Link to="/" className="site-brand">
+          Samuel Bush
+        </Link>
+        <nav aria-label="Main" className="site-links">
+          {LINKS.map(({ label, to }) => (
+            <NavLink key={to} to={to} end={to === "/"}>
+              {label}
+            </NavLink>
+          ))}
+        </nav>
+        <Button
+          id="nav-menu-button"
+          aria-controls={open ? "nav-menu" : undefined}
+          aria-haspopup="true"
+          aria-expanded={open ? "true" : undefined}
+          onClick={handleClick}
+          variant="contained"
+        >
+          Menu
+        </Button>
+      </div>
       <Menu
         id="nav-menu"
         anchorEl={anchorEl}
@@ -37,21 +57,17 @@ export default function Header() {
           },
         }}
       >
-        <MenuItem onClick={handleClose} component={Link} to="/">
-          Home
-        </MenuItem>
-        <MenuItem onClick={handleClose} component={Link} to="/about">
-          About Me
-        </MenuItem>
-        <MenuItem onClick={handleClose} component={Link} to="/work">
-          My Work
-        </MenuItem>
-        <MenuItem onClick={handleClose} component={Link} to="/blog">
-          Blog
-        </MenuItem>
-        <MenuItem onClick={handleClose} component={Link} to="/contact">
-          How To Reach Me
-        </MenuItem>
+        {LINKS.map(({ label, to }) => (
+          <MenuItem
+            key={to}
+            onClick={handleClose}
+            component={NavLink}
+            to={to}
+            end={to === "/"}
+          >
+            {label}
+          </MenuItem>
+        ))}
       </Menu>
     </header>
   );
