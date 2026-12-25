@@ -69,12 +69,13 @@ Out:
 - **`allow`**, routine read and check commands only:
   - `Bash(npm run check)`, `Bash(npm run format)`, `Bash(npm run lint)`, `Bash(npm run typecheck)`, `Bash(npm test)`, `Bash(npm run build)`;
   - `Bash(git status *)`, `Bash(git diff *)`, `Bash(git log *)`, `Bash(git show *)`.
-- **`ask`**, edits to the files that steer the harness (`Edit(...)` and `Write(...)` for each):
+- **`Edit(path)`** rules cover every built-in file-editing tool, Write included. Claude Code never matches a `Write(path)` rule and warns about it at startup, so there are none.
+- **`ask`**, edits to the files that steer the harness (an `Edit(...)` rule for each):
   - `.claude/settings.json`, `.claude/hooks/**`, `.claude/agents/**`, `.claude/skills/**`;
   - `.github/workflows/**`, `.github/rulesets/**`, `.github/CODEOWNERS`, `.githooks/**`;
   - `.mcp.json`, `backend/db/**`.
 - **`deny`**:
-  - secrets files: `Read`, `Edit` and `Write` of `**/.env`, `**/.env.local`, `**/.env.*.local`, `**/.env.production`, `**/.env.development` and `**/.env.test` (the secrets guard still covers every other `.env.*` form and allows `.env.example`);
+  - secrets files: `Read` and `Edit` of `**/.env`, `**/.env.local`, `**/.env.*.local`, `**/.env.production`, `**/.env.development` and `**/.env.test` (the secrets guard still covers every other `.env.*` form and allows `.env.example`);
   - the merge and approve commands: `Bash(gh pr merge *)`, `Bash(gh pr review * --approve*)`, `Bash(git push --force*)`, `Bash(git push -f *)`.
 
 ### Per-agent edit limits (`agent-scope` hook)
@@ -130,8 +131,9 @@ The Subagents section no longer says that no hook enforces the edit limits.
 - **AC-4:** Given `permissions`, when it is read, then:
   - `disableBypassPermissionsMode` is `"disable"`;
   - `allow` is exactly the ten rules above, with no `Edit`, `Write` or bare `Bash` rule;
-  - `ask` has `Edit` and `Write` rules for each guarded path above;
-  - `deny` has `Read`, `Edit` and `Write` for each secrets pattern and the four Bash rules above;
+  - `ask` has an `Edit` rule for each guarded path above;
+  - `deny` has `Read` and `Edit` for each secrets pattern and the four Bash rules above;
+  - no rule has the form `Write(path)`, `MultiEdit(path)` or `NotebookEdit(path)`;
   - no `allow` rule also matches an `ask` or `deny` path.
 
   Proof: `harness/guardrails.test.js`
@@ -174,6 +176,7 @@ None. All were decided on approval (see Decisions).
 - 2026-12-09: `gh *` runs outside the sandbox and keeps `GH_TOKEN`; the merge guard and the `deny` rules still apply (repo owner).
 - 2026-12-09: `autoAllowBashIfSandboxed` stays unset (false), so sandboxed commands still go through the permission rules (repo owner).
 - 2026-12-17: AC-6 amended: `agent-scope` is one of seven hooks, after [pre-push-review](pre-push-review.md) adds `review-gate` and `review-record` (Sam approved that spec). Edit and Write on `.claude/reviews/**` ask the human, so only the hook writes review records without a prompt.
+- 2026-12-25: AC-4 amended: the 17 `Write(path)` rules (11 in `ask`, 6 in `deny`) are removed, and the test now refuses that form (ported from ai-bootstrap PR 87). Each had an `Edit(path)` twin. Claude Code never matches `Write(path)`, and its [permissions docs](https://code.claude.com/docs/en/permissions) say `Edit` rules cover every built-in tool that edits files, so protection is unchanged.
 
 ## Dependencies
 
