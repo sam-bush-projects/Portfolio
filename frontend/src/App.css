@@ -37,13 +37,6 @@
 .menu-branding.show {
   transform: translate3d(0, 0, 0);
 }
-.menu .portrait {
-  width: 250px;
-  height: 250px;
-  background: url("../img/portrait.jpg");
-  border-radius: 50%;
-  border: solid 3px #eece1a;
-}
 .menu .nav-item {
   transform: translate3d(600px, 0, 0);
   transition: all 0.5s ease-out;
@@ -271,34 +264,78 @@ main#about {
   background-size: cover;
 }
 
+.about-info {
+  display: grid;
+  gap: 2rem;
+  justify-items: start;
+}
 .about-info .bio-image {
-  grid-area: bioimage;
-  margin: auto;
-  border-radius: 50%;
-  border: #eece1a 3px solid;
+  width: 240px;
   max-width: 100%;
-  height: auto;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border: 3px solid #eece1a;
+  border-radius: 50%;
 }
 .about-info .bio {
-  grid-area: bio;
-  font-size: 1.5rem;
+  font-size: 1.15rem;
+  line-height: 1.6;
 }
-.about-info .job-1 {
-  grid-area: job1;
+.history {
+  display: grid;
+  gap: 1rem;
+  margin-top: 3.5rem;
 }
-.about-info .job-2 {
-  grid-area: job2;
+.history h2 {
+  font-size: 1.75rem;
+  font-weight: 600;
 }
-.about-info .job-3 {
-  grid-area: job3;
-}
-.about-info .job-4 {
-  grid-area: job4;
-}
-.about-info .job {
+.history .job {
+  padding: 1.25rem;
   background: #2b2b30;
-  padding: 0.5rem;
-  border-bottom: #eece1a 5px solid;
+  border-left: 4px solid #eece1a;
+  border-radius: 12px;
+}
+.history h3 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.history .job-meta {
+  margin-top: 0.25rem;
+  color: #b4b4bb;
+  font-size: 0.9rem;
+}
+.history .job-meta a {
+  text-decoration: underline;
+}
+.history ul {
+  margin: 0.75rem 0 0;
+  padding-left: 1.25rem;
+  color: #d8d8dc;
+}
+@media (min-width: 900px) {
+  .about-info {
+    grid-template-columns: 240px minmax(0, 1fr);
+    gap: 3rem;
+    align-items: start;
+  }
+  /* Title, employer and dates on the left, bullets on the right. */
+  .history .job {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    grid-template-rows: auto 1fr;
+    column-gap: 2rem;
+    padding: 1.5rem 2rem;
+  }
+  .history .job > :not(ul) {
+    grid-column: 1;
+  }
+  .history ul {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    margin: 0;
+  }
 }
 
 .projects {

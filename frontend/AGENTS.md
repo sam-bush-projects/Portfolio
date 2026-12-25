@@ -32,7 +32,7 @@ src/test/            test-only helpers and guard tests
 vitest.config.ts     jsdom, src tests only, network-guard setup file
 tsconfig.test.json   types for tests (node, JSON fixtures); app tsconfig excludes tests
 src/assets/           images imported by components (bundled by Vite)
-public/               static files copied as-is (portrait, PDF, manifest, CNAME)
+public/               static files copied as-is (favicon, PDF, manifest, CNAME)
 ```
 
 ## Gotchas
@@ -55,4 +55,4 @@ public/               static files copied as-is (portrait, PDF, manifest, CNAME)
 - [work-projects](../docs/specs/work-projects.md): the Work page cards and their imported covers.
 - [blog-editorial-style](../docs/specs/blog-editorial-style.md): the Blog page's earlier magazine look; its phone, leaving-the-page and order criteria still hold.
 - [blog-post-pages](../docs/specs/blog-post-pages.md): the Blog page's dark look and cards, and a page per post.
-- [desktop-look](../docs/specs/desktop-look.md): the shared full-width dark look, the top bar, the buttons on Home and Contact, and Work's featured projects and grid.
+- [desktop-look](../docs/specs/desktop-look.md): the shared full-width dark look, the top bar, the buttons on Home and Contact, Work's featured projects and grid, and About's jobs, Education and photo.
