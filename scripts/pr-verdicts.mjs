@@ -3,7 +3,7 @@
 
 // A verdict word ends at the end of the line or at `,`, `.` or `;`: `passed` is not `pass`.
 // A copied `<n>`, `<reason>`, `<name>`, `NAME` or `<finding>` is still a placeholder.
-const PASS = /^pass([,.;](?!.*<n>)|$)/;
+const PASS = /^pass([,.;](?!.*<\w+>)|$)/;
 const NOT_NEEDED = /^not needed([,.;]|$)/;
 const NOT_RUN = /^not run:\s*[^\s<]/;
 const ACCEPTED = /^accepted by\s+(?!NAME:)[^:\s<][^:]*:\s*[^\s<]/;

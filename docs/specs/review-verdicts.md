@@ -123,7 +123,6 @@ Slice 1's estimate leaves out this spec, about 100 lines, which ships in the sam
 
 - Does `scripts/**` count as sensitive? Default: yes, as in the template. 18 of the last 40 merged PRs that aren't Dependabot's would have needed the review; without `scripts/**`, 14. Workflows run some of these scripts with a token.
 - Does all of `backend/**` count, the blog posts in `backend/db/seed.sql` included? Default: yes. That SQL loads into the live database, and none of those 40 PRs needed the review for `seed.sql` alone.
-
 - Is `review-verdicts` a required check? Default: no, as in the template. Agents are stopped by `npm run pr:queue`, you can still merge an urgent fix, and no ruleset change is needed.
 - Do `package.json` and `.npmrc` files count as sensitive? Default: yes, as in the template: they decide which install scripts and commands run. Of the last 40 merged PRs that aren't Dependabot's, 17 would need the security review instead of 16.
 
@@ -131,7 +130,6 @@ Slice 1's estimate leaves out this spec, about 100 lines, which ships in the sam
 
 - 2026-12-25: Drafted from the template's spec. Different here: the path list, `backend/**` in place of API folder names, no sign-in or fetch group, and no exploit details in a public PR.
 - 2026-12-25: Approved by Sam, with the build plan and every default.
-
 - 2026-12-25: Slice 2 drafted from the template's slice 2. Different here: the second-line rule covers every bullet and indent, which the template's first version missed. The change to `agent-queue` condition 3 is recorded only here, because a PR may touch one spec.
 - 2026-12-25: Slice 2 approved by Sam as drafted, with every default.
 

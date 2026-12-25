@@ -227,6 +227,10 @@ const failing = {
   "blocked verdicts": [body("blocked MARKER", "blocked MARKER"), BOTH],
   "words that only start with pass": [body("passed", "passing"), BOTH],
   "an unfilled round": [body("pass, round <n> of 2"), [REV]],
+  "the template's choices, uncommented": [
+    body("pass", "pass, not needed, or accepted by <name>: <finding>"),
+    [SEC],
+  ],
   "a security review not run": [body("pass", "not run: MARKER"), [SEC]],
   "not run with no reason": [body("not run:"), [REV], docsOnly],
   "not run with the placeholder": [body("not run: <reason>"), [REV], docsOnly],
