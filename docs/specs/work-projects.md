@@ -37,7 +37,7 @@ Every cover is imported (`import jobAlerts from "../assets/projects/job_alerts.j
 
 ## Acceptance criteria
 
-- **AC-1:** Given the Work page, when it renders, then it shows eight cards, and the second and third have the light and dark links in the table above. Proof: `frontend/src/components/Work.test.tsx`
+- ~~**AC-1:** Given the Work page, when it renders, then it shows eight cards, and the second and third have the light and dark links in the table above.~~ Replaced by AC-7 and AC-8 of [desktop-look](desktop-look.md).
 - **AC-2:** Given the Work page, when it renders, then every cover image's `src` is the URL Vite gives for a file in `frontend/src/assets/projects/`, and no two cards share one. Proof: `frontend/src/components/Work.test.tsx`
 - **AC-3:** Given a production build (`npm run build`, then `npm run preview`), when Chromium opens `/work`, then all eight cover images load (`naturalWidth` above 0). Live procedure, before the PR.
 
@@ -45,9 +45,9 @@ Every cover is imported (`import jobAlerts from "../assets/projects/job_alerts.j
 
 One slice is one PR, and every criterion is in exactly one slice. See Slice rules in [README.md](README.md).
 
-| #   | ACs              | What ships                                                        | Est. core lines |
-| --- | ---------------- | ----------------------------------------------------------------- | --------------- |
-| 1   | AC-1, AC-2, AC-3 | Walking skeleton: both cards, their covers and the image-path fix | 220             |
+| #   | ACs        | What ships                                                        | Est. core lines |
+| --- | ---------- | ----------------------------------------------------------------- | --------------- |
+| 1   | AC-2, AC-3 | Walking skeleton: both cards, their covers and the image-path fix | 220             |
 
 ## Open questions
 

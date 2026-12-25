@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import Work from "./Work";
 
 // The URL Vite gives for each file in assets/projects.
@@ -14,47 +14,9 @@ const renderCards = () => [
   ...render(<Work />).container.querySelectorAll(".projects .item"),
 ];
 
-const label = (card: Element, selector: string) =>
-  card.querySelector(selector)?.textContent?.replace(/\s+/g, " ").trim();
-
-const href = (card: Element, selector: string) =>
-  card.querySelector(selector)?.getAttribute("href");
-
 describe("work-projects", () => {
   afterEach(() => {
     cleanup();
-  });
-
-  it("AC-1: shows eight cards, with Job Alerts and AI Bootstrap second and third", () => {
-    const cards = renderCards();
-
-    expect(cards).toHaveLength(8);
-    expect(cards.map((card) => label(card, "a.btn-light"))).toEqual([
-      "Portfolio Site",
-      "Job Alerts",
-      "AI Bootstrap",
-      "IEEE Publication",
-      "Sentiment Analysis with CUDA",
-      "Stable Marriage Algorithm",
-      "Two-Wheeled-Robot",
-      "Dimension Reduction",
-    ]);
-
-    const [, jobAlerts, aiBootstrap] = cards;
-    expect(href(jobAlerts, "a.btn-light")).toBe(
-      "https://github.com/sam-bush-projects/job-alerts#readme",
-    );
-    expect(href(jobAlerts, "a.btn-dark")).toBe(
-      "https://github.com/sam-bush-projects/job-alerts",
-    );
-    expect(label(jobAlerts, "a.btn-dark")).toBe("GitHub");
-    expect(href(aiBootstrap, "a.btn-light")).toBe(
-      "https://github.com/sam-bush-projects/ai-bootstrap/blob/main/docs/harness-plan.md",
-    );
-    expect(href(aiBootstrap, "a.btn-dark")).toBe(
-      "https://github.com/sam-bush-projects/ai-bootstrap",
-    );
-    expect(label(aiBootstrap, "a.btn-dark")).toBe("GitHub");
   });
 
   it("AC-2: every cover is a distinct Vite URL from assets/projects", () => {
@@ -68,4 +30,121 @@ describe("work-projects", () => {
     expect(sources).toHaveLength(8);
     expect(new Set(sources).size).toBe(8);
   });
+});
+
+const cardHrefs = [
+  {
+    title: "Job Alerts",
+    hrefs: [
+      "https://github.com/sam-bush-projects/job-alerts#readme",
+      "https://github.com/sam-bush-projects/job-alerts",
+    ],
+  },
+  {
+    title: "AI Bootstrap",
+    hrefs: [
+      "https://github.com/sam-bush-projects/ai-bootstrap/blob/main/docs/harness-plan.md",
+      "https://github.com/sam-bush-projects/ai-bootstrap",
+    ],
+  },
+  {
+    title: "IEEE Publication",
+    hrefs: [
+      "https://ieeexplore.ieee.org/document/9249188",
+      "https://github.com/sbush92/Virtual-Machine",
+    ],
+  },
+  {
+    title: "Portfolio Site",
+    hrefs: [
+      "https://www.samuelbush.me",
+      "https://github.com/sbush92/Portfolio",
+    ],
+  },
+  {
+    title: "Sentiment Analysis with CUDA",
+    hrefs: [
+      "files/Graduate_Project.pdf",
+      "https://github.com/sbush92/Sentiment-Analysis",
+    ],
+  },
+  {
+    title: "Stable Marriage Algorithm",
+    hrefs: [
+      "https://www.overleaf.com/read/ytkvgbhtnvqx",
+      "https://github.com/sbush92/Stable-Marriage",
+    ],
+  },
+  {
+    title: "Two-Wheeled Robot",
+    hrefs: [
+      "https://www.overleaf.com/read/kbtnkkmmsjkz",
+      "https://github.com/sbush92/Two-Wheeled-Robot",
+    ],
+  },
+  {
+    title: "Dimension Reduction",
+    hrefs: [
+      "https://github.com/sbush92/Dimension-Reduction",
+      "https://github.com/sbush92/Dimension-Reduction/blob/main/data_reduction.pdf",
+    ],
+  },
+];
+
+describe("desktop-look", () => {
+  afterEach(() => {
+    cleanup();
+  });
+
+  it("AC-7: features Job Alerts, AI Bootstrap and the IEEE paper, then the other five", () => {
+    render(<Work />);
+    const featured = screen.getByRole("region", { name: "Featured projects" });
+    const more = screen.getByRole("region", { name: "More projects" });
+    const titles = (region: HTMLElement) =>
+      within(region)
+        .getAllByRole("heading", { level: 3 })
+        .map((heading) => heading.textContent);
+
+    expect(titles(featured)).toEqual([
+      "Job Alerts",
+      "AI Bootstrap",
+      "IEEE Publication",
+    ]);
+    expect(titles(more)).toEqual([
+      "Portfolio Site",
+      "Sentiment Analysis with CUDA",
+      "Stable Marriage Algorithm",
+      "Two-Wheeled Robot",
+      "Dimension Reduction",
+    ]);
+    expect(featured.compareDocumentPosition(more)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+  });
+
+  it.each(cardHrefs)(
+    "AC-8: the $title card has a title, a description, tools and its two links",
+    ({ title, hrefs }) => {
+      render(<Work />);
+      const card = screen
+        .getByRole("heading", { level: 3, name: title })
+        .closest("article");
+
+      expect(card).not.toBeNull();
+      expect(card!.querySelector("p")?.textContent?.trim()).toBeTruthy();
+
+      const tools = within(
+        within(card!).getByRole("list", { name: "Tools" }),
+      ).getAllByRole("listitem");
+      for (const tool of tools) {
+        expect(tool.textContent?.trim()).toBeTruthy();
+      }
+
+      expect(
+        within(card!)
+          .getAllByRole("link")
+          .map((link) => link.getAttribute("href")),
+      ).toEqual(hrefs);
+    },
+  );
 });
