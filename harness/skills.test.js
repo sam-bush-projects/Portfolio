@@ -14,10 +14,12 @@ const {
 
 const SKILLS_DIR = ".claude/skills";
 // retro comes from docs/specs/learning-loop.md, implement-spec from
-// docs/specs/vertical-slices.md (skills AC-1 amended to six).
+// docs/specs/vertical-slices.md, grill-me from docs/specs/grill-me.md (skills
+// AC-1 amended to seven).
 const EXPECTED = [
   "add-endpoint",
   "add-page",
+  "grill-me",
   "implement-spec",
   "open-pr",
   "retro",
@@ -75,7 +77,7 @@ function repoPaths(markdown) {
 }
 
 describe("skills", () => {
-  it("AC-1: exactly six skills, each with name and a 'Use when' description", () => {
+  it("AC-1: exactly seven skills, each with name and a 'Use when' description", () => {
     assert.deepEqual(skillNames(), EXPECTED, `${SKILLS_DIR}/ skill folders`);
     for (const name of EXPECTED) {
       const { file, meta } = skill(name);
@@ -193,7 +195,7 @@ describe("skills", () => {
 
 describe("learning-loop", () => {
   it("AC-10: retro asks the human, finds root causes, logs lessons and never weakens a guardrail", () => {
-    assert.equal(skillNames().length, 6, "exactly six skills");
+    assert.equal(skillNames().length, 7, "exactly seven skills");
     const { meta, body } = skill("retro");
     assert.match(String(meta.description), /Retro: YYYY-MM/);
     const steps = section(body, "Steps") ?? "";
@@ -345,5 +347,17 @@ describe("merge-master-before-push", () => {
         `${file}: the review-gate row must say it denies a branch behind the local origin/master`,
       );
     }
+  });
+});
+
+describe("grill-me", () => {
+  it("AC-1: grill-me is one of the seven skills and the AGENTS.md Skills table lists it", () => {
+    assert.equal(skillNames().length, 7, "exactly seven skills");
+    assert.equal(skill("grill-me").meta.name, "grill-me");
+    const rows = table(section(readText("AGENTS.md"), "Skills") ?? "");
+    assert.ok(
+      rows.some((row) => row.Skill === "`grill-me`"),
+      "AGENTS.md Skills table has no grill-me row",
+    );
   });
 });

@@ -39,7 +39,7 @@ playwright/      e2e tests; import test/expect from playwright/fixtures.ts
 harness/         tests and checkers of the harness configuration (node:test)
 test-support/    network guard, cleanEnv(), shared fixtures
 scripts/         check runner, hook installer, conflict autofix, the commands above
-docs/            specs/ (one per feature or harness layer), testing.md, setup.md (human-only steps), cluster-access.md
+docs/            specs/ (one per feature or harness layer), briefs/ (from grill-me), testing.md, setup.md (human-only steps), cluster-access.md
 docs/retros/     monthly retros and the lessons log
 .githooks/       tracked git hooks (pre-commit runs npm run check)
 .claude/         agents, skills, hooks, and rules/ (detail that loads with matching files)
@@ -137,6 +137,7 @@ In `.claude/skills/<name>/SKILL.md` (spec: [skills](docs/specs/skills.md)). Use 
 | Skill | Use when |
 | --- | --- |
 | `write-spec` | a feature, fix or harness layer needs a spec; a human approves it |
+| `grill-me` | a human wants to plan or think through an idea before a spec |
 | `implement-spec` | an approved spec is ready to build; one slice per session |
 | `open-pr` | a branch is ready and the human asked for a PR; at most 2 CI fix rounds |
 | `add-page` | an approved spec adds a route-level page to the frontend |
