@@ -40,6 +40,7 @@ public/               static files copied as-is (portrait, PDF, manifest, CNAME)
 - Blog pagination comes from the `?page=` query parameter, at 6 posts per page. Out-of-range pages are clamped only after the posts load. Clamping earlier turned every deep link into page 1, which was fixed in `test-pyramid`.
 - `typescript` is an npm alias for TypeScript 6 (`@typescript/typescript6`).
 - Production builds this package inside `Dockerfile.front` (`npm run build --workspace frontend`) and nginx serves only `dist/`, with `nginx/default.conf` sending unknown paths to `index.html` and `/api/` to the backend. `tsc -b` typechecks the tests too, so the image build also copies `test-support/` for the shared fixtures. A type error anywhere fails the image build.
+- Import images from `src/assets/`: a `"src/assets/..."` string works only on the dev server.
 
 ## Specs
 
@@ -47,3 +48,4 @@ public/               static files copied as-is (portrait, PDF, manifest, CNAME)
 - [project-memory](../docs/specs/project-memory.md): this file.
 - [test-pyramid](../docs/specs/test-pyramid.md): Vitest unit tests (Blog, routes) and the network guard.
 - [frontend-image](../docs/specs/frontend-image.md): the production image builds and serves `dist/`.
+- [work-projects](../docs/specs/work-projects.md): the Work page cards and their imported covers.

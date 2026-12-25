@@ -1,6 +1,14 @@
 import React from "react";
 import GitHubIcon from "@mui/icons-material/GitHub";
 import VisibilityIcon from "@mui/icons-material/Visibility";
+import portfolioSite from "../assets/projects/portfolio_site.jpg";
+import jobAlerts from "../assets/projects/job_alerts.jpg";
+import aiBootstrap from "../assets/projects/ai_bootstrap.jpg";
+import ieee from "../assets/projects/IEEE.jpg";
+import graduateProject from "../assets/projects/Graduate_Project.jpg";
+import project4 from "../assets/projects/project4.jpg";
+import project5 from "../assets/projects/project5.jpg";
+import project6 from "../assets/projects/project6.jpg";
 
 const Work: React.FC = () => (
   <main id="work" className="bg-overlay">
@@ -10,7 +18,7 @@ const Work: React.FC = () => (
     <h2 className="sm-heading">Check out some of my projects...</h2>
     <div className="projects">
       <div className="item">
-        <img src="src/assets/projects/portfolio_site.jpg" alt="Project" />
+        <img src={portfolioSite} alt="Project" />
         <a href="https://www.samuelbush.me" className="btn-light">
           <VisibilityIcon style={{ verticalAlign: "middle" }} /> Portfolio Site
         </a>
@@ -19,7 +27,37 @@ const Work: React.FC = () => (
         </a>
       </div>
       <div className="item">
-        <img src="src/assets/projects/IEEE.jpg" alt="Project" />
+        <img src={jobAlerts} alt="Project" />
+        <a
+          href="https://github.com/sam-bush-projects/job-alerts#readme"
+          className="btn-light"
+        >
+          <VisibilityIcon style={{ verticalAlign: "middle" }} /> Job Alerts
+        </a>
+        <a
+          href="https://github.com/sam-bush-projects/job-alerts"
+          className="btn-dark"
+        >
+          <GitHubIcon style={{ verticalAlign: "middle" }} /> GitHub
+        </a>
+      </div>
+      <div className="item">
+        <img src={aiBootstrap} alt="Project" />
+        <a
+          href="https://github.com/sam-bush-projects/ai-bootstrap/blob/main/docs/harness-plan.md"
+          className="btn-light"
+        >
+          <VisibilityIcon style={{ verticalAlign: "middle" }} /> AI Bootstrap
+        </a>
+        <a
+          href="https://github.com/sam-bush-projects/ai-bootstrap"
+          className="btn-dark"
+        >
+          <GitHubIcon style={{ verticalAlign: "middle" }} /> GitHub
+        </a>
+      </div>
+      <div className="item">
+        <img src={ieee} alt="Project" />
         <a
           href="https://ieeexplore.ieee.org/document/9249188"
           className="btn-light"
@@ -35,7 +73,7 @@ const Work: React.FC = () => (
         </a>
       </div>
       <div className="item">
-        <img src="src/assets/projects/Graduate_Project.jpg" alt="Project" />
+        <img src={graduateProject} alt="Project" />
         <a href="files/Graduate_Project.pdf" className="btn-light">
           <VisibilityIcon style={{ verticalAlign: "middle" }} /> Sentiment
           Analysis with CUDA
@@ -48,7 +86,7 @@ const Work: React.FC = () => (
         </a>
       </div>
       <div className="item">
-        <img src="src/assets/projects/project4.jpg" alt="Project" />
+        <img src={project4} alt="Project" />
         <a
           href="https://www.overleaf.com/read/ytkvgbhtnvqx"
           className="btn-light"
@@ -64,7 +102,7 @@ const Work: React.FC = () => (
         </a>
       </div>
       <div className="item">
-        <img src="src/assets/projects/project5.jpg" alt="Project" />
+        <img src={project5} alt="Project" />
         <a
           href="https://www.overleaf.com/read/kbtnkkmmsjkz"
           className="btn-light"
@@ -80,7 +118,7 @@ const Work: React.FC = () => (
         </a>
       </div>
       <div className="item">
-        <img src="src/assets/projects/project6.jpg" alt="Project" />
+        <img src={project6} alt="Project" />
         <a
           href="https://github.com/sbush92/Dimension-Reduction"
           className="btn-light"
