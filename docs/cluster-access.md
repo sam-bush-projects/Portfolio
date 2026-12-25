@@ -24,11 +24,11 @@ grep -vE '^  (resourceVersion|uid):' ~/github-deploy-role.before.yaml | kubectl 
 Look for other bindings and old tokens:
 
 ```bash
-kubectl -n portfolio get rolebindings -o wide
-kubectl -n portfolio get secrets --field-selector type=kubernetes.io/service-account-token
+kubectl get rolebindings,clusterrolebindings -A -o wide | grep github-deploy
+kubectl -n portfolio get secrets --field-selector type=kubernetes.io/service-account-token -o custom-columns='NAME:.metadata.name,ACCOUNT:.metadata.annotations.kubernetes\.io/service-account\.name'
 ```
 
-- A binding with another name that points at the ServiceAccount `github-deploy` keeps its rights after the apply. Delete it after you apply.
+- Any other binding that points at the ServiceAccount `github-deploy`, in any namespace or cluster-wide, keeps its rights after the apply. Delete it after you apply.
 - A binding named `github-deploy` that points at another role makes the apply fail, because `roleRef` can't change. Delete it just before you apply.
 - A token Secret for `github-deploy` never expires. Delete it after the new kubeconfig works.
 
@@ -134,7 +134,7 @@ kubectl label --overwrite namespace portfolio pod-security.kubernetes.io/enforce
 
 To undo it: `kubectl label namespace portfolio pod-security.kubernetes.io/enforce-`.
 
-While it is on, you can't roll back to a revision from before PR 213. `kubectl rollout undo` reports success, but the cluster refuses the new pods, because they break the rule, and `kubectl rollout status` never finishes. Undo `enforce` first.
+While it is on, you can't roll back to a revision from before PR 213. `kubectl rollout undo` reports success, but the cluster refuses the new pods, because they break the rule, and `kubectl rollout status` fails. Undo `enforce` first.
 
 ## Check that the CNI enforces NetworkPolicy
 
