@@ -25,13 +25,20 @@ description: Use when work on a branch is ready for review and the human has ask
    - **Merged cleanly:** run `npm install` if `package-lock.json` changed, then `npm run check`, then the reviewer, because the tree changed.
    - **Conflicts:** keep the intent of both sides (in a table, both rows). For `package-lock.json`, resolve every `package.json` first, take the lockfile from `master` and run `npm install`; never edit it by hand. Then `git add` the files by name, `git commit --no-edit`, `npm run check` and the reviewer.
    - **Can't resolve:** a conflict that needs a product decision, any conflict in `backend/db/` (its SQL loads into the live database), or a merge that fails because `master` changed `.claude/` (read-only to sandboxed commands). Run `git merge --abort`; if git says there is no merge to abort, run `git reset -q`, then `git restore .`. Then delete by name any untracked file the failed merge left (`git status --short`; the tree was clean before it), or the next merge stops on it. Then stop and ask the human to run `git merge origin/master` in the worktree from their own shell.
-7. Push the branch (`git push -u origin <branch>`).
+7. Before `git push`, check whether the committed branch needs a security review: run `npm run review:verdicts`, follow the line that applies, then push.
+   - **Not needed:** write `not needed` on the PR body's `Security review:` line.
+   - **Required:** run /security-review from the main session. It compares with origin/HEAD; if that isn't set, as in a cloud clone, run `git remote set-head origin master` first. Its own prompt says to reply with the report only: read the report, then carry on with these steps. No HIGH or MEDIUM finding: write `pass`.
+   - **Findings:** a HIGH or MEDIUM finding stops the push. Fix it, commit, run `npm run check`, the reviewer and /security-review again, whatever paths the fix touched, within the 2 review rounds of step 6, or ask the human. Only the human can accept a finding or call it a false alarm: then write `accepted by <name>: <finding>`.
+   - **Public repo:** name an accepted finding in a few words in the PR body, with no exploit details. Give the details to the human in the session.
+   - **Later fixes:** once the line says `pass` or `accepted by`, run `npm run review:verdicts -- --base <last security-reviewed commit>`: the review runs again only if the fix changed a sensitive path, otherwise the line keeps its verdict. If you don't know that commit, leave `--base` out. If the review ran, update the PR body.
+   - **Exit 2:** don't push. Fix the cause its `review-verdicts:` line names, or ask the human.
+   - **Push:** `git push -u origin <branch>`.
 8. Write the PR body from `.github/pull_request_template.md`, heading by heading: what changed and why, the `Spec:` line, the `Slice:` line (`Slice: 1 of 1` for a spec with no Slices table), the AC table, the commands run with results (including the reviewer's verdict), Risks (skipped checks and why, and every step only a human can do, with exact commands) and the Reviewer checklist. Write "None" where a section doesn't apply.
 9. Fix reviewer should-fix findings, or list each one you don't fix under Risks with a reason or a follow-up.
 10. Open the PR against `master`.
-11. Watch CI until every check has finished. If a check fails, find the root cause from its log, fix it and run the check locally. Do this at most **2** CI fix rounds, then stop and ask a human. Before pushing each fix, merge `master` and run the reviewer again (step 6).
+11. Watch CI until every check has finished. If a check fails, find the root cause from its log, fix it and run the check locally. Do this at most **2** CI fix rounds, then stop and ask a human. Before pushing each fix, merge `master` and run the reviewer again (step 6), then do the security check in step 7.
 12. Mark the PR draft before pushing a fix to it: `gh pr ready <n> --undo`, or in cloud sessions where `gh pr` is unavailable, `gh api -X POST repos/{owner}/{repo}/pulls/<n>/ccr/convert_to_draft`. Tell the human it is draft while you fix it, push the fix, and mark it ready (`gh pr ready <n>`) once the fix's checks are green.
-13. If the PR is labelled `conflict-autofix-failed`, mark it draft (step 12), merge origin/master by hand with the merge and conflict rules of step 6, run `npm run check` and the reviewer (step 6), push, then remove the label: `gh api -X DELETE repos/{owner}/{repo}/issues/<n>/labels/conflict-autofix-failed`.
+13. If the PR is labelled `conflict-autofix-failed`, mark it draft (step 12), merge origin/master by hand with the merge and conflict rules of step 6, run `npm run check` and the reviewer (step 6), do the security check in step 7, push, then remove the label: `gh api -X DELETE repos/{owner}/{repo}/issues/<n>/labels/conflict-autofix-failed`.
 14. The CI review (`.github/workflows/ai-review.yml`) runs only when the human adds the `ai-review` label; it is opt-in. Don't wait for it. If the human adds the label, fix its Blocking findings only, in the same CI fix-round limit, and handle its should-fix findings as in step 9. Reply to the rest without pushing. If the job skipped for lack of a secret, say so.
 15. When CI is green, say that the PR is ready, that merging deploys `master` to the live site, and what goes live (or that visitors see no change). List any live procedures that run after merge. A human merges, or asks you to queue it.
 16. Queue the PR with `npm run pr:queue -- <n>`, only if the human asked for this PR to be queued or merged.
@@ -55,6 +62,7 @@ description: Use when work on a branch is ready for review and the human has ask
 - CI is still red after 2 fix rounds.
 - `npm run slice:size` exits 1: the change is over the hard cap or touches more than one spec.
 - A merge of `master` that you can't resolve (step 6).
+- /security-review reports a HIGH or MEDIUM finding you can't fix within the 2 review rounds, or `npm run review:verdicts` exits 2 for a cause you can't fix.
 - A failure is outside this PR's diff (red on `master` too), or needs a secret, setting or label only a human can add.
 - The push is refused or the branch has new commits you didn't make.
 - The session keeps its branch name, its last PR merged, and `git log --oneline origin/master..HEAD` prints commits.
@@ -66,6 +74,7 @@ PR: <url>   Branch: <branch>   Head: <sha>
 Commands run: <command> → <result>
 CI: check <✅/❌>, integration <…>, e2e <…>, CodeQL <…>
 Fix rounds used: <0–2>
+Security review: <pass / not needed / accepted by NAME: FINDING>
 AI review: <in-session verdict; CI review only if the human added the `ai-review` label, with blocking findings fixed>
 Risks: <each human-only step (secret, setting, label, live procedure), with the exact commands the human runs>
 Ready to merge: <yes — a human merges, or asks to queue it / queued — the `pr-queue:` lines / no — why>

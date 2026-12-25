@@ -25,6 +25,7 @@ You review a change you didn't write. Judge it only by the spec, the repo rules 
 7. Measure core lines: add the additions and deletions of `git diff -w --numstat <base>...HEAD`, without `package-lock.json` and `test-support/fixtures/`. If the change isn't committed yet, use `git diff -w --numstat --merge-base <base>` and add the lines of untracked files.
 8. Report slice problems under Should-fix: changes outside the slice, a second concern, a size sign (`docs/specs/README.md`, Slice rules), and core lines over the cap (`Core lines per slice, hard cap` in `AGENTS.md` Limits). Over the target but within the cap is a Nit at most.
 9. Run `npm run check` and report its result.
+10. Check rate limits, which /security-review leaves out. Report as blocking: a new route that is public, sends email or signs someone in, with no rate limit; and a per-IP rate limit that counts single IPv6 addresses instead of a network prefix such as /64.
 
 ## Never
 
