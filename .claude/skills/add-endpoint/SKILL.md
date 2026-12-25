@@ -19,7 +19,7 @@ description: Use when an approved spec adds or changes an Express API route. Add
 1. Follow the agent order in `AGENTS.md`: the planner maps each `AC-n` to a test first.
 2. Write `AC-n:` unit tests in `backend/test/`. Pass a fake `db` whose `query` returns fixed rows or throws, and cover the error path. Run `npm test --workspace backend` and see them fail.
 3. If the route runs SQL, add an `AC-n:` integration test in `backend/test-int/` (file name `*.int.test.js`), seeding from `test-support/fixtures/`. Update `backend/db/schema.sql` if the table changes.
-4. Add the handler in `backend/createApp.js`. The path has **no** `/api` prefix (Vite and nginx strip it). Use only the `db` passed to `createApp`. Use parameterised queries (`$1`), never string-built SQL. Return JSON and a 500 on database errors.
+4. Add the handler in `backend/createApp.js`. The path has **no** `/api` prefix (Vite and nginx strip it). Use only the `db` passed to `createApp`. Use parameterised queries (`$1`), never string-built SQL. Return JSON and a 500 on database errors. A route that is public, sends email or signs someone in gets a rate limit, as `GET /blog` has.
 5. Call it from the frontend as `/api/<route>`.
 6. Run `npm run check`. If SQL changed, run `npm run db:test:up`, `npm run test:int`, then `npm run db:test:down`.
 7. Update the routes list in `backend/AGENTS.md`.

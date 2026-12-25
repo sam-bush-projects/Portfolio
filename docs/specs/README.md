@@ -91,6 +91,7 @@ Put a spec's tests in `describe("<spec-slug>")`, with each test named `it("AC-n:
 | [pre-push-review](pre-push-review.md) | harness | root | approved (AC-10 pending after merge) |
 | [project-memory](project-memory.md) | harness | root, frontend, backend | implemented |
 | [public-cutover](public-cutover.md) | feature | root | implemented |
+| [review-verdicts](review-verdicts.md) | harness | root | approved (AC-5 pending after merge) |
 | [setup-check](setup-check.md) | harness | root | implemented |
 | [skills](skills.md) | harness | root | implemented |
 | [specs-first](specs-first.md) | harness | root | implemented |

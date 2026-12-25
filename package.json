@@ -26,6 +26,7 @@
     "db:test:down": "docker compose -f compose.test.yml down",
     "retro:collect": "node scripts/retro-collect.mjs",
     "slice:size": "node scripts/slice-size.mjs",
+    "review:verdicts": "node scripts/review-verdicts.mjs",
     "pr:queue": "node scripts/pr-queue.mjs",
     "setup:check": "node scripts/setup-check.mjs"
   },
