@@ -83,9 +83,9 @@ describe("refactor-step", () => {
       "Steps",
     );
     assert.ok(
-      steps
-        .split("\n")
-        .some((l) => /\b(undo|revert)/.test(l) && /\b(red|fail)/.test(l)),
+      numbered(steps).some((s) =>
+        /\b(undo|revert)\b[^.]*\btest\b[^.]*\bred\b/.test(s),
+      ),
       "Steps undo a change that turns a test red",
     );
 
@@ -153,14 +153,11 @@ describe("refactor-step", () => {
       block,
       [
         /\bonce\b[^.]*\bslice\b/,
-        /spec path/,
-        /base ref/,
-        /\bonly\b[^.]*spec path|\bno plan\b/,
+        /\bonly the spec path, the slice and the base ref\b/,
+        /\bno plan\b/,
         /skip[^.]*\bno source\b|\bno source\b[^.]*skip/,
-        /\bcop(y|ies)\b/,
-        /git status --short -uall/,
-        /\bcompar/,
-        /npm run check/,
+        /^ +- before it, copy\b.*git status --short -uall/m,
+        /^ +- after it, compare\b.*npm run check/m,
         /\b(undo|restore)/,
         /check[^.\n]*\bfail|\bfail[^.\n]*check/,
         /\btests?\b/,
