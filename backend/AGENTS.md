@@ -15,7 +15,7 @@ Run inside `backend/`, or from the root with `--workspace backend`:
 
 ```
 app.js            entry point: requires db/index.js, calls createApp(db), listens on 0.0.0.0:8080
-createApp.js      every route: GET /blog, GET /test, POST /test/:id. Takes the db client as a parameter
+createApp.js      every route: GET /blog (rate limited), GET /test, POST /test/:id. Takes the db client as a parameter
 db/index.js       pg Client from DATABASEHOST, DATABASEUSER, DATABASEPORT, DATABASEPASSWORD, DATABASE (via dotenv)
 routes/blog.js    empty: not wired into the app
 models/blogPost.js  empty
@@ -33,6 +33,7 @@ Dockerfile.back   production image (node:26-alpine); built from the repo root: d
 - The frontend calls `/api/blog`. Vite strips `/api` in development, so backend routes have no `/api` prefix.
 - There are no migrations. In production, Postgres runs in the cluster with no persistent storage and loads `db/schema.sql` then `db/seed.sql` on every start. Change posts in `seed.sql`; `test-int/seed.int.test.js` checks it.
 - `GET /blog` returns posts newest first (`ORDER BY id DESC`): posts have no date, and new ones are added at the end of `seed.sql`.
+- `GET /blog` allows 100 requests a minute per visitor and per pod, counted in memory. A visitor is the `CF-Connecting-IP` address, or the connection's own address when that header is missing or invalid.
 - The `/test` routes are sample endpoints, not product features.
 - There is no `backend/package-lock.json`. The image runs `npm ci --workspace backend --omit=dev` against the root lockfile, so add or update backend dependencies from the root (`npm install <pkg> --workspace backend`). Only the root `.dockerignore` applies, because the build context is the repo root.
 
@@ -44,3 +45,4 @@ Dockerfile.back   production image (node:26-alpine); built from the repo root: d
 - [backend-image](../docs/specs/backend-image.md): the image builds from the root lockfile.
 - [k8s-deploy](../docs/specs/k8s-deploy.md): the Kubernetes deploy and the seed.
 - [blog-editorial-style](../docs/specs/blog-editorial-style.md): newest post first.
+- [api-rate-limit](../docs/specs/api-rate-limit.md): the request limit on `GET /blog`.
