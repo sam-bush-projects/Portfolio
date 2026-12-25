@@ -13,6 +13,19 @@ const FENCE = /^\s*(?:(?:[-*+]|\d+[.)])\s+)?(`{3,}(?!.*`)|~{3,})/;
 // What may stand before a review's name; bold marks are dropped first.
 const START = /^\s*(?:(?:[-*+]|\d+[.)])\s+)*/;
 
+// The line without the comments that open and close on it.
+function withoutComments(line) {
+  let kept = "";
+  let at = 0;
+  for (;;) {
+    const start = line.indexOf("<!--", at);
+    const end = start < 0 ? -1 : line.indexOf("-->", start + 4);
+    if (end < 0) return kept + line.slice(at);
+    kept += line.slice(at, start);
+    at = end + 3;
+  }
+}
+
 // The visible lines of the Commands run section: no HTML comments, no code blocks.
 function commandsRun(body) {
   const lines = [];
@@ -34,7 +47,7 @@ function commandsRun(body) {
       fence = FENCE.exec(line)?.[1] ?? "";
       if (fence) continue;
     }
-    line = line.replace(/<!--.*?-->/g, "");
+    line = withoutComments(line);
     // Only a `<!--` that starts a line hides the lines after it.
     comment = /^ {0,3}<!--/.test(line);
     if (comment) continue;
