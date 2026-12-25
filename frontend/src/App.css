@@ -186,8 +186,7 @@ main {
   /* Full width, with the content in a column of at most 1200px. */
   padding: 3rem max(1.5rem, calc((100% - 1200px) / 2)) 4rem;
 }
-/* Scoped so the blog keeps its own footer. */
-main:not(#blog) + #main-footer {
+#main-footer {
   padding: 1.25rem max(1.5rem, calc((100% - 1200px) / 2));
   background: #18181c;
   color: #b4b4bb;

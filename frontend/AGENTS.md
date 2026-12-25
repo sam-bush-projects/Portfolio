@@ -25,7 +25,7 @@ src/App.tsx           ThemeProvider + BrowserRouter + Header + routes + Footer
 src/AppRoutes.tsx     route table: / /about /work /blog /contact /code-of-conduct
 src/theme.ts          MUI theme: use it instead of hard-coded colours
 src/components/       one function component per page, plus Header and Footer
-src/components/Blog.css  Blog page styles and the matching menu and footer (imported by Blog.tsx)
+src/components/Blog.css  Blog page styles (imported by Blog.tsx)
 src/**/*.test.tsx    unit tests (Vitest), next to the code they test
 src/test/            test-only helpers and guard tests
 vitest.config.ts     jsdom, src tests only, network-guard setup file
@@ -39,7 +39,7 @@ public/               static files copied as-is (portrait, PDF, manifest, CNAME)
 - `Blog.tsx` fetches `import.meta.env.VITE_BLOG_API_ENDPOINT`, defaulting to `/api/blog`. If you change the blog API path, keep that variable working or update both together.
 - In development, `/api/*` only works when the backend runs on port 8080 (`node backend/app.js`).
 - Blog pagination comes from the `?page=` query parameter, at 6 posts per page. Out-of-range pages are clamped only after the posts load. Clamping earlier turned every deep link into page 1, which was fixed in `test-pyramid`.
-- `Blog.css` keeps its own colours as custom properties on purpose: the Blog page is black on white, and `theme.ts` is the dark theme of the other pages. Its page-wide rules are scoped with `body:has(#blog)`.
+- `Blog.css` gives the Blog page the site's dark look on a plain background, with its colours written out on purpose: the plain page and card greys aren't in `theme.ts`. Its page-wide background is scoped with `body:has(#blog)`; width, padding and footer are the shared ones in `App.css`.
 - The top bar's links replace the Menu button from 900px, by CSS in `App.css`: the button stays in the DOM. The bar is fixed, `--bar-height` (3.5rem) high, and `#root` is padded to clear it.
 - `typescript` is an npm alias for TypeScript 6 (`@typescript/typescript6`).
 - Production builds this package inside `Dockerfile.front` (`npm run build --workspace frontend`) and nginx serves only `dist/`, with `nginx/templates/default.conf.template` sending unknown paths to `index.html` and `/api/` to the backend. `tsc -b` typechecks the tests too, so the image build also copies `test-support/` for the shared fixtures. A type error anywhere fails the image build.
@@ -52,5 +52,6 @@ public/               static files copied as-is (portrait, PDF, manifest, CNAME)
 - [test-pyramid](../docs/specs/test-pyramid.md): Vitest unit tests (Blog, routes) and the network guard.
 - [frontend-image](../docs/specs/frontend-image.md): the production image builds and serves `dist/`.
 - [work-projects](../docs/specs/work-projects.md): the Work page cards and their imported covers.
-- [blog-editorial-style](../docs/specs/blog-editorial-style.md): the Blog page's magazine layout and fonts.
+- [blog-editorial-style](../docs/specs/blog-editorial-style.md): the Blog page's earlier magazine look; its phone, leaving-the-page and order criteria still hold.
+- [blog-post-pages](../docs/specs/blog-post-pages.md): the Blog page's dark look and cards.
 - [desktop-look](../docs/specs/desktop-look.md): the shared full-width dark look and the top bar.
