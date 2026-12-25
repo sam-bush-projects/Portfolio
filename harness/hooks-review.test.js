@@ -59,11 +59,17 @@ describe("pre-push-review", () => {
     scratch = fs.mkdtempSync(path.join(os.tmpdir(), "review-scratch-"));
     fs.writeFileSync(path.join(repo, "a.js"), "one\n");
     git("init", "-q", "-b", "master");
+    // As in the real .gitignore: records are not part of the reviewed tree.
+    fs.appendFileSync(
+      path.join(repo, ".git", "info", "exclude"),
+      ".claude/reviews/\n",
+    );
     git("config", "user.name", "t");
     git("config", "user.email", "t@example.com");
     git("config", "commit.gpgsign", "false");
     git("add", ".");
     commit("-m", "init");
+    git("update-ref", "refs/remotes/origin/master", "HEAD");
     git("switch", "-q", "-c", "feature");
   });
 
@@ -317,6 +323,73 @@ describe("pre-push-review", () => {
       }
     });
   }
+
+  // Nested to share the repo and helpers above.
+  describe("merge-master-before-push", () => {
+    function commitFile(name) {
+      fs.writeFileSync(path.join(repo, name), `${name}\n`);
+      git("add", name);
+      commit("-m", name);
+    }
+
+    // feature and origin/master each get a commit the other lacks.
+    function fallBehind() {
+      commitFile("feature.js");
+      git("switch", "-q", "master");
+      commitFile("master.js");
+      git("update-ref", "refs/remotes/origin/master", "HEAD");
+      git("switch", "-q", "feature");
+    }
+
+    function assertBehind() {
+      const r = gate("git push origin feature");
+      assert.equal(r.status, 2, r.stdout);
+      assert.match(
+        r.stderr,
+        /^review-gate: denied: feature is behind origin\/master/,
+      );
+      assert.ok(
+        r.stderr.includes("git merge --no-edit origin/master"),
+        r.stderr,
+      );
+    }
+
+    it("AC-1: a branch behind origin/master is denied, with or without a review on record", () => {
+      fallBehind();
+      assertBehind();
+      reviewHere();
+      assertBehind();
+    });
+
+    it("AC-2: after merging origin/master the old record is not enough; a review of the merged tree allows the push", () => {
+      fallBehind();
+      reviewHere();
+      const merge = git("merge", "-q", "--no-edit", "origin/master");
+      assert.equal(merge.status, 0, merge.stderr);
+      const before = gate("git push origin feature");
+      assert.equal(before.status, 2, before.stdout);
+      assert.match(before.stderr, /no passing in-session review/);
+      const rec = record(PASSING);
+      assert.equal(rec.status, 0, rec.stderr);
+      const after = gate("git push origin feature");
+      assert.equal(after.status, 0, after.stderr);
+    });
+
+    it("AC-3: a missing origin/master denies a reviewed push and is named", () => {
+      reviewHere();
+      git("update-ref", "-d", "refs/remotes/origin/master");
+      const r = gate("git push origin feature");
+      assert.equal(r.status, 2, r.stdout);
+      assert.match(r.stderr, /^review-gate: /);
+      assert.match(r.stderr, /origin\/master/);
+    });
+
+    it("AC-3: deleting a remote branch is allowed while feature is behind", () => {
+      fallBehind();
+      const r = gate("git push origin --delete feature");
+      assert.equal(r.status, 0, r.stderr);
+    });
+  });
 
   describe("launcher", () => {
     const launch = (hook, input, env = {}) =>

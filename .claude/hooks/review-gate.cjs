@@ -1,9 +1,10 @@
-// PreToolUse hook (Bash): deny `git push` unless the tree being pushed has a
-// record from a passing in-session review (written by review-record).
+// PreToolUse hook (Bash): deny `git push` of a source that is behind the local
+// origin/master, or whose tree has no record from a passing in-session review
+// (written by review-record).
 // Fails closed: any internal error blocks the call (exit 2).
 // Hooks prevent accidents; they are not a security boundary.
 // Unlock (a human only): start Claude Code with PORTFOLIO_REVIEW_GATE=off.
-// Spec: docs/specs/pre-push-review.md
+// Specs: docs/specs/pre-push-review.md, docs/specs/merge-master-before-push.md
 "use strict";
 
 const { spawnSync } = require("node:child_process");
@@ -15,15 +16,30 @@ const { readInput, projectDir, deny, failClosed } = require("./lib/io.cjs");
 const NAME = "review-gate";
 const MANY_REFS = ["--all", "--branches", "--mirror", "--tags"];
 
-function git(cwd, args) {
+function runGit(cwd, args) {
   const env = Object.fromEntries(
     Object.entries(process.env).filter(([key]) => !key.startsWith("GIT_")),
   );
-  const result = spawnSync("git", args, { cwd, env, encoding: "utf8" });
+  return spawnSync("git", args, { cwd, env, encoding: "utf8" });
+}
+
+function git(cwd, args) {
+  const result = runGit(cwd, args);
   if (result.status !== 0) {
     throw new Error(`git ${args[0]}: ${(result.stderr ?? "").trim()}`);
   }
   return result.stdout.trim();
+}
+
+/** Whether src lacks a commit of the local origin/master. Never fetches. */
+function behindMaster(top, src) {
+  const ref = "refs/remotes/origin/master";
+  const result = runGit(top, ["merge-base", "--is-ancestor", ref, src]);
+  if (result.status === 0) return false;
+  if (result.status === 1) return true;
+  throw new Error(
+    `git merge-base with origin/master: ${(result.stderr ?? "").trim()}`,
+  );
 }
 
 /** The source refs a push sends. Deletions push no content. */
@@ -114,6 +130,12 @@ function main() {
     if (sources.length === 0) continue;
     const top = git(dir, ["rev-parse", "--show-toplevel"]);
     for (const src of sources) {
+      if (behindMaster(top, src)) {
+        deny(
+          NAME,
+          `denied: ${src} is behind origin/master. Run git fetch origin master and git merge --no-edit origin/master, resolve any conflicts, run npm run check, review again, and push again.`,
+        );
+      }
       const tree = git(top, ["rev-parse", `${src}^{tree}`]);
       if (
         !fs.existsSync(path.join(top, ".claude", "reviews", `${tree}.json`))
