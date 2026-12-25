@@ -47,32 +47,58 @@ async function getBlog(client) {
   }
 }
 
-describe("k8s-deploy", () => {
-  let client;
+// A fresh schema for one describe block, dropped when the block ends.
+function freshSchema() {
+  const db = {};
 
   before(async () => {
-    client = await connect();
-    await client.query(`CREATE SCHEMA ${SCHEMA}`);
+    db.client = await connect();
+    await db.client.query(`CREATE SCHEMA ${SCHEMA}`);
   });
 
   after(async () => {
-    if (!client) return;
-    await client.query(`DROP SCHEMA IF EXISTS ${SCHEMA} CASCADE`);
-    await client.end();
+    if (!db.client) return;
+    await db.client.query(`DROP SCHEMA IF EXISTS ${SCHEMA} CASCADE`);
+    await db.client.end();
   });
 
+  return db;
+}
+
+async function getSeededBlog(client) {
+  await client.query(sql("schema.sql"));
+  await client.query(sql("seed.sql"));
+  return getBlog(client);
+}
+
+describe("k8s-deploy", () => {
+  const db = freshSchema();
+
   it("AC-4: schema.sql then seed.sql serve the 11 blog posts", async () => {
-    await client.query(sql("schema.sql"));
-    await client.query(sql("seed.sql"));
-    const { status, body } = await getBlog(client);
+    const { status, body } = await getSeededBlog(db.client);
     assert.equal(status, 200);
     const posts = Array.isArray(body) ? body : (body.posts ?? body.rows);
     assert.ok(Array.isArray(posts), `unexpected body: ${JSON.stringify(body)}`);
     assert.equal(posts.length, 11);
-    assert.equal(posts[0].title, "The Genesis: Why Start a Blog?");
-    assert.equal(posts.at(-1).title, "Time to renew my CompTIA certs again");
+    assert.equal(posts[0].title, "Time to renew my CompTIA certs again");
+    assert.equal(posts.at(-1).title, "The Genesis: Why Start a Blog?");
     for (const post of posts) {
       assert.ok(post.content?.length > 0, `post ${post.title} has no content`);
     }
+  });
+});
+
+describe("blog-editorial-style", () => {
+  const db = freshSchema();
+
+  it("AC-5: GET /blog returns the 11 seeded posts by id, highest first", async () => {
+    const { status, body } = await getSeededBlog(db.client);
+    assert.equal(status, 200);
+    assert.deepEqual(
+      body.map((post) => post.id),
+      [11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
+    );
+    assert.equal(body[0].title, "Time to renew my CompTIA certs again");
+    assert.equal(body.at(-1).title, "The Genesis: Why Start a Blog?");
   });
 });

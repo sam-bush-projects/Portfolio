@@ -1,5 +1,9 @@
 import React, { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import "@fontsource-variable/source-serif-4/opsz.css";
+import "@fontsource/ibm-plex-mono/latin-400.css";
+import "@fontsource/ibm-plex-mono/latin-500.css";
+import "./Blog.css";
 
 type BlogPost = {
   id?: number | string;
@@ -96,13 +100,11 @@ const Blog: React.FC = () => {
   }
 
   return (
-    <main id="blog" className="bg-overlay">
-      <h1 className="lg-heading">
-        Tech<span className="text-secondary">Blog</span>
-      </h1>
-      <h2 className="sm-heading">
-        Greetings tech enthusiasts, learners, and fellow explorers!
-      </h2>
+    <main id="blog">
+      <div className="blog-masthead">
+        <h1>TechBlog</h1>
+        <h2>Greetings tech enthusiasts, learners, and fellow explorers!</h2>
+      </div>
 
       {loading ? (
         <p className="blog-status">Loading blog posts...</p>

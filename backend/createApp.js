@@ -9,7 +9,9 @@ function createApp(db) {
 
   app.get("/blog", async (req, res) => {
     try {
-      const result = await db.query("SELECT * FROM blog_posts");
+      const result = await db.query(
+        "SELECT * FROM blog_posts ORDER BY id DESC",
+      );
       res.json(result.rows);
     } catch (err) {
       res.status(500).json({ error: err.message });
