@@ -120,7 +120,40 @@ const headMoves = (n) =>
   }));
 const readFails = (n) => fromRead(n, () => failure("gh: (HTTP 500)"));
 
+const FILES = `${PR}/files`;
+const DEPLOYS = "repos/o/r/actions/workflows/images.yml/runs";
+const EVENTS = "repos/o/r/issues/7/events";
+/** The PR changes these files (a name, or a whole entry), 100 to a page. */
+const files =
+  (...list) =>
+  (data) => {
+    const entries = list.map((f) =>
+      typeof f === "string" ? { filename: f, status: "modified" } : f,
+    );
+    data[PR][0].changed_files = entries.length;
+    data[FILES] = [];
+    for (let i = 0; i < entries.length; i += 100)
+      data[FILES].push(entries.slice(i, i + 100));
+  };
+const runUrl = (id) => `https://github.com/o/r/actions/runs/${id}`;
+/** Finished `Images` push runs on master, newest first: 900, 899, … */
+const deploys =
+  (...conclusions) =>
+  (data) => {
+    const workflow_runs = conclusions.map((conclusion, i) => ({
+      ...ready[DEPLOYS][0].workflow_runs[0],
+      ...{ id: 900 - i, conclusion, html_url: runUrl(900 - i) },
+    }));
+    data[DEPLOYS] = [{ total_count: workflow_runs.length, workflow_runs }];
+  };
+/** The PR's events, oldest first, one array per page. */
+const events =
+  (...pages) =>
+  (data) =>
+    (data[EVENTS] = pages.map((page) => page.map((event) => ({ event }))));
+
 module.exports = {
+  ...{ FILES, DEPLOYS, EVENTS, files, deploys, events, runUrl },
   ...{ both, autoMergeOn, mergeMethod, CCR, cloud, graphqlFails, graphqlError },
   ...{ putFails, headMoves, readFails },
   ...{ ready, PR, RULES, RUNS, STATUS, sha, pr },

@@ -7,6 +7,7 @@
       "draft": false,
       "mergeable": true,
       "auto_merge": null,
+      "changed_files": 1,
       "user": { "login": "dev", "type": "User" },
       "head": {
         "ref": "feature",
@@ -88,6 +89,24 @@
       "statuses": []
     }
   ],
+  "repos/o/r/pulls/7/files": [
+    [{ "filename": "docs/testing.md", "status": "modified" }]
+  ],
+  "repos/o/r/actions/workflows/images.yml/runs": [
+    {
+      "total_count": 1,
+      "workflow_runs": [
+        {
+          "id": 900,
+          "status": "completed",
+          "conclusion": "success",
+          "html_url": "https://github.com/o/r/actions/runs/900",
+          "head_sha": "1b7e4c09d2a5f8364b90ce17a6d3f52e8c04b91a"
+        }
+      ]
+    }
+  ],
+  "repos/o/r/issues/7/events": [[]],
   "graphql": [
     {
       "data": {
