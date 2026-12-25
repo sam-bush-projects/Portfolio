@@ -74,7 +74,7 @@ Put a spec's tests in `describe("<spec-slug>")`, with each test named `it("AC-n:
 | [conflict-autofix](conflict-autofix.md) | harness | root | approved (AC-10 pending after merge) |
 | [connected-tools](connected-tools.md) | harness | root | implemented |
 | [context-budget](context-budget.md) | harness | root | implemented |
-| [desktop-look](desktop-look.md) | feature | root, frontend | approved (AC-5, AC-6 pending, slice 2; AC-7, AC-8 pending, slice 3; AC-9, AC-10 pending, slice 4; AC-11, AC-12 pending, slice 5) |
+| [desktop-look](desktop-look.md) | feature | root, frontend | approved (AC-7, AC-8 pending, slice 3; AC-9, AC-10 pending, slice 4; AC-11, AC-12 pending, slice 5) |
 | [fast-feedback](fast-feedback.md) | harness | root, frontend, backend | implemented |
 | [frontend-image](frontend-image.md) | feature | root, frontend | implemented |
 | [guardrails](guardrails.md) | harness | root | implemented |
