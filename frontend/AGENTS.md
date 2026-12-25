@@ -24,7 +24,7 @@ src/main.tsx          mounts <App /> in StrictMode
 src/App.tsx           ThemeProvider + BrowserRouter + Header + routes + Footer
 src/AppRoutes.tsx     route table: / /about /work /blog /contact /code-of-conduct
 src/theme.ts          MUI theme: use it instead of hard-coded colours
-src/components/       one component per page, plus Header and Footer
+src/components/       one function component per page, plus Header and Footer
 src/components/Blog.css  Blog page styles and the matching menu and footer (imported by Blog.tsx)
 src/**/*.test.tsx    unit tests (Vitest), next to the code they test
 src/test/            test-only helpers and guard tests
@@ -41,7 +41,7 @@ public/               static files copied as-is (portrait, PDF, manifest, CNAME)
 - Blog pagination comes from the `?page=` query parameter, at 6 posts per page. Out-of-range pages are clamped only after the posts load. Clamping earlier turned every deep link into page 1, which was fixed in `test-pyramid`.
 - `Blog.css` keeps its own colours as custom properties on purpose: the Blog page is black on white, and `theme.ts` is the dark theme of the other pages. Its page-wide rules are scoped with `body:has(#blog)`.
 - `typescript` is an npm alias for TypeScript 6 (`@typescript/typescript6`).
-- Production builds this package inside `Dockerfile.front` (`npm run build --workspace frontend`) and nginx serves only `dist/`, with `nginx/default.conf` sending unknown paths to `index.html` and `/api/` to the backend. `tsc -b` typechecks the tests too, so the image build also copies `test-support/` for the shared fixtures. A type error anywhere fails the image build.
+- Production builds this package inside `Dockerfile.front` (`npm run build --workspace frontend`) and nginx serves only `dist/`, with `nginx/templates/default.conf.template` sending unknown paths to `index.html` and `/api/` to the backend. `tsc -b` typechecks the tests too, so the image build also copies `test-support/` for the shared fixtures. A type error anywhere fails the image build.
 - Import images from `src/assets/`: a `"src/assets/..."` string works only on the dev server.
 
 ## Specs
