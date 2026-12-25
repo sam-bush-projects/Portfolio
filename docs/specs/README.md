@@ -77,13 +77,13 @@ Put a spec's tests in `describe("<spec-slug>")`, with each test named `it("AC-n:
 | [image-pipeline](image-pipeline.md) | feature | root | approved (AC-10, AC-11 pending) |
 | [k8s-deploy](k8s-deploy.md) | feature | root, backend | approved (AC-10 pending after merge) |
 | [k8s-hardening](k8s-hardening.md) | feature | root | approved (AC-3 to AC-9 pending, slices 1 to 3) |
-| [lan-address](lan-address.md) | feature | root | implemented |
+| [lan-address](lan-address.md) | feature | root | approved (AC-2 pending) |
 | [learning-loop](learning-loop.md) | harness | root | implemented |
 | [pr-hygiene](pr-hygiene.md) | harness | root | approved (AC-5 pending after merge) |
 | [pr-loop](pr-loop.md) | harness | root | implemented |
 | [pre-push-review](pre-push-review.md) | harness | root | approved (AC-10 pending after merge) |
 | [project-memory](project-memory.md) | harness | root, frontend, backend | implemented |
-| [public-cutover](public-cutover.md) | feature | root | implemented |
+| [public-cutover](public-cutover.md) | feature | root | approved (AC-6 www pending) |
 | [setup-check](setup-check.md) | harness | root | approved (AC-9 pending after merge) |
 | [skills](skills.md) | harness | root | implemented |
 | [specs-first](specs-first.md) | harness | root | implemented |

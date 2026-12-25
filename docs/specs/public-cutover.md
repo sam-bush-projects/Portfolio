@@ -1,5 +1,5 @@
 ---
-status: implemented
+status: approved
 phase: feature
 packages: [root]
 ---
@@ -73,5 +73,5 @@ Deploy job, before `kubectl apply -k`: if `CLOUDFLARE_TUNNEL_TOKEN` is set, run 
 
 ## Results
 
-- **AC-5** (2026-12-24, `Images` run 51463888055 attempt 2 on master): pass. `deploy` created Secret `cloudflared-token`, Deployment `cloudflared` and Ingress `portfolio`; all four rollouts completed and it logged `ok: /` and `ok: /api/blog`. The Cloudflare dashboard showed tunnel `portfolio` Healthy with 2 replicas (cloudflared 2026.12.2) and 2 routes (screenshot from the repo owner).
-- **AC-6** (2026-12-24 08:53 UTC, after human step 6): pass. `https://samuelbush.me/` and `https://www.samuelbush.me/` returned 200 without the GitHub Pages server header, and `/api/blog` returned the 11 posts (checked from another project thread). Cloudflare DNS holds only the two Tunnel records (proxied) and GitHub's verification TXT record.
+- **AC-5** (2026-12-24, `Images` run 51463888055 attempt 2 on master): pass. `deploy` created Secret `cloudflared-token`, Deployment `cloudflared` and Ingress `portfolio`; all four rollouts completed and it logged `ok: /` and `ok: /api/blog`. The Cloudflare dashboard showed tunnel `portfolio` Healthy with 2 connectors (cloudflared 2026.12.2) and 2 routes, `samuelbush.me` and `www.samuelbush.me` (screenshot from the repo owner).
+- **AC-6** (2026-12-25 06:00 UTC, from an Anthropic cloud session, off the home network): pass for the apex. `curl -sI https://samuelbush.me/` returned `HTTP/2 200` with `server: cloudflare` (no `server: GitHub.com`), and `curl -s https://samuelbush.me/api/blog` returned 11 posts. `www.samuelbush.me` (pending): on 2026-12-24 at 08:53 UTC another project session got 200 for `/` without the GitHub Pages header. `www` isn't on this session's network allowlist, so its `/api/blog` check hasn't been run yet.
