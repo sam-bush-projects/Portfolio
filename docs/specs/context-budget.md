@@ -1,5 +1,5 @@
 ---
-status: approved
+status: implemented
 phase: harness
 packages: [root]
 ---
@@ -71,6 +71,7 @@ Slices 2 and 3 are mostly moved lines, which count twice. Slice 1 touches many f
 
 - 2026-12-24 (America/Denver): the owner approved the spec and the slice 1 plan, with both open questions at their defaults.
 - 2026-12-25 (UTC): the owner approved the slice 3 plan. Three older criteria now look for moved text in its new place, recorded here and not in those specs, because a PR may touch only one spec: `pr-loop` AC-8 (CODEOWNERS and the ruleset file in `.claude/rules/pr.md`, the ruleset command in `docs/setup.md`), `pre-push-review` AC-11 (`gh label create ai-review` in `docs/setup.md`) and `connected-tools` AC-5 (the token command in `docs/setup.md`).
+- 2026-12-25 (UTC): the owner approved the slice 4 plan. Limits that share a value or a place share a row, and text that a script's header comment, a skill or a package `AGENTS.md` already gives is cut here.
 
 ## Dependencies
 
