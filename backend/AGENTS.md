@@ -32,6 +32,7 @@ Dockerfile.back   production image (node:26-alpine); built from the repo root: d
 - Requiring `db/index.js` opens a real database connection. Only `app.js` may require it.
 - The frontend calls `/api/blog`. Vite strips `/api` in development, so backend routes have no `/api` prefix.
 - There are no migrations. In production, Postgres runs in the cluster with no persistent storage and loads `db/schema.sql` then `db/seed.sql` on every start. Change posts in `seed.sql`; `test-int/seed.int.test.js` checks it.
+- `GET /blog` returns posts newest first (`ORDER BY id DESC`): posts have no date, and new ones are added at the end of `seed.sql`.
 - The `/test` routes are sample endpoints, not product features.
 - There is no `backend/package-lock.json`. The image runs `npm ci --workspace backend --omit=dev` against the root lockfile, so add or update backend dependencies from the root (`npm install <pkg> --workspace backend`). Only the root `.dockerignore` applies, because the build context is the repo root.
 
@@ -42,3 +43,4 @@ Dockerfile.back   production image (node:26-alpine); built from the repo root: d
 - [test-pyramid](../docs/specs/test-pyramid.md): integration tests and the network guard.
 - [backend-image](../docs/specs/backend-image.md): the image builds from the root lockfile.
 - [k8s-deploy](../docs/specs/k8s-deploy.md): the Kubernetes deploy and the seed.
+- [blog-editorial-style](../docs/specs/blog-editorial-style.md): newest post first.

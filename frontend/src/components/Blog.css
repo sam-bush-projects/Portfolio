@@ -1,0 +1,193 @@
+/* Blog page only: black on white, square corners, hairline rules. */
+#blog,
+body:has(#blog) {
+  --paper: #fff;
+  --ink: #000;
+  --rule: #d9d9d9;
+  --serif: "Source Serif 4 Variable", Georgia, "Times New Roman", serif;
+  --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+body:has(#blog) {
+  background: var(--paper);
+  color: var(--ink);
+}
+body:has(#blog) #root {
+  width: 100%;
+  border: 0;
+  text-align: left;
+}
+main#blog {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 clamp(1.25rem, 4vw, 3rem) 4rem;
+  font-family: var(--serif);
+  letter-spacing: 0;
+}
+
+/* Masthead */
+.blog-masthead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem 3rem;
+  padding: 3.5rem 0 0.75rem;
+  border-bottom: 6px solid var(--ink);
+}
+#blog h1 {
+  margin: 0;
+  color: var(--ink);
+  font: 400 clamp(4rem, 12vw, 9rem) / 1.2 var(--serif);
+  letter-spacing: -0.055em;
+}
+#blog h2 {
+  max-width: 19rem;
+  margin: 0;
+  color: var(--ink);
+  font: 400 0.875rem/1.45 var(--mono);
+  letter-spacing: 0;
+}
+
+/* Stories: a lead, two seconds, then thirds */
+.blog-posts {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0 3rem;
+}
+.post {
+  grid-column: span 2;
+  padding: 1.5rem 0 2.5rem;
+  border-top: 1px solid var(--rule);
+}
+.post h5 {
+  margin: 0 0 0.75rem;
+  font-size: 1.625rem;
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.post p {
+  color: #1a1a1a;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+.post:nth-child(2),
+.post:nth-child(3) {
+  grid-column: span 3;
+}
+.post:nth-child(2) h5,
+.post:nth-child(3) h5 {
+  font-size: 2.25rem;
+  line-height: 1.06;
+}
+.post:first-child {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: 7fr 5fr;
+  gap: 1.25rem 3rem;
+  padding: 2rem 0 3rem;
+  border-top: 0;
+}
+.post:first-child h5 {
+  margin: 0;
+  font-size: clamp(2.5rem, 5.6vw, 4.75rem);
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+}
+.post:first-child p {
+  font-size: 1.25rem;
+}
+
+/* Two left for the last row share it. Three-column widths only. */
+@media not all and (max-width: 900px) {
+  .post:nth-child(4):nth-last-child(2),
+  .post:nth-child(5):last-child {
+    grid-column: span 3;
+  }
+}
+
+/* Status and pagination */
+.blog-status {
+  padding: 2.5rem 0;
+  font-size: 1.625rem;
+}
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding-top: 1.5rem;
+  border-top: 6px solid var(--ink);
+}
+.pagination button {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 500 1rem/1 var(--mono);
+  cursor: pointer;
+}
+.pagination button.is-active,
+.pagination button:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+.pagination button:focus-visible {
+  outline: 3px solid #057dbc;
+  outline-offset: 2px;
+}
+
+/* Site chrome while the blog is open */
+body:has(#blog) #nav-menu-button {
+  border-radius: 0;
+  background: var(--ink);
+  box-shadow: none;
+  color: var(--paper);
+  font: 500 0.875rem/1.75 var(--mono);
+}
+body:has(#blog) #nav-menu .MuiPaper-root {
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  background: var(--paper);
+  box-shadow: none;
+  color: var(--ink);
+}
+body:has(#blog) #nav-menu .MuiMenuItem-root:hover,
+body:has(#blog) #nav-menu .MuiMenuItem-root.Mui-focusVisible {
+  background: var(--ink);
+  color: var(--paper);
+}
+body:has(#blog) #main-footer {
+  padding: 2rem
+    max(clamp(1.25rem, 4vw, 3rem), calc((100vw - 1280px) / 2 + 3rem));
+  background: var(--ink);
+  color: var(--paper);
+  font: 400 0.875rem/1.5 var(--mono);
+}
+
+@media (max-width: 900px) {
+  .post,
+  .post:nth-child(n + 2) {
+    grid-column: span 3;
+  }
+  .post:nth-child(even):last-child {
+    grid-column: 1 / -1;
+  }
+  .post:first-child {
+    grid-column: 1 / -1;
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 600px) {
+  .post,
+  .post:nth-child(n) {
+    grid-column: 1 / -1;
+  }
+  .post:nth-child(n + 2) h5 {
+    font-size: 1.75rem;
+  }
+}

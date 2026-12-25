@@ -209,59 +209,6 @@ main#about {
   border-bottom: #eece1a 5px solid;
 }
 
-main#blog {
-  position: relative;
-  background: url("assets/blog_background.jpg");
-  background-attachment: fixed;
-  background-size: cover;
-}
-
-.blog-posts {
-  display: grid;
-  gap: 30px;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-}
-.post {
-  padding: 1.5rem;
-  background: rgba(81, 81, 81, 0.9);
-  border-bottom: 5px solid #eece1a;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.2);
-}
-.post h5 {
-  margin: 0 0 0.75rem;
-  font-size: 1.1rem;
-}
-.post p {
-  margin: 0;
-  white-space: pre-wrap;
-}
-.blog-status {
-  padding: 1rem 1.25rem;
-  background: rgba(81, 81, 81, 0.9);
-  border-left: 4px solid #eece1a;
-}
-.blog-status-error {
-  border-left-color: #ff6b6b;
-}
-.pagination {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  margin-top: 2rem;
-}
-.pagination button {
-  min-width: 2.5rem;
-  padding: 0.6rem 0.9rem;
-  border: 1px solid #eece1a;
-  background: rgba(81, 81, 81, 0.95);
-  color: #fff;
-  cursor: pointer;
-}
-.pagination button.is-active,
-.pagination button:hover {
-  background: #eece1a;
-  color: #222;
-}
 img[alt="Project"] {
   display: block;
   width: 100%;

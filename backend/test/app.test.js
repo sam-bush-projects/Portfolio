@@ -85,7 +85,7 @@ test("GET /blog returns rows from the database client", async () => {
   const rows = [{ id: 1, title: "Hello" }];
   const db = {
     query: async (sql) => {
-      assert.equal(sql, "SELECT * FROM blog_posts");
+      assert.equal(sql, "SELECT * FROM blog_posts ORDER BY id DESC");
 
       return { rows };
     },
