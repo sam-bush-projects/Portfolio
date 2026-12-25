@@ -1,5 +1,5 @@
 // Compares GitHub's settings with what the repo expects: `npm run setup:check [-- --repo owner/name]`.
-// Checks the ruleset, secret scanning, CodeQL, workflows and `production` secret names, and lists
+// Checks the ruleset, secret scanning, CodeQL, workflows and the deploy's secret names, and lists
 // the live procedures still waiting. Spec: docs/specs/setup-check.md; fixes: docs/setup.md.
 // Read-only (GET calls). Exit 0: nothing fails. Exit 1: a `fail` line. Exit 2: bad arguments or
 // any `gh` error or odd answer, except HTTP 403 or 404 on the CodeQL and secrets calls (`skip`).
@@ -180,12 +180,17 @@ function checkWorkflows(repo) {
   return [result, ["info", "ai-review", state("ai-review")]];
 }
 
+// The deploy job gets the `production` secrets and the repository's own, so either place counts.
 // Names only: GitHub never returns a secret's value.
 function checkSecrets(repo) {
   const name = "production-secrets";
-  const path = `${repo}/environments/production/secrets`;
-  const found = list(path, { key: "secrets", maySkip: true });
-  if (found.denied) return notVisible(name, found);
+  const found = [];
+  for (const place of ["environments/production", "actions"]) {
+    const path = `${repo}/${place}/secrets`;
+    const secrets = list(path, { key: "secrets", maySkip: true });
+    if (secrets.denied) return notVisible(name, secrets);
+    found.push(...secrets);
+  }
   const read = readFileSync(IMAGES, "utf8").match(/(?<=\bsecrets\.)\w+/g);
   const has = new Set([...found.map((s) => s.name), "GITHUB_TOKEN"]);
   const missing = [...new Set(read)].filter((secret) => !has.has(secret));
