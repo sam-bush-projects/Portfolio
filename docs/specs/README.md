@@ -91,3 +91,4 @@ Put a spec's tests in `describe("<spec-slug>")`, with each test named `it("AC-n:
 | [subagents](subagents.md) | harness | root | implemented |
 | [test-pyramid](test-pyramid.md) | harness | root, frontend, backend | implemented |
 | [vertical-slices](vertical-slices.md) | harness | root | implemented |
+| [work-projects](work-projects.md) | feature | root, frontend | implemented |
