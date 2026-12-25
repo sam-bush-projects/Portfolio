@@ -2,28 +2,17 @@
 body:has(#blog) {
   background: #18181c;
 }
-body:has(#blog) #root {
-  width: 100%;
-  border: 0;
-}
-main#blog {
-  width: 100%;
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 6rem 1.25rem 4rem;
-  text-align: left;
-}
+/* Same type as .lg-heading and .sm-heading in App.css. */
 #blog h1 {
-  margin: 0 0 0.5rem;
-  color: #fff;
-  font-size: clamp(2.5rem, 6vw, 4rem);
-  font-weight: 700;
-  line-height: 1.15;
+  font-size: clamp(2.75rem, 8vw, 4rem);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
 }
 #blog h2 {
-  margin: 0 0 2.5rem;
-  color: #d0d0d5;
-  font-size: 1.35rem;
+  margin: 0.75rem 0 2rem;
+  color: #d8d8dc;
+  font-size: clamp(1.15rem, 3vw, 1.4rem);
   line-height: 1.4;
 }
 
@@ -82,8 +71,11 @@ main#blog {
 
 /* One post */
 #blog.blog-post {
-  max-width: 48rem;
   overflow-wrap: anywhere;
+}
+/* On the text, not on main: main's side padding grows with the window. */
+#blog.blog-post > * {
+  max-width: 45rem;
 }
 #blog.blog-post h1 {
   margin-bottom: 2rem;
