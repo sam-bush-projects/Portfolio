@@ -3,7 +3,15 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import AppRoutes from "./AppRoutes";
 
-const PATHS = ["/", "/about", "/work", "/blog", "/contact", "/code-of-conduct"];
+const PATHS = [
+  "/",
+  "/about",
+  "/work",
+  "/blog",
+  "/blog/2",
+  "/contact",
+  "/code-of-conduct",
+];
 
 describe("test-pyramid", () => {
   beforeEach(() => {
