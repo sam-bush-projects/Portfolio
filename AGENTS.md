@@ -70,6 +70,7 @@ docs/specs/      specs: one per feature or harness layer
 .github/         CI workflows (incl. ai-review.yml), CODEOWNERS, rulesets/, dependabot, Copilot pointer files
 playwright/      e2e tests; import test/expect from playwright/fixtures.ts
 docs/testing.md  test tiers and rules
+docs/cluster-access.md  how a human limits CI's cluster access
 docs/setup.md    ledger of human-only steps, with how to verify each
 docs/retros/     monthly retros and the lessons log
 compose.test.yml local Postgres 16 for integration tests
@@ -80,6 +81,7 @@ nginx/templates/default.conf.template  nginx config: SPA fallback, /api/ proxy; 
 .dockerignore    keeps node_modules, dist, .git and .env files out of image builds
 docker-compose.yml compose file for running both images locally (tag from IMAGE_TAG)
 k8s/             Kustomize manifests for namespace portfolio: postgres (seeded from backend/db/), backend, frontend, cloudflared, Ingress
+k8s-admin/       namespace and deploy identity; a human applies it, never CI
 .mcp.json        read-only MCP servers (GitHub, Playwright)
 ```
 

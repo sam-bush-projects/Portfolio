@@ -2,6 +2,7 @@
 paths:
   - ".github/workflows/images.yml"
   - "k8s/**"
+  - "k8s-admin/**"
   - "nginx/**"
   - "Dockerfile.front"
   - "backend/Dockerfile.back"
@@ -22,6 +23,6 @@ Detail behind the Deploy section of `AGENTS.md`. Specs: `docs/specs/image-pipeli
 
 All four Deployments and the smoke stack run non-root with a read-only root and no capabilities (spec: `docs/specs/k8s-hardening.md`); a new writable path needs an `emptyDir` in `k8s/` and a matching `tmpfs` in `compose.smoke.yml`.
 
-PR runs only build and smoke-test; they never log in, push or deploy. Rollback: `kubectl -n portfolio rollout undo deployment/frontend` (and `deployment/backend`, `deployment/postgres` or `deployment/cloudflared`), or re-run `Images` on an older `master` commit. Re-runs work only for commits from the 2026-12-23 registry move on; earlier ones push to `ghcr.io/sbush92` and fail. Keep the old `ghcr.io/sbush92` packages public until no rollback needs them. Public traffic for samuelbush.me comes in through a Cloudflare Tunnel (`cloudflared`, two pods) to Traefik and the Ingress `portfolio`; no router ports are open (spec: `docs/specs/public-cutover.md`). The public hostnames, cutover and rollback are set in the Cloudflare dashboard. Postgres keeps no data of its own: every new pod loads `backend/db/schema.sql` and `seed.sql`, so a new blog post is a PR to `seed.sql`.
+PR runs only build and smoke-test; they never log in, push or deploy. Rollback: `kubectl -n portfolio rollout undo deployment/frontend` (and `deployment/backend`, `deployment/postgres` or `deployment/cloudflared`; needs an admin login, see `docs/cluster-access.md`), or re-run `Images` on an older `master` commit. Re-runs work only for commits from the 2026-12-23 registry move on; earlier ones push to `ghcr.io/sbush92` and fail. Keep the old `ghcr.io/sbush92` packages public until no rollback needs them. Public traffic for samuelbush.me comes in through a Cloudflare Tunnel (`cloudflared`, two pods) to Traefik and the Ingress `portfolio`; no router ports are open (spec: `docs/specs/public-cutover.md`). The public hostnames, cutover and rollback are set in the Cloudflare dashboard. Postgres keeps no data of its own: every new pod loads `backend/db/schema.sql` and `seed.sql`, so a new blog post is a PR to `seed.sql`.
 
-**Human setup (once):** the Production deploy table in `docs/setup.md`. Agents never set secrets or touch the cluster.
+**Human setup (once):** the Production deploy table in `docs/setup.md`. A human applies `k8s-admin/` (the `github-deploy` identity) with `docs/cluster-access.md`; CI never does. Agents never set secrets or touch the cluster.
