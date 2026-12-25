@@ -1,5 +1,5 @@
 ---
-status: approved
+status: implemented
 phase: harness
 packages: [root]
 ---
@@ -95,6 +95,7 @@ The secret stays unset until slice 3 is merged, so slices 1 and 2 do nothing on 
 - 2026-12-24 (slice 4, approved by Sam with the plan): the index check also fails without the `<!-- prettier-ignore -->` line or with a padded header, because Prettier would otherwise pad every row again.
 - 2026-12-25 (from the live test): when a PR isn't fixed, the last step of `fix` prints Claude's last message and the actions the permission rules denied. The action hides both, so the cause couldn't be found. Not part of the approved plan; Sam sees it in the PR.
 - 2026-12-25 (from the live test): the prompt says to change files only with the `Edit` tool. Claude rewrote a short file with a shell redirect, then with `Write`. AC-6 allows neither, so it gave up and the PR was labelled. The permissions stay as they are.
+- 2026-12-24 (slice 3, from the review, not part of the approved plan): `retro:collect` doesn't count the workflow's own `<!-- conflict-autofix -->` comment as a review round, although `github-actions[bot]` writes both.
 
 ## Dependencies
 
@@ -114,3 +115,9 @@ To turn it off: `gh workflow disable conflict-autofix.yml --repo sam-bush-projec
 ## Results
 
 Live-procedure results, recorded after merge.
+
+- **AC-10, 2026-12-25: passed**, with scratch PRs #221 (A), #222 (B) and #223 (C). It took two fixes, so B and C passed in different runs.
+  - [Run 51849565583](https://github.com/sam-bush-projects/Portfolio/actions/runs/51849565583), green: C got the label and one comment, and no push. B was labelled instead of fixed. #242 made the log show why, and #243 fixed it (see Decisions).
+  - [Run 51853685860](https://github.com/sam-bush-projects/Portfolio/actions/runs/51853685860), green, after #243 merged: B got merge commit `d5a2925e` by `claude[bot]`, which GitHub shows as Verified, with both lines kept. Its CI started and passed, and it merged through the queue.
+  - [Run 51854489576](https://github.com/sam-bush-projects/Portfolio/actions/runs/51854489576), after B merged: `PR 223 skipped: labelled conflict-autofix-failed`.
+  - Earlier runs, with a token that didn't work: the job failed and labelled nothing, as AC-7 says.
