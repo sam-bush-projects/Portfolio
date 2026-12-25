@@ -70,6 +70,7 @@ Slices 2 and 3 are mostly moved lines, which count twice. Slice 1 touches many f
 ## Decisions
 
 - 2026-12-24 (America/Denver): the owner approved the spec and the slice 1 plan, with both open questions at their defaults.
+- 2026-12-25 (UTC): the owner approved the slice 3 plan. Three older criteria now look for moved text in its new place, recorded here and not in those specs, because a PR may touch only one spec: `pr-loop` AC-8 (CODEOWNERS and the ruleset file in `.claude/rules/pr.md`, the ruleset command in `docs/setup.md`), `pre-push-review` AC-11 (`gh label create ai-review` in `docs/setup.md`) and `connected-tools` AC-5 (the token command in `docs/setup.md`).
 
 ## Dependencies
 
@@ -78,4 +79,6 @@ Slices 2 and 3 are mostly moved lines, which count twice. Slice 1 touches many f
 
 ## Results
 
-AC-5 is recorded here after slice 2 merges.
+| AC   | Result                                                                                                                                                                                                                                               |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AC-5 | ✅ 2026-12-25 UTC, a new Claude Code cloud thread on `master` at b36d809. Reading `.claude/hooks/merge-guard.cjs` with the Read tool added the text of `.claude/rules/hooks.md` to the context. Nothing had asked for that file or opened it before. |

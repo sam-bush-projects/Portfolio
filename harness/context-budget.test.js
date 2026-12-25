@@ -269,4 +269,24 @@ describe("context-budget", () => {
     assert.ok(cap <= 26500, `AGENTS.md size row is ${cap}`);
     assert.deepEqual(check(repoRoot), []);
   });
+
+  it("AC-6: Pull requests, Deploy and Connected tools point to their detail, under the 22000 cap", () => {
+    const text = readText("AGENTS.md");
+    for (const [heading, file] of [
+      ["Pull requests", rulePath("pr")],
+      ["Deploy", rulePath("deploy")],
+      ["Connected tools", "docs/setup.md"],
+    ]) {
+      assert.ok(
+        section(text, heading).includes(`\`${file}\``),
+        `${heading} does not name ${file}`,
+      );
+    }
+    const deploy = section(text, "Deploy").replace(/\s+/g, " ");
+    assert.match(deploy, /merging deploys/i);
+    assert.match(deploy, /agents never [^.]*touch the cluster/i);
+    const cap = readLimit(text, "AGENTS.md size");
+    assert.ok(cap <= 22000, `AGENTS.md size row is ${cap}`);
+    assert.deepEqual(check(repoRoot), []);
+  });
 });
