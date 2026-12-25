@@ -1,5 +1,5 @@
 ---
-status: draft
+status: implemented
 phase: feature
 packages: [root]
 ---
@@ -62,10 +62,12 @@ MetalLB assigns 192.168.86.240 and announces it on the LAN, so `http://192.168.8
 
 - 2026-12-17: Give the site its own LAN address, MetalLB 192.168.86.240, rather than a NodePort. By the repo owner (Sam, in the cutover-plan thread).
 
+- 2026-12-25: Spec approved as merged in PR 192, by the repo owner (Sam, in the cutover-plan thread).
+
 ## Dependencies
 
 - [k8s-deploy](k8s-deploy.md): the manifests and deploy job this extends.
 
 ## Results
 
-Live-procedure results, recorded after merge.
+- **AC-2** (2026-12-21, after PR 192 and the test nginx holding the address was removed): pass. `frontend-lan` has EXTERNAL-IP 192.168.86.240, and `/` and `/blog` on `http://192.168.86.240` returned 200 from the LAN (checked from the cluster-setup thread).
