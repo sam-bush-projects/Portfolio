@@ -1,0 +1,20 @@
+---
+paths:
+  - ".github/**"
+  - "scripts/{pr-queue,pr-spec-path,conflict-autofix,setup-check}.mjs"
+  - "scripts/push-merge.sh"
+  - "harness/{pr-*,conflict-autofix*,check-workflow}.test.js"
+---
+
+# Pull requests
+
+Detail behind the Pull requests section of `AGENTS.md`. Specs: `docs/specs/pr-loop.md`, `docs/specs/pre-push-review.md`, `docs/specs/conflict-autofix.md`. The commands for every human step are in `docs/setup.md`.
+
+- **Size:** `open-pr` runs `npm run slice:size` before the commit and stops to ask a human over the hard cap or with two specs.
+- **Review in session:** the `reviewer` gets only the spec path and `origin/master`. The `review-gate` hook denies a push without a passing review of exactly the pushed content.
+- **AI reviewer (opt-in):** `ai-review.yml` runs the `reviewer` agent when a human adds the `ai-review` label to a non-draft PR from this repository, and posts exactly one comment. To review again, remove the label and add it back. It is read-only: 30 turns, `opus`, and only read, `git diff/log/show`, `gh pr diff` and `gh pr comment`. Without an `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN` repository secret it skips with a notice and stays green. Fix its blocking findings; reply to the rest. A human creates the label once.
+- **Conflict autofix:** after each merge, `conflict-autofix.yml` has Claude merge `master` into the open PRs that now conflict and pushes a signed merge commit. It never touches PRs from forks or `master`. A PR it can't fix gets the `conflict-autofix-failed` label and a comment, and is skipped until the label is removed (`open-pr`); `no-conflict-autofix` skips a PR for good. It is off until a human does its steps, which also say how to turn it off.
+- **CODEOWNERS:** `.github/CODEOWNERS` requests a review from @sbush92. Nothing requires it.
+- **Ruleset:** `.github/rulesets/master.json` is the `master` branch ruleset: PRs only, signed commits, no force-push or deletion, and `check`, `integration` and `e2e` must pass. A human applies it, then deletes any older ruleset.
+- **Merge queue:** `master` has one. Every workflow behind a required check also triggers on `merge_group`; without it, queued PRs wait until the queue drops them.
+- **CodeQL:** default setup, a repository setting (Settings → Code security → CodeQL analysis). A human changes it when a PR adds or removes a language.
