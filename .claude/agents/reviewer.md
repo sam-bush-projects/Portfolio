@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: Use after the implementer. Reviews the branch diff against one spec with fresh eyes and returns blocking, should-fix and nit findings plus an AC → proving-test table. Read-only.
+description: Use after the refactorer. Reviews the branch diff against one spec with fresh eyes and returns blocking, should-fix and nit findings plus an AC → proving-test table. Read-only.
 tools: Read, Grep, Glob, Bash
 model: opus
 maxTurns: 30
