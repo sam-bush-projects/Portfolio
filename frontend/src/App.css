@@ -163,7 +163,8 @@ header {
 .site-links a[aria-current="page"] {
   border-bottom-color: #eece1a;
 }
-.site-bar a:focus-visible {
+.site-bar a:focus-visible,
+main .actions a:focus-visible {
   outline: 2px solid #eece1a;
   outline-offset: 4px;
 }
@@ -191,6 +192,15 @@ main {
   background: #18181c;
   color: #b4b4bb;
   font-size: 0.875rem;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+main .actions a {
+  text-transform: none;
 }
 main .icons {
   margin-top: 1rem;
@@ -327,4 +337,7 @@ main#code-of-conduct {
   background: url("assets/code_of_conduct_background.jpg");
   background-attachment: fixed;
   background-size: cover;
+}
+main#code-of-conduct h1.lg-heading {
+  margin-bottom: 1.5rem;
 }
