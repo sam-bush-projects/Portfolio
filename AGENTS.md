@@ -220,7 +220,7 @@ Hooks prevent accidents; they are not a security boundary.
 Set in `.claude/settings.json`. Read `.claude/rules/guardrails.md` before changing them, or when a command is blocked: it has the exact permission rules, hidden credentials, commands that run outside the sandbox, Linux setup and known gaps, `pr:queue`'s included.
 
 - **Sandbox.** Shell commands may write only in the repo and `$TMPDIR`, and reach only npm and GitHub hosts; any other host asks a human. It fails closed, and commands can't retry outside it.
-- **Permission rules.** Edits to harness files, CI and `backend/db/` ask a human.
+- **Permission rules.** Edits to `.claude/` config, CI, `.githooks/`, `.mcp.json` and `backend/db/` ask a human.
 - **`agent-scope`.** Planner and reviewer edit nothing; test-writer only tests and fixtures; implementer anything but tests, fixtures and specs. A subagent's shell commands aren't covered.
 - **Credential scan.** `npm run check` fails on token, key and URL-password shapes in any tracked file. GitHub secret scanning and push protection are on; keep them on.
 

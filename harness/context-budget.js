@@ -68,7 +68,8 @@ function checkRereads(root, file) {
 function rulePaths(markdown) {
   try {
     const { paths } = frontmatter(markdown);
-    return Array.isArray(paths) ? paths : [];
+    const isList = Array.isArray(paths);
+    return isList && paths.every((p) => typeof p === "string") ? paths : [];
   } catch {
     return []; // invalid YAML
   }
