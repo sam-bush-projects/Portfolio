@@ -15,7 +15,7 @@ description: Use when a feature, fix or harness layer needs a spec before any co
 
 ## Steps
 
-1. Pick a short kebab-case slug. Check `docs/specs/` has no spec for it already; if one exists, update that instead.
+1. Pick a short kebab-case slug. Check `docs/specs/` has no spec for it already; if one exists, update that instead. Look in `docs/briefs/` for a brief on the topic and use it only when it says `status: agreed`, and don't ask again what it settles. With no agreed brief, work from the request.
 2. Copy `docs/specs/_template.md` to `docs/specs/<slug>.md`. Set the frontmatter to `status: draft`, the `phase` (`harness` or `feature`) and the `packages` it touches.
 3. Fill every section:
    - **Problem**: what is wrong or missing today, and who it affects.
@@ -24,6 +24,9 @@ description: Use when a feature, fix or harness layer needs a spec before any co
    - **Acceptance criteria**: `AC-1` to `AC-n`, each Given / When / Then with an observable value, failure paths included, each ending in `Proof: <test file>` or `Live procedure`. Pick the lowest test tier that proves it.
    - **Open questions**: each with the default used unless a human decides otherwise.
    - **Dependencies** and an empty **Results**.
+
+   With an agreed brief, copy its decisions into **Decisions**. Turn each of its assumptions into an open question with that assumption as the default. Link the brief under **Dependencies**. The brief is staged with the spec in slice 1's PR.
+
 4. Group the criteria into slices and fill the `## Slices` table: one slice per PR. Slice 1 is the walking skeleton, the thinnest path that touches every part the spec needs. Keep each slice within the `AGENTS.md` Limits (core lines and criteria), and list each AC by name (`AC-1, AC-2`), never as a range. Check each slice for the size signs; split or merge one that shows a sign, or say under the table why it stays. See Slice rules in `docs/specs/README.md`.
 5. Add a row to the index table in `docs/specs/README.md`, in slug order, on one line with no padding: spec link, phase, packages, `draft`.
 6. Run `npm run check`. The harness tests check the frontmatter, the index row, the criteria format and the Slices table.
@@ -38,7 +41,7 @@ description: Use when a feature, fix or harness layer needs a spec before any co
 
 ## Stop and report if
 
-- The request is too vague to write observable criteria: ask the questions instead of guessing.
+- The request is too vague to write observable criteria: suggest `grill-me` once, and otherwise ask the questions instead of guessing.
 - The work conflicts with the Boundaries or Dependency rules in `AGENTS.md`.
 - An existing spec already covers the work.
 - A slice is over a limit in `AGENTS.md` and can't be split.
