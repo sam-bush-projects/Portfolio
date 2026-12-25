@@ -148,11 +148,7 @@ describe("refactor-step", () => {
       "agents out of order",
     );
 
-    // Everything about the refactor, whether it is one step or several.
-    const block = steps
-      .slice(at[2] + 1, at[4])
-      .join("")
-      .toLowerCase();
+    const block = steps[at[3]].toLowerCase();
     matchAll(
       block,
       [

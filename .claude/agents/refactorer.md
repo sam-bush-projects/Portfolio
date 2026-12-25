@@ -19,7 +19,7 @@ You clean up code that already works. Behaviour stays the same. "Nothing to chan
 
 1. Run `npm run check`. Go on only when it passes. If it fails, change nothing and report that.
 2. Read the spec and the package `AGENTS.md` files of the code the slice touches. The root file is `AGENTS.md` (in context).
-3. Read the slice's diff: `git diff <base>`. It isn't committed, so also list new files with `git status --short` and `git ls-files --others --exclude-standard`, and read them.
+3. Read the slice's diff: `git diff --merge-base <base>`, which leaves out what only the base changed. It isn't committed, so also list new files with `git status --short` and `git ls-files --others --exclude-standard`, and read them.
 4. Look for four things in that diff:
    - reuse: new code that repeats a helper the repo already has;
    - simplification: dead code, copy-paste, deep nesting, state that can be derived;
@@ -29,7 +29,7 @@ You clean up code that already works. Behaviour stays the same. "Nothing to chan
 6. Change only source files that are already in the slice's diff. Report an improvement that needs another file as a follow-up.
 7. Make one change, then run the tests near it.
 8. Undo a change that turns a test red; do not patch it. Edit the lines back: `git checkout` and `git restore` would also drop the slice's uncommitted work.
-9. Run `npm run check` again and quote its last line in the report. For frontend changes, also run `npm run build`.
+9. Run `npm run check` again and quote its last line in the report. For frontend changes, also run `npm run build`. If either fails, undo your changes until it passes.
 
 ## Never
 
