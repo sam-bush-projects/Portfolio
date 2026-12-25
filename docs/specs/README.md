@@ -66,7 +66,7 @@ Put a spec's tests in `describe("<spec-slug>")`, with each test named `it("AC-n:
 | --- | --- | --- | --- |
 | [agent-commits](agent-commits.md) | harness | root | implemented |
 | [agent-queue](agent-queue.md) | harness | root | implemented |
-| [api-rate-limit](api-rate-limit.md) | feature | backend | approved (AC-4 pending after merge) |
+| [api-rate-limit](api-rate-limit.md) | feature | backend | implemented |
 | [backend-image](backend-image.md) | feature | root, backend | approved (AC-6, AC-7 pending; AC-8 after merge) |
 | [blog-editorial-style](blog-editorial-style.md) | feature | frontend, backend | implemented |
 | [compose-restart](compose-restart.md) | feature | root | approved (AC-2 pending after merge) |
