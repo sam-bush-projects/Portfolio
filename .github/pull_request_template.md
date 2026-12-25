@@ -21,6 +21,7 @@ Slice: <n> of <m>
 <!-- Each command with its result, including the last line of `npm run check`. -->
 
 - `npm run check` →
+- Security review: <!-- pass, not needed, or accepted by <name>: <finding> -->
 
 ## Risks
 

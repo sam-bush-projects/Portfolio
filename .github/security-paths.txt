@@ -1,0 +1,28 @@
+# Sensitive paths: a change to one needs /security-review before the push (`npm run review:verdicts`).
+# One glob per line, from the repo root: `*` and `?` stay inside a folder, `**` crosses folders.
+# Other characters are literal: write a folder as `folder/**`. Markdown and tests never count,
+# except test-like names under .github/ and .claude/.
+
+# Workflows
+.github/workflows/**
+.github/actions/**
+.github/rulesets/**
+.github/security-paths.txt
+
+# Agent guardrails
+.claude/hooks/**
+.claude/settings*.json
+.mcp.json
+.githooks/**
+scripts/**
+
+# API and database
+backend/**
+
+# Deploy
+k8s/**
+k8s-admin/**
+nginx/**
+**/Dockerfile*
+**/*compose*.yml
+**/*compose*.yaml
