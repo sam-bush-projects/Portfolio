@@ -93,6 +93,7 @@ The secret stays unset until slice 3 is merged, so slices 1 and 2 do nothing on 
 - 2026-12-24 (slice 3, approved by Sam with the plan): `push-merge.sh` saves its last refusal next to itself. If GitHub refused to upload, create, sign or move to the commit, the job fails with that reason and labels nothing, because the PR isn't at fault. The job token gets `pull-requests: write` for the label and comment.
 - 2026-12-24 (slice 3, from the review, not part of the approved plan): `push-merge.sh` also refuses a workflow file that both sides changed. The Claude app can't push new workflow content, so GitHub would refuse it on every merge and the PR would never get its label.
 - 2026-12-24 (slice 4, approved by Sam with the plan): the index check also fails without the `<!-- prettier-ignore -->` line or with a padded header, because Prettier would otherwise pad every row again.
+- 2026-12-25 (from the live test): when a PR isn't fixed, the last step of `fix` prints Claude's last message and the actions the permission rules denied. The action hides both, so the cause couldn't be found.
 
 ## Dependencies
 

@@ -487,6 +487,18 @@ describe("conflict-autofix", () => {
       assertUntouched(finishing(t)(given), label);
   });
 
+  it("AC-7: an unfixed PR's log says what Claude was denied and what it said, never as a workflow command", (t) => {
+    const denied = { tool_name: "Bash", tool_input: { command: "ls" } };
+    const log = [
+      { type: "result", result: "no\n::stop", permission_denials: [denied] },
+    ];
+    for (const outcome of ["success", "failure"]) {
+      const { stdout } = finishing(t)({ outcome, log });
+      assert.match(stdout, /^claude denied: Bash .*"ls"/m, outcome);
+      assert.match(stdout, /^claude said: no\nclaude ::stop$/m, outcome);
+    }
+  });
+
   it("AC-7: a refusal by GitHub fails the job with its reason; any other refusal is reported and labelled", (t) => {
     const github = "GitHub: GitHub did not sign the commit (not verified)";
     const refused = finishing(t)({ reason: github });
