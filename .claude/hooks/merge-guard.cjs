@@ -25,7 +25,7 @@ const MESSAGES = {
   auto: `auto-merge is for a human. Leave the merge to a human. ${QUEUE_HINT}`,
   queue: `adding to the merge queue is for a human. ${QUEUE_HINT}`,
   hidden:
-    "a GraphQL query must be in the command, not in a file or on stdin, so it can be checked. Pass it with -f query='…'.",
+    "a GraphQL query must be in the command, not in a file, a variable or on stdin, so it can be checked. Pass it with -f query='…'.",
   approve:
     "approving is for a human. Comment instead (gh pr review --comment).",
   default:
@@ -202,9 +202,8 @@ function checkGh(args, command) {
     throw new Denied(args.includes("--auto") ? "auto" : "merge", command);
   }
   if (group === "pr" && sub === "review") {
-    if (
-      args.some((a) => a === "--approve" || /^-[A-Za-z]*a[A-Za-z]*$/.test(a))
-    ) {
+    // -a may follow the other switches (-c, -r) and be joined to a value: -abok.
+    if (args.some((a) => /^(--approve(=|$)|-[cr]*a)/.test(a))) {
       throw new Denied("approve", command);
     }
   }
@@ -257,7 +256,7 @@ function parseApiArgs(args) {
     } else if (arg.startsWith("-")) {
       const at = [...arg].findIndex((letter) => letter in API_SHORT);
       if (at === -1) continue;
-      const value = arg.slice(at + 1).replace(/^=/, "");
+      const value = arg.slice(at + 1).replace(/^=(?=.)/s, "");
       options.push([API_SHORT[arg[at]], value || (args[(i += 1)] ?? "")]);
     } else {
       words.push(arg);
@@ -268,7 +267,8 @@ function parseApiArgs(args) {
 
 function checkGhApi(args, command) {
   const { words, options } = parseApiArgs(args);
-  const endpoint = words[1]; // words[0] is `api`
+  // The endpoint may come before the word `api`: gh -i <endpoint> api.
+  const endpoint = words.find((_, i) => i !== words.indexOf("api"));
   if (!endpoint) return;
   const valuesOf = (...names) =>
     options.filter(([name]) => names.includes(name)).map(([, value]) => value);
@@ -294,8 +294,8 @@ function checkGhApi(args, command) {
     if (body.includes(LABEL) && /addLabelsToLabelable/.test(body)) {
       throw new Denied("label", command);
     }
-    // Only -F/--field reads a file for `@name`; -f sends the text as it is.
-    if (fromFile || valuesOf("field").some((f) => f.startsWith("query=@"))) {
+    // query=@file, or a query the shell fills in: "$(cat q.graphql)", "$QUERY".
+    if (fromFile || fields.some((f) => /^query=\s*[@$]/.test(f))) {
       throw new Denied("hidden", command);
     }
     return;
