@@ -3,6 +3,7 @@
 // branch, force-pushing, the migration-reviewed label, and skipping the
 // pre-commit hook. An agent queues a PR only with `npm run pr:queue`.
 // Fails closed: any internal error blocks the call (exit 2).
+// Known gap: a REST body read from a file (`gh api …/reviews --input x.json`).
 // Hooks prevent accidents; they are not a security boundary.
 // Spec: docs/specs/hooks.md
 "use strict";
@@ -23,6 +24,8 @@ const MESSAGES = {
   merge: `merging is for a human. Hand the PR over; a human merges after every check has finished. ${QUEUE_HINT}`,
   auto: `auto-merge is for a human. Leave the merge to a human. ${QUEUE_HINT}`,
   queue: `adding to the merge queue is for a human. ${QUEUE_HINT}`,
+  hidden:
+    "a GraphQL query must be in the command, not in a file or on stdin, so it can be checked. Pass it with -f query='…'.",
   approve:
     "approving is for a human. Comment instead (gh pr review --comment).",
   default:
@@ -178,33 +181,38 @@ function checkPush(args, cwd, command) {
 
 // --- gh --------------------------------------------------------------------
 
-const GH_GLOBAL_WITH_VALUE = new Set(["-R", "--repo", "--hostname"]);
-// The same flags with the value in one word: -Ro/r, --repo=o/r.
-const GH_GLOBAL_ONE_WORD = /^(-R.|--(repo|hostname)=)/;
+// gh looks for the command name before it knows the command's flags, so it
+// skips the word after a bare `-x` or `--word`: `gh pr --squash 12 merge` merges.
+const BARE_FLAG = /^(-[^-=]|--[^=]+)$/;
 
-function checkGh(args, command) {
-  const words = [];
+function commandNames(args) {
+  const names = [];
   for (let i = 0; i < args.length; i += 1) {
-    if (GH_GLOBAL_WITH_VALUE.has(args[i])) i += 1;
-    else if (!GH_GLOBAL_ONE_WORD.test(args[i])) words.push(args[i]);
+    if (BARE_FLAG.test(args[i])) i += 1;
+    else if (!args[i].startsWith("-")) names.push(args[i]);
   }
-  const [group, sub, ...rest] = words;
+  return names;
+}
+
+// The flags of a command may come before its name, so the rules read all args.
+function checkGh(args, command) {
+  const [group, sub] = commandNames(args);
   if (group === "pr" && sub === "merge") {
-    if (rest.includes("--disable-auto")) return;
-    throw new Denied(rest.includes("--auto") ? "auto" : "merge", command);
+    if (args.includes("--disable-auto")) return;
+    throw new Denied(args.includes("--auto") ? "auto" : "merge", command);
   }
   if (group === "pr" && sub === "review") {
     if (
-      rest.some((a) => a === "--approve" || /^-[A-Za-z]*a[A-Za-z]*$/.test(a))
+      args.some((a) => a === "--approve" || /^-[A-Za-z]*a[A-Za-z]*$/.test(a))
     ) {
       throw new Denied("approve", command);
     }
   }
   if ((group === "pr" || group === "issue") && sub === "edit") {
-    for (let i = 0; i < rest.length; i += 1) {
+    for (let i = 0; i < args.length; i += 1) {
       let labels = null;
-      if (rest[i] === "--add-label") labels = rest[i + 1] ?? "";
-      else if (rest[i].startsWith("--add-label=")) labels = rest[i].slice(12);
+      if (args[i] === "--add-label") labels = args[i + 1] ?? "";
+      else if (args[i].startsWith("--add-label=")) labels = args[i].slice(12);
       if (
         labels !== null &&
         labels
@@ -216,50 +224,66 @@ function checkGh(args, command) {
       }
     }
   }
-  if (group === "api") checkGhApi(words.slice(1), command);
+  if (group === "api") checkGhApi(args, command);
 }
 
-const API_OPTS_WITH_VALUE = new Set([
-  "-X",
-  "--method",
-  "-H",
-  "--header",
-  "-q",
-  "--jq",
-  "-t",
-  "--template",
-  "--input",
-  "-p",
-  "--preview",
-  "--cache",
+// The `gh api` flags that take a value; any other flag is a switch.
+const API_SHORT = {
+  X: "method",
+  f: "raw-field",
+  F: "field",
+  H: "header",
+  q: "jq",
+  t: "template",
+  p: "preview",
+};
+const API_LONG = new Set([
+  ...Object.values(API_SHORT),
+  "input",
+  "cache",
+  "hostname",
 ]);
-const API_FIELD_OPTS = new Set(["-f", "--raw-field", "-F", "--field"]);
 
-function checkGhApi(args, command) {
-  let method = null;
-  let endpoint = null;
-  const fields = [];
+/** Read `gh api` args as gh does: `-X PUT`, `-XPUT`, `-iX=PUT`, `--method=PUT`. */
+function parseApiArgs(args) {
+  const words = [];
+  const options = [];
   for (let i = 0; i < args.length; i += 1) {
     const arg = args[i];
-    if (arg === "-X" || arg === "--method") {
-      method = (args[i + 1] ?? "").toUpperCase();
-      i += 1;
-    } else if (arg.startsWith("--method=")) {
-      method = arg.slice(9).toUpperCase();
-    } else if (API_FIELD_OPTS.has(arg)) {
-      fields.push(args[i + 1] ?? "");
-      i += 1;
-    } else if (API_OPTS_WITH_VALUE.has(arg)) {
-      i += 1;
-    } else if (!arg.startsWith("-") && endpoint === null) {
-      endpoint = arg;
+    if (arg.startsWith("--")) {
+      const [, name, value] = /^--([^=]*)(?:=(.*))?$/s.exec(arg);
+      if (value !== undefined) options.push([name, value]);
+      else if (API_LONG.has(name)) options.push([name, args[(i += 1)] ?? ""]);
+    } else if (arg.startsWith("-")) {
+      const at = [...arg].findIndex((letter) => letter in API_SHORT);
+      if (at === -1) continue;
+      const value = arg.slice(at + 1).replace(/^=/, "");
+      options.push([API_SHORT[arg[at]], value || (args[(i += 1)] ?? "")]);
+    } else {
+      words.push(arg);
     }
   }
-  if (!endpoint) return;
-  method ??= fields.length > 0 ? "POST" : "GET";
-  const body = fields.join("\n");
+  return { words, options };
+}
 
-  if (endpoint === "graphql") {
+function checkGhApi(args, command) {
+  const { words, options } = parseApiArgs(args);
+  const endpoint = words[1]; // words[0] is `api`
+  if (!endpoint) return;
+  const valuesOf = (...names) =>
+    options.filter(([name]) => names.includes(name)).map(([, value]) => value);
+  const fields = valuesOf("raw-field", "field");
+  const fromFile = valuesOf("input").length > 0;
+  const method =
+    valuesOf("method").pop()?.toUpperCase() ??
+    (fields.length > 0 || fromFile ? "POST" : "GET");
+  const body = fields.join("\n");
+  const ep = endpoint
+    .replace(/^https?:\/\/[^/]+/, "")
+    .replace(/^\/+/, "")
+    .replace(/[?#].*$/, "");
+
+  if (ep === "graphql") {
     if (/enablePullRequestAutoMerge/.test(body))
       throw new Denied("auto", command);
     if (/enqueuePullRequest/.test(body)) throw new Denied("queue", command);
@@ -270,10 +294,13 @@ function checkGhApi(args, command) {
     if (body.includes(LABEL) && /addLabelsToLabelable/.test(body)) {
       throw new Denied("label", command);
     }
+    // Only -F/--field reads a file for `@name`; -f sends the text as it is.
+    if (fromFile || valuesOf("field").some((f) => f.startsWith("query=@"))) {
+      throw new Denied("hidden", command);
+    }
     return;
   }
   if (method === "GET") return;
-  const ep = endpoint.replace(/^\/+/, "").replace(/[?#].*$/, "");
   if (/(^|\/)auto_merge$/.test(ep)) throw new Denied("auto", command);
   if (/\/pulls\/\d+\/merge$/.test(ep)) throw new Denied("merge", command);
   if (/\/pulls\/\d+\/reviews$/.test(ep) && /event=APPROVE\b/.test(body)) {

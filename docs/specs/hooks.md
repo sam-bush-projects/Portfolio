@@ -101,11 +101,14 @@ It **denies**, each with its own message:
 | merge          | `gh pr merge 12`; `gh api -X PUT repos/o/r/pulls/12/merge`; a GraphQL `mergePullRequest`                                       | `merge-guard: merging is for a human`                      |
 | auto-merge     | `gh pr merge --auto`; `gh api …/auto_merge`; a GraphQL `enablePullRequestAutoMerge`                                            | `merge-guard: auto-merge is for a human`                   |
 | merge queue    | a GraphQL `enqueuePullRequest` (added by [agent-queue](agent-queue.md))                                                        | `merge-guard: adding to the merge queue is for a human`    |
+| hidden query   | `gh api graphql --input q.json`; `gh api graphql -F query=@q.graphql`                                                          | `merge-guard: a GraphQL query must be in the command`      |
 | approve        | `gh pr review 12 --approve` or `-a`; `gh api …/pulls/12/reviews -f event=APPROVE`                                              | `merge-guard: approving is for a human`                    |
 | default branch | `git push origin master`, `HEAD:master`, `x:refs/heads/main`, `--delete master`; a bare `git push` while on `master` or `main` | `merge-guard: no pushes to the default branch`             |
 | force push     | `git push --force`, `-f`, `--force-with-lease`, `--mirror`, a `+refspec`                                                       | `merge-guard: no force-push`                               |
 | reviewed label | `gh pr edit 12 --add-label migration-reviewed`; `gh api …/labels -f 'labels[]=migration-reviewed'`                             | `merge-guard: the migration-reviewed label is for a human` |
 | skip the hook  | `git commit --no-verify` or `-n`; `git push --no-verify`                                                                       | `merge-guard: never skip the pre-commit hook`              |
+
+It reads flags as `gh` does: before or after the subcommand, with the value in the next word or the same one (`-XPUT`, `-fquery=…`, `--field=query=…`). A REST body read from a file (`gh api …/reviews --input x.json`) is not checked.
 
 **Allowed:**
 
@@ -192,6 +195,7 @@ So it blocks each stop at most once and can't loop.
 - 2026-12-09: `skills` AC-8 is recorded from this session's evidence: after #161's branch was pushed, Claude Code listed the four skills with their descriptions (repo owner).
 - 2026-12-09: AC-1 amended from four hooks to five, to add `agent-scope` from [guardrails](guardrails.md), with the repo owner's agreement.
 - 2026-12-17: AC-1 amended from five hooks to seven, to add `review-gate` and `review-record` from [pre-push-review](pre-push-review.md) (Sam approved that spec).
+- 2026-12-25: The merge-guard table gains the hidden query row: the guard can't check a GraphQL query it can't see. The repo owner approves it with the PR that adds it. AC-5 and AC-6 don't change.
 
 ## Dependencies
 
