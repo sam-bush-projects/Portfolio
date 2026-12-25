@@ -65,7 +65,7 @@ docs/specs/      specs: one per feature or harness layer
 .claude/agents/  Claude Code subagents (planner, test-writer, implementer, reviewer)
 .claude/skills/  Claude Code skills (write-spec, implement-spec, open-pr, add-page, add-endpoint, retro)
 .claude/hooks/   Claude Code hooks and their launcher (run.sh); wired in .claude/settings.json
-.claude/rules/   detail that loads with matching files (hooks, guardrails)
+.claude/rules/   detail that loads with matching files (hooks, guardrails, pr, deploy)
 .claude/settings.json  hooks, sandbox and permission rules
 .github/         CI workflows (incl. ai-review.yml), CODEOWNERS, rulesets/, dependabot, Copilot pointer files
 playwright/      e2e tests; import test/expect from playwright/fixtures.ts
@@ -156,7 +156,7 @@ Every cap on an agent run, and where it is set:
 | Conflict autofix `--max-turns` | 20 | `.github/workflows/conflict-autofix.yml` |
 | Conflict autofix job timeout | 15 min | `.github/workflows/conflict-autofix.yml` |
 | Conflict autofix PRs per run | 5 | `scripts/conflict-autofix.mjs` |
-| AGENTS.md size | 26500 | `AGENTS.md` (bytes) |
+| AGENTS.md size | 22000 | `AGENTS.md` (bytes) |
 
 ## Subagents
 
@@ -236,59 +236,28 @@ Side effects of the sandbox, and how to work with them:
 
 ## Connected tools
 
-Project MCP servers live in `.mcp.json` (spec: [connected-tools](docs/specs/connected-tools.md)). Both are read-only. Claude Code asks a human to approve each one the first time it's used.
+Project MCP servers in `.mcp.json`, both read-only (spec: [connected-tools](docs/specs/connected-tools.md)). A human approves each one on first use. Use them to check facts (CI status, a review comment, how a page renders) instead of guessing.
 
-| Server       | What it gives                                                   | Limits                                                                                                                    |
-| ------------ | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `github`     | repos, issues, pull requests and Actions runs for this repo     | GitHub's remote server at `/mcp/readonly` with `X-MCP-Readonly: true`; toolsets `repos,issues,pull_requests,actions`      |
-| `playwright` | a browser for checking pages on the local dev or preview server | `@playwright/mcp` pinned; headless, `--isolated` (in-memory profile); only `localhost`/`127.0.0.1` on ports 5173 and 4173 |
+- `github`: this repo's files, issues, pull requests and Actions runs. It needs `GITHUB_MCP_TOKEN`, a human step in `docs/setup.md` (Machines). Never put the token in `~/.bashrc`, a `.env` file or `.mcp.json`.
+- `playwright`: a headless browser for the local dev or preview server only (ports 5173 and 4173).
 
-Use them to check facts (CI status, a review comment, how a page renders) instead of guessing. Writes stay with `gh`, and only when a human asks; the merge guard still applies.
-
-**GitHub token (human, once per shell).** Create a fine-grained personal access token for `sbush92/Portfolio` only, with read-only Contents, Issues, Pull requests, Actions and Metadata. Load it in the shell that starts Claude Code without echoing it or saving it to history:
-
-```bash
-read -rs GITHUB_MCP_TOKEN && export GITHUB_MCP_TOKEN
-```
-
-Never put the token in `~/.bashrc`, a `.env` file or `.mcp.json`. Claude Code expands `${GITHUB_MCP_TOKEN}` when it starts the server. If the Playwright server can't find a browser, run `npx -y @playwright/mcp@0.0.86 install-browser chromium`.
-
-Not connected (deferred): a database server (only the throwaway test database is allowed, and it holds nothing between runs) and error tracking (the apps send no errors yet). Neither MCP server is a security boundary; see Guardrails.
+Writes stay with `gh`, and only when a human asks; the merge guard still applies. Neither server is a security boundary.
 
 ## Pull requests
 
-Use the template in `.github/pull_request_template.md` and name the spec path (`docs/specs/<slug>.md`) in the body. Spec: [pr-loop](docs/specs/pr-loop.md).
+Use the template in `.github/pull_request_template.md` and name the spec path (`docs/specs/<slug>.md`) in the body. Spec: [pr-loop](docs/specs/pr-loop.md). Read `.claude/rules/pr.md` before changing a workflow, a label or a repository setting, or when a PR check behaves oddly.
 
-- **Size:** `open-pr` runs `npm run slice:size` before the commit and stops to ask a human over the hard cap or with two specs.
 - **CI:** `check`, `integration`, `e2e`, `images` (build and smoke test) and CodeQL run on every PR.
-- **Review in session (default):** `open-pr` runs the `reviewer` subagent in session before every push, with only the spec path and `origin/master`. The `review-gate` hook denies a push without a passing review of exactly the pushed content. The verdict goes in the PR body under Commands run.
-- **AI reviewer (opt-in):** `.github/workflows/ai-review.yml` runs the `reviewer` agent only when a human adds the `ai-review` label to a non-draft PR from this repository, and posts exactly one comment. To review again, remove the label and add it back. It is read-only: 30 turns, `opus`, and only read, `git diff/log/show`, `gh pr diff` and `gh pr comment`. Without an `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN` repository secret it skips with a notice and stays green. Fix its blocking findings; reply to the rest. A human creates the label once: `gh label create ai-review`.
-- **Conflict autofix:** after each merge, `.github/workflows/conflict-autofix.yml` has Claude merge `master` into the open PRs that now conflict and pushes a signed merge commit (spec: [conflict-autofix](docs/specs/conflict-autofix.md)). It never touches PRs from forks or `master`. A PR it can't fix gets the `conflict-autofix-failed` label and a comment, and is skipped until the label is removed (`open-pr`); `no-conflict-autofix` skips a PR for good. It is off until a human does its steps in [docs/setup.md](docs/setup.md). To turn it off: `gh workflow disable conflict-autofix.yml --repo sam-bush-projects/Portfolio`.
-- **CODEOWNERS:** `.github/CODEOWNERS` requests a review from @sbush92. Nothing requires it.
-- **Ruleset:** `.github/rulesets/master.json` is the `master` branch ruleset: PRs only, signed commits, no force-push or deletion, and `check`, `integration` and `e2e` must pass. Agents never change repository settings; a human applies it once, then deletes the old rulesets:
-
-```bash
-gh api -X POST repos/sbush92/Portfolio/rulesets --input .github/rulesets/master.json
-```
-
-`master` has a merge queue. Every workflow behind a required check also triggers on `merge_group`; without it, queued PRs wait until the queue drops them.
-
-A PR that adds or removes a language lists the CodeQL default-setup change under Risks, as a human step (Settings → Code security → CodeQL analysis).
-
-A human decides every merge, only after every check has finished. An agent queues a PR only with `npm run pr:queue`, and only when the human asked for that PR. Merging deploys `master` to the live site.
+- **Review in session (default):** `open-pr` runs the `reviewer` before every push; its verdict goes in the PR body under Commands run. The CI reviewer (`ai-review.yml`) is opt-in: it runs only when a human adds the `ai-review` label.
+- **Conflict autofix:** after each merge, Claude merges `master` into open PRs that now conflict. It never touches forks or `master`. A PR labelled `conflict-autofix-failed` needs a merge by hand (`open-pr`). It works only once its human steps in `docs/setup.md` are done.
+- **Settings:** agents never change repository settings. A PR that adds or removes a language lists the CodeQL default-setup change under Risks, as a human step.
+- **Merging:** a human decides every merge, only after every check has finished. An agent queues a PR only with `npm run pr:queue`, and only when the human asked for that PR. Merging deploys `master` to the live site.
 
 ## Deploy
 
-`.github/workflows/images.yml` deploys every push to `master` to the kubeadm cluster at home (specs: [image-pipeline](docs/specs/image-pipeline.md), [k8s-deploy](docs/specs/k8s-deploy.md)). There is no Jenkins and no Compose host.
+Merging deploys: `.github/workflows/images.yml` ships every push to `master` to the cluster behind samuelbush.me. PR runs only build and smoke-test. Agents never set secrets or touch the cluster; the human steps are in [docs/setup.md](docs/setup.md) (Production deploy).
 
-1. `build` builds both images from the root context, runs `compose.smoke.yml` and checks `/`, `/blog` and `/api/blog` on port 8081, then pushes `:latest` and `:<sha>` to `ghcr.io/sam-bush-projects/portfolio` and `portfolio-backend` with `GITHUB_TOKEN`. The cluster pulls without a login, so both packages must be public; GHCR creates a package private, so a human changes it once after the first push and re-runs the failed `deploy` job.
-2. `deploy` (environment `production`) joins the tailnet as `tag:ci` with `--accept-routes`, writes `KUBECONFIG` (ServiceAccount `github-deploy`, namespace `portfolio` only), creates Secret `postgres-auth` once, applies Secret `cloudflared-token` from `CLOUDFLARE_TUNNEL_TOKEN`, applies `k8s/` with both images pinned to the commit SHA, waits for the four rollouts (180 s each), checks `/` and `/api/blog` through `kubectl port-forward`, and removes the kubeconfig.
-
-All four Deployments and the smoke stack run non-root with a read-only root and no capabilities (spec: [k8s-hardening](docs/specs/k8s-hardening.md)); a new writable path needs an `emptyDir` in `k8s/` and a matching `tmpfs` in `compose.smoke.yml`.
-
-PR runs only build and smoke-test; they never log in, push or deploy. Rollback: `kubectl -n portfolio rollout undo deployment/frontend` (and `deployment/backend`, `deployment/postgres` or `deployment/cloudflared`; admin login), or re-run `Images` on an older `master` commit. Re-runs work only for commits from the 2026-12-23 registry move on; earlier ones push to `ghcr.io/sbush92` and fail. Keep the old `ghcr.io/sbush92` packages public until no rollback needs them. Public traffic for samuelbush.me comes in through a Cloudflare Tunnel (`cloudflared`, two pods) to Traefik and the Ingress `portfolio`; no router ports are open (spec: [public-cutover](docs/specs/public-cutover.md)). The public hostnames, cutover and rollback are set in the Cloudflare dashboard. Postgres keeps no data of its own: every new pod loads `backend/db/schema.sql` and `seed.sql`, so a new blog post is a PR to `seed.sql`.
-
-**Human setup:** the Production deploy table in [docs/setup.md](docs/setup.md). Agents never set secrets or touch the cluster.
+Read `.claude/rules/deploy.md` before changing `images.yml`, `k8s/`, `nginx/`, a Dockerfile, a compose file or `backend/db/`, or when a deploy fails: it has the deploy steps, the container limits, rollback and public traffic. A new blog post is a PR to `backend/db/seed.sql`.
 
 ## Learning loop
 
