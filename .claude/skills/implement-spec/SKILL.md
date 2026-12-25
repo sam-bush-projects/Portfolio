@@ -1,6 +1,6 @@
 ---
 name: implement-spec
-description: Use when a spec in docs/specs/ has status approved and a human asks to build it, or to build its next slice. Runs the four subagents for one slice, with a human approving the plan.
+description: Use when a spec in docs/specs/ has status approved and a human asks to build it, or to build its next slice. Runs the five subagents for one slice, with a human approving the plan.
 ---
 
 # Implement a spec, one slice
@@ -12,7 +12,7 @@ You are the main session. You run the subagents, pass each its inputs and check 
 - The spec, with its `## Slices` table.
 - `docs/specs/README.md`: the workflow, the pending list in the index and the Slice rules.
 - `AGENTS.md` (in context): Subagents, Limits, Definition of done and Boundaries.
-- The agents: `.claude/agents/planner.md`, `.claude/agents/test-writer.md`, `.claude/agents/implementer.md`, `.claude/agents/reviewer.md`.
+- The agents: `.claude/agents/planner.md`, `.claude/agents/test-writer.md`, `.claude/agents/implementer.md`, `.claude/agents/refactorer.md`, `.claude/agents/reviewer.md`.
 
 ## Steps
 
@@ -24,18 +24,22 @@ You are the main session. You run the subagents, pass each its inputs and check 
 6. Run `test-writer` with the spec path, the slice and the approved plan.
 7. Run the new tests yourself and confirm they fail for the reason its report gives.
 8. Run `implementer` with the spec path, the slice, the approved plan and the test report.
-9. Take the slice's criteria off the pending list in the index; live-procedure criteria stay pending until their result is recorded. Do it yourself (`agent-scope` keeps subagents out of `docs/specs/`), and before the review: a later edit changes the reviewed tree, and `review-gate` would deny the push.
-10. Run `reviewer` with only the spec path and the base ref, origin/master: no summary, plan or reasoning.
-11. Send blocking findings back to `implementer`, or to `test-writer` for test gaps, then repeat step 10. After 2 rounds that still have blocking findings, stop and ask the human.
-12. Run `npm run check` and read the diff yourself, untracked files included. A report is a claim, not proof.
-13. Ask the human whether to commit and open the PR through `open-pr`. On yes, stay on the branch from step 1 and skip that skill's branching step. Its reviewer step is already done if nothing changed since the passing review. Then end the session: the next slice starts in a new one.
+9. Run `refactorer` once per slice, with only the spec path, the slice and the base ref, origin/master: no plan and no `implementer` report. Skip it when no source file changed (only docs or configuration text), and say so. Do not run it again after review fixes.
+   - Before it, copy every changed and new file of the slice to `$TMPDIR`, tests, fixtures and specs included. None of them is committed yet, so git can't restore them. Save the output of `git status --short -uall` too (`-uall` lists each file in a new folder).
+   - After it, compare the copied files and `git status --short -uall` with what you saved, and run `npm run check` yourself, and `npm run build` for frontend changes.
+   - If the check or the build fails, a test, fixture, spec, package manifest or `backend/db/` file changed, a file outside the slice changed, or the agent hit its `maxTurns`, undo the refactor: put the copied files back (use Write under `.claude/`, which Bash can't change), delete the files it added, run `git restore <file>` on each tracked file that is new in the status (under `.claude/`, use Write with the text of `git show HEAD:<file>`), run `npm run check` again, and go on to the review.
+10. Take the slice's criteria off the pending list in the index; live-procedure criteria stay pending until their result is recorded. Do it yourself (`agent-scope` keeps subagents out of `docs/specs/`), and before the review: a later edit changes the reviewed tree, and `review-gate` would deny the push.
+11. Run `reviewer` with only the spec path and the base ref, origin/master: no summary, plan or reasoning.
+12. Send blocking findings back to `implementer`, or to `test-writer` for test gaps, then repeat step 11. After 2 rounds that still have blocking findings, stop and ask the human.
+13. Run `npm run check` and read the diff yourself, untracked files included. A report is a claim, not proof.
+14. Ask the human whether to commit and open the PR through `open-pr`. On yes, stay on the branch from step 1 and skip that skill's branching step. Its reviewer step is already done if nothing changed since the passing review. Then end the session: the next slice starts in a new one.
 
 ## Never
 
 - Plan or build before the spec is `approved`, or write tests before the human approves the plan.
 - Start a second slice in the same session.
 - Give `reviewer` anything but the spec path and the base ref.
-- Edit tests to make them pass, or let `implementer` do it.
+- Edit tests to make them pass, or let `implementer` or `refactorer` do it.
 - Commit, push or open a PR unless the human said yes.
 
 ## Stop and report if
@@ -44,7 +48,7 @@ You are the main session. You run the subagents, pass each its inputs and check 
 - The previous slice's PR is still open.
 - The human rejects the plan.
 - `test-writer` or `implementer` reports a test that looks wrong.
-- An agent hits its `maxTurns`: its output is partial. Report it and ask before going on.
+- An agent hits its `maxTurns`: its output is partial. Report it and ask before going on. The `refactorer` is the exception: undo it and go on (step 9).
 - Blocking findings remain after 2 review rounds.
 
 ## Report
@@ -54,6 +58,7 @@ Spec: docs/specs/<slug>.md   Slice: <n> of <m>
 Plan approved by: <who, when>
 Tests: <AC list, and how each failed first>
 Files changed: <list>
+Refactor: <its changes, nothing to change, undone (why) or skipped (why)>
 Review: <rounds, and the last verdict>
 Commands run: npm run check → <result>
 PR: <url, or "not opened">

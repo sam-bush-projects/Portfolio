@@ -97,7 +97,7 @@ Every cap on an agent run, and where it is set:
 | `planner` maxTurns | 30 | `.claude/agents/planner.md` |
 | `test-writer` maxTurns | 40 | `.claude/agents/test-writer.md` |
 | `implementer` maxTurns | 60 | `.claude/agents/implementer.md` |
-| `reviewer` maxTurns | 30 | `.claude/agents/reviewer.md` |
+| `refactorer` and `reviewer` maxTurns | 30 | `.claude/agents/refactorer.md`, `.claude/agents/reviewer.md` |
 | Review rounds with blocking findings before asking a human | 2 | `AGENTS.md` (Subagents) |
 | CI fix rounds before asking a human | 2 | `.claude/skills/open-pr/SKILL.md` |
 | `stop-check` blocks when the check fails | 1 block per stop | `.claude/hooks/stop-check.cjs` |
@@ -119,15 +119,15 @@ Every cap on an agent run, and where it is set:
 
 ## Subagents
 
-Four project agents in `.claude/agents/` (spec: [subagents](docs/specs/subagents.md)). Each file has its inputs, steps and limits; the `agent-scope` hook enforces the edit limits for the edit tools. The main session runs them in this order, once per slice, through `implement-spec`. Subagents never start subagents.
+Five project agents in `.claude/agents/` (specs: [subagents](docs/specs/subagents.md), [refactor-step](docs/specs/refactor-step.md)). Each file has its inputs, steps and limits; the `agent-scope` hook enforces the edit limits for the edit tools. The main session runs them in this order, once per slice, through `implement-spec`. Subagents never start subagents.
 
 1. `planner` (read-only) plans one slice of an approved spec. **A human approves the plan** before step 2.
 2. `test-writer` (tests and `test-support/`) writes the slice's failing `AC-n:` tests.
 3. `implementer` (source and config) makes them pass until `npm run check` is green. Never edits tests, fixtures or specs.
-4. `reviewer` (read-only) gets only the spec path and base ref, and reads the diff itself.
+4. `refactorer` (source in the slice's diff) gets the spec path, slice and base ref, and cleans up the code with the tests unchanged.
+5. `reviewer` (read-only) gets only the spec path and base ref, and reads the diff itself.
 
-- Send blocking findings back to the implementer, or to the test-writer for test gaps. After **2** review rounds that still have blocking findings, stop and ask a human.
-- An agent that hits `maxTurns` gave partial output: report it and ask before going on. Verify every report yourself (run `npm run check`, read the diff). A report is a claim, not proof, and a subagent's shell commands can still write files.
+- Send blocking findings back to the implementer, or to the test-writer for test gaps. After **2** review rounds that still have blocking findings, stop and ask a human. An agent that hits `maxTurns` gave partial output: report it and ask before going on (`refactorer`: undo and go on). A report is a claim, not proof: run `npm run check` and read the diff. A subagent's shell commands can still write files.
 
 ## Skills
 
