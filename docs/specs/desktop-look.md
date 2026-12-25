@@ -1,5 +1,5 @@
 ---
-status: approved
+status: implemented
 phase: feature
 packages: [root, frontend]
 ---
@@ -88,4 +88,4 @@ Slices 1 to 3 need nothing more from Sam. Slice 4 waits for the career facts and
 
 ## Results
 
-None yet.
+- 2026-12-25, AC-12, the repo owner (Sam, in the project thread): pass. Sam was asked to open the resume PDF published here and confirm that it shows no phone number and no home address, and confirmed it. It shows the city and an email address.
