@@ -42,6 +42,7 @@ public/               static files copied as-is (favicon, PDF, manifest, CNAME)
 - Blog pagination comes from the `?page=` query parameter, at 6 posts per page. Out-of-range pages are clamped only after the posts load. Clamping earlier turned every deep link into page 1, which was fixed in `test-pyramid`.
 - `Blog.css` gives the blog pages the site's dark look on a plain background, with its colours written out on purpose: the plain page and card greys aren't in `theme.ts`. Its page-wide background is scoped with `body:has(#blog)`; width, padding and footer are the shared ones in `App.css`.
 - The top bar's links replace the Menu button from 900px, by CSS in `App.css`: the button stays in the DOM. The bar is fixed, `--bar-height` (3.5rem) high, and `#root` is padded to clear it.
+- "Resume" (top bar, phone menu, Home) is a plain anchor to a file in `public/files/`, not a route.
 - `typescript` is an npm alias for TypeScript 6 (`@typescript/typescript6`).
 - Production builds this package inside `Dockerfile.front` (`npm run build --workspace frontend`) and nginx serves only `dist/`, with `nginx/templates/default.conf.template` sending unknown paths to `index.html` and `/api/` to the backend. `tsc -b` typechecks the tests too, so the image build also copies `test-support/` for the shared fixtures. A type error anywhere fails the image build.
 - Import images from `src/assets/`: a `"src/assets/..."` string works only on the dev server.
@@ -55,4 +56,4 @@ public/               static files copied as-is (favicon, PDF, manifest, CNAME)
 - [work-projects](../docs/specs/work-projects.md): the Work page cards and their imported covers.
 - [blog-editorial-style](../docs/specs/blog-editorial-style.md): the Blog page's earlier magazine look; its phone, leaving-the-page and order criteria still hold.
 - [blog-post-pages](../docs/specs/blog-post-pages.md): the Blog page's dark look and cards, and a page per post.
-- [desktop-look](../docs/specs/desktop-look.md): the shared full-width dark look, the top bar, the buttons on Home and Contact, Work's featured projects and grid, and About's jobs, Education and photo.
+- [desktop-look](../docs/specs/desktop-look.md): the shared full-width dark look, the top bar, the buttons on Home and Contact, Work's featured projects and grid, About's jobs, Education and photo, and the resume download.

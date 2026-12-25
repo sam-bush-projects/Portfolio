@@ -19,6 +19,14 @@ const Home: React.FC = () => (
       <Button variant="outlined" component={Link} to="/contact">
         Contact me
       </Button>
+      <Button
+        variant="outlined"
+        component="a"
+        href="/files/Samuel_Bush_Resume.pdf"
+        download
+      >
+        Download resume
+      </Button>
     </div>
     <div className="icons">
       <a href="https://www.linkedin.com/in/samuelbush92/" aria-label="LinkedIn">

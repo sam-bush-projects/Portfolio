@@ -12,6 +12,9 @@ const LINKS = [
   { label: "Contact", to: "/contact" },
 ];
 
+// A file in public/, not a route, so it gets a plain anchor.
+const RESUME_HREF = "/files/Samuel_Bush_Resume.pdf";
+
 export default function Header() {
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
   const open = Boolean(anchorEl);
@@ -34,6 +37,7 @@ export default function Header() {
               {label}
             </NavLink>
           ))}
+          <a href={RESUME_HREF}>Resume</a>
         </nav>
         <Button
           id="nav-menu-button"
@@ -68,6 +72,9 @@ export default function Header() {
             {label}
           </MenuItem>
         ))}
+        <MenuItem component="a" href={RESUME_HREF} onClick={handleClose}>
+          Resume
+        </MenuItem>
       </Menu>
     </header>
   );
