@@ -155,7 +155,7 @@ The Subagents section no longer says that no hook enforces the edit limits.
 - **AC-9:** Given `.gitignore`, `.prettierignore` and `eslint.config.mjs`, when they are read, then each ignores `.claude/worktrees/`. Proof: `harness/guardrails.test.js`
 - **AC-10:** Given `AGENTS.md`, when it is read, then:
   - the Guardrails section names the sandbox, permission rules, `agent-scope`, the credential scan and secret scanning;
-  - it gives the side effects above with `git switch --no-track -c`, `git reset -q`, `git restore .`, `git commit -F` and the bubblewrap install command;
+  - it gives the side effects above with `git switch --no-track -c`, `git reset -q`, `git restore .`, `git commit -F`; the bubblewrap install command is in `.claude/rules/guardrails.md`;
   - Guardrails, Status and Subagents no longer say Layer 10 is planned, or that no hook enforces the edit limits;
   - the Limits table has the `agent-scope` hook timeout row.
 

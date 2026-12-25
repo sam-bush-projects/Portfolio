@@ -225,11 +225,15 @@ describe("guardrails", () => {
       /git restore \./,
       /git commit -F/,
       /never `git commit -a`/i,
-      /sudo apt-get install bubblewrap socat/,
       /claude --worktree/,
     ]) {
       assert.match(g, want);
     }
+    // Moved to the rule file by context-budget slice 2.
+    assert.match(
+      readText(".claude/rules/guardrails.md"),
+      /sudo apt-get install bubblewrap socat/,
+    );
     assert.doesNotMatch(g, /planned/i, "Guardrails still says planned");
     assert.doesNotMatch(md, /Layer 10/, "AGENTS.md still points at Layer 10");
     assert.doesNotMatch(
