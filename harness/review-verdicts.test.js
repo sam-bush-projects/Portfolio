@@ -225,6 +225,12 @@ const passing = {
   "a verdict has the word NAME or FINDING": [
     body("pass, round 1 of 2. NAME is now FINDING_ID"),
   ],
+  "a comment in a quote hides a second line": [
+    cmds(...PASS, "", "> <!--", BLOCKED, "-->"),
+  ],
+  "a comment in a list item's quote hides a second line": [
+    cmds(...PASS, "", "- > <!--", BLOCKED, "-->"),
+  ],
   "a verdict ends in the word FINDING": [body("pass. Renamed NAME to FINDING")],
 };
 
@@ -241,6 +247,27 @@ const failing = {
   "lines in a comment in a list item": [cmds("1. x", "   <!--", ...PASS), BOTH],
   "lines in a quoted comment": [
     cmds("> <!--", ...PASS.map((line) => `> ${line}`)),
+    BOTH,
+  ],
+  "lines after an unclosed quoted <!--": [cmds("> <!--", ...PASS), BOTH],
+  "lines after a quoted <!-- in a list item": [cmds("- > <!--", ...PASS), BOTH],
+  "lines after 2. <!-- that starts a list": [
+    cmds("x", "", "2. <!--", ...PASS),
+    BOTH,
+  ],
+  "lines after 2. <!-- in a list": [cmds("1. x", "2. <!--", ...PASS), BOTH],
+  "lines after 2. <!-- under a rule": [cmds("---", "2. <!--", ...PASS), BOTH],
+  "lines after 1. <!-- under a paragraph": [
+    cmds("x", "1. <!--", ...PASS),
+    BOTH,
+  ],
+  "lines after <!-- on a nested bullet": [
+    cmds("- x", "    - <!--", ...PASS),
+    BOTH,
+  ],
+  "lines after a bullet, four spaces, <!--": [cmds("-    <!--", ...PASS), BOTH],
+  "lines after a nine-digit mark's <!--": [
+    cmds("123456789. <!--", ...PASS),
     BOTH,
   ],
   "lines outside Commands run": [["## Risks", "", ...PASS].join("\n"), BOTH],
@@ -268,6 +295,11 @@ const failing = {
     [REV],
     docsOnly,
   ],
+  "not run with a quoted placeholder": [
+    body("not run: `<why>`"),
+    [REV],
+    docsOnly,
+  ],
   "not run with code changed": [notRun, [REV], ["docs/a.md", "src/a.ts"]],
   "not run with Markdown outside docs/": [notRun, [REV], ["README.md"]],
   "not run with other files in docs/": [notRun, [REV], ["docs/a.json"]],
@@ -289,7 +321,28 @@ const notHiding = {
   "a code block with an indented fence": ["```", "    ```", "```"],
   "a fence that follows a comment's end": ["<!-- a", "--> ```"],
   "an empty comment": ["<!-->"],
-  "a comment indented like code": ["x", "", "    <!--"],
+  "a comment indented like code": ["", "x", "", "    <!--"],
+  "2. <!-- under a paragraph": ["", "x", "2. <!--"],
+  "2. <!-- under a list item's paragraph": ["- x", "  2. <!--"],
+  "a bullet indented like code with <!--": ["", "x", "", "    - <!--"],
+  "a bullet, five spaces and <!--": ["-     <!--"],
+  "a ten-digit mark and <!--": ["", "1234567890. <!--"],
+  "a list item that ends a comment, then a fence": [
+    "- <!--",
+    "- <!-- a -->",
+    "  ```",
+  ],
+  "a quote's code block in a list item": ["- > ```", "  > x"],
+  "an indented fence after a quote that ends a list": [
+    "- x",
+    "> y",
+    "",
+    "  ```",
+    "  ```",
+  ],
+  "an unclosed fence under an empty bullet": ["-", "  ```"],
+  "2. and a fence under a paragraph": ["", "x", "2. ```"],
+  "a fence under a list item's unindented line": ["- x", "y", "  ```", "z"],
 };
 
 const WORKFLOW = ".github/workflows/review-verdicts.yml";
@@ -476,6 +529,20 @@ describe("review-verdicts", () => {
     });
   }
 
+  for (const second of [
+    "- Secur**ity** review: blocked",
+    "- Security re<b>view</b>: blocked",
+    "- Security  review : blocked",
+    "- Security review\\: blocked",
+    "- if a <b, Security review: blocked, c> d",
+    "- `<T` Security review: blocked `>`",
+  ]) {
+    it(`AC-6: exits 1 on a second line written as "${second}"`, () =>
+      assertProblems(check(cmds(...PASS, second)), [
+        /more than one "Security/,
+      ]));
+  }
+
   for (const [name, text, args, named] of [
     ["no PR_BODY", undefined, [], /PR_BODY/],
     ["--base HEAD~1", "", ["--base", "HEAD~1"], /--check.*--base/],
@@ -514,6 +581,17 @@ describe("review-verdicts", () => {
     ["accepted by Sam: <why>", 1],
     ["accepted by Sam: the NAME constant is public", 0],
     ["accepted by Sam: ok, or <finding>", 1],
+    ["accepted by `NAME`: the token is read-only", 1],
+    ['accepted by "NAME": the token is read-only', 1],
+    ["accepted by **NAME**: the token is read-only", 1],
+    ["accepted by _NAME_: the token is read-only", 1],
+    ["accepted by [NAME]: the token is read-only", 1],
+    ["accepted by `<human>`: the token is read-only", 1],
+    ["accepted by Sam: `FINDING`", 1],
+    ["accepted by Sam: __FINDING__", 1],
+    ["accepted by Sam: “<why>”.", 1],
+    ["accepted by **Sam**: the `NAME` constant is public", 0],
+    ["accepted by Sam: `<script>` is escaped", 0],
   ]) {
     it(`AC-7: "${verdict}" on a sensitive change exits ${status}`, () => {
       const r = check(body("pass", verdict), sensitive);
