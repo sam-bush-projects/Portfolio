@@ -33,7 +33,7 @@ AC-7 runs after the merge, with the commands in the spec.
 | #   | State     | Branch                       | PR   |
 | --- | --------- | ---------------------------- | ---- |
 | 1   | merged    | claude/project-thread-qb9c5g | #311 |
-| 2   | in review | claude/project-thread-eesdxn |      |
+| 2   | in review | claude/project-thread-eesdxn | #317 |
 
 ## Next session
 
