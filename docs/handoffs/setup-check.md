@@ -20,11 +20,11 @@ Answers: the planner had no questions. The row's State is `done 2026-12-26`, bec
 
 ## Slices
 
-| #   | State     | Branch                       | PR   |
-| --- | --------- | ---------------------------- | ---- |
-| 1   | merged    | claude/project-thread-4ttg1v | #207 |
-| 2   | merged    | claude/project-thread-w2msaa | #219 |
-| 3   | in review | claude/project-thread-co7xjy | #293 |
+| #   | State  | Branch                       | PR   |
+| --- | ------ | ---------------------------- | ---- |
+| 1   | merged | claude/project-thread-4ttg1v | #207 |
+| 2   | merged | claude/project-thread-w2msaa | #219 |
+| 3   | merged | claude/project-thread-co7xjy | #293 |
 
 ## Next session
 
