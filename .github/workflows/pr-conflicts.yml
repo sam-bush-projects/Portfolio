@@ -1,0 +1,98 @@
+# Advisory: comments on each open PR that conflicts with another open PR.
+# Spec: docs/specs/cross-pr-conflicts.md. Never a required check, and never red because of a
+# conflict: it fails only on a script or API error. It runs master's copy of the script.
+name: pr-conflicts
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, closed]
+    branches: [master]
+
+# One run at a time, the rest wait (up to 100). No run is cancelled: `npm run pr:queue` refuses a
+# PR with a cancelled check. GitHub doesn't allow `queue: max` with `cancel-in-progress: true`.
+concurrency:
+  group: pr-conflicts
+  queue: max
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  pr-conflicts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      # On the PR that adds `--all`, master's script doesn't have it yet.
+      - name: Look for --all in master's script
+        id: script
+        run: |
+          if grep -qF -- '"--all"' scripts/pr-conflicts.mjs; then
+            echo 'ready=true' >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::master's pr-conflicts script has no --all mode yet; nothing was checked."
+          fi
+      # No install step: the script uses Node built-ins only.
+      - name: Find conflicts between open PRs
+        if: steps.script.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=open&base=master&per_page=100" \
+            --jq '.[] | select(.head.repo.full_name == .base.repo.full_name) | .number' > open.txt
+          refs=()
+          specs=()
+          while read -r n; do
+            specs+=("+refs/pull/$n/head:refs/remotes/origin/pr/$n")
+            refs+=("origin/pr/$n")
+          done < open.txt
+          if [ "${#refs[@]}" -gt 0 ]; then
+            git fetch --no-tags origin "${specs[@]}"
+          fi
+          node scripts/pr-conflicts.mjs --all --json "${refs[@]}" > result.json
+          {
+            echo "### pr-conflicts"
+            echo "Open PRs checked: ${#refs[@]}"
+            echo "Conflict with master: $(jq -r '.mainConflicts | join(", ") | if . == "" then "none" else . end' result.json)"
+            echo "PRs with a conflict: $(jq -r '.comments | keys | join(", ") | if . == "" then "none" else . end' result.json)"
+          } >> "$GITHUB_STEP_SUMMARY"
+      # A fork's token can't write, so an event from a fork writes no comments.
+      - name: Write the conflict comments
+        if: >-
+          steps.script.outputs.ready == 'true' &&
+          github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          marker='<!-- pr-conflicts -->'
+          while read -r n; do
+            body=$(jq -r --arg n "$n" '.comments[$n] // empty' result.json)
+            # Only the workflow's own comment: a person's comment is never edited.
+            ids=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$n/comments?per_page=100" \
+              --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- pr-conflicts -->"))) | .id')
+            id=${ids%%$'\n'*}
+            if [ -z "$body" ]; then
+              # A PR that never conflicted gets no comment.
+              [ -n "$id" ] || continue
+              if jq -e --arg n "$n" '.mainConflicts | index($n)' result.json > /dev/null; then
+                text='Not checked against other open PRs, because this one conflicts with `master`.'
+              else
+                text='No conflicts with other open PRs.'
+              fi
+              body=$(printf '%s\n\n%s' "$marker" "$text")
+            fi
+            if [ -n "$id" ]; then
+              gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$body" > /dev/null
+            else
+              gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$n/comments" -f body="$body" > /dev/null
+            fi
+          done < open.txt

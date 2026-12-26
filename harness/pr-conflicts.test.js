@@ -14,18 +14,21 @@ const CONFLICT = `pr-conflicts: HEAD conflicts with pr/1 in ${README}\n`;
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "pr-conflicts-"));
 after(() => fs.rmSync(dir, { recursive: true }));
 
-const git = (...args) =>
-  execFileSync("git", args, {
-    cwd: dir,
-    env: cleanEnv(),
-    encoding: "utf8",
-  }).trim();
+const gitIn =
+  (cwd) =>
+  (...args) =>
+    execFileSync("git", args, {
+      cwd,
+      env: cleanEnv(),
+      encoding: "utf8",
+    }).trim();
+const git = gitIn(dir);
 
-function commit(file, text) {
-  fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
-  fs.writeFileSync(path.join(dir, file), `${text}\n`);
-  git("add", "-A");
-  git("commit", "-q", "--no-verify", "-m", text);
+function commit(file, text, cwd = dir) {
+  fs.mkdirSync(path.dirname(path.join(cwd, file)), { recursive: true });
+  fs.writeFileSync(path.join(cwd, file), `${text}\n`);
+  gitIn(cwd)("add", "-A");
+  gitIn(cwd)("commit", "-q", "--no-verify", "-m", text);
 }
 
 // pr/1 edits head's line, pr/2 another file, pr/3 conflicts with origin/master.
@@ -48,9 +51,11 @@ for (const [branch, file] of [
 }
 git("update-ref", "refs/remotes/origin/pr/7", "pr/1");
 
-function run(...args) {
+const run = (...args) => runIn(dir, ...args);
+
+function runIn(cwd, ...args) {
   assert.ok(fs.existsSync(SCRIPT), "scripts/pr-conflicts.mjs is missing");
-  const options = { cwd: dir, env: cleanEnv(), encoding: "utf8" };
+  const options = { cwd, env: cleanEnv(), encoding: "utf8" };
   return spawnSync(process.execPath, [SCRIPT, ...args], options);
 }
 
@@ -58,6 +63,53 @@ function assertRun(args, status, stdout) {
   const result = run(...args);
   assert.equal(result.status, status, `${args.join(" ")}: ${result.stderr}`);
   assert.equal(result.stdout, stdout, args.join(" "));
+}
+
+// For --all: pr/1 and pr/2 conflict in a.md, pr/3 is clean, pr/4 conflicts with
+// origin/master. pr/5 and pr/6 add the same `x|y.md`, and pr/child is stacked on
+// pr/5. pr/many and pr/more add the same 12 files.
+const all = fs.mkdtempSync(path.join(os.tmpdir(), "pr-conflicts-all-"));
+after(() => fs.rmSync(all, { recursive: true }));
+const g = gitIn(all);
+const MANY = Array.from({ length: 12 }, (_, i) => `f${i + 10}.md`);
+
+g("init", "-q", "-b", "master");
+g("config", "user.name", "T");
+g("config", "user.email", "t@example.invalid");
+g("config", "commit.gpgsign", "false");
+commit("a.md", "base", all);
+g("branch", "start");
+commit("main.md", "master", all);
+g("update-ref", "refs/remotes/origin/master", "HEAD");
+for (const [branch, files, from = "start"] of [
+  ["pr/1", ["a.md"]],
+  ["pr/2", ["a.md"]],
+  ["pr/3", ["clean.md"]],
+  ["pr/4", ["main.md"]],
+  ["pr/5", ["x|y.md"]],
+  ["pr/6", ["x|y.md"]],
+  ["pr/child", ["child.md"], "pr/5"],
+  ["pr/many", MANY],
+  ["pr/more", MANY],
+]) {
+  g("checkout", "-q", "-b", branch, from);
+  for (const file of files) commit(file, branch, all);
+}
+g("update-ref", "refs/remotes/origin/pr/8", "pr/5");
+
+function report(...refs) {
+  const result = runIn(all, "--all", "--json", ...refs);
+  assert.equal(result.status, 0, result.stderr);
+  return JSON.parse(result.stdout);
+}
+
+// The table row of `comment` about the PR shown as `name`.
+function row(comment, name) {
+  assert.ok(comment?.startsWith("<!-- pr-conflicts -->"), comment);
+  assert.match(comment, /^\| PR \| Files \|$/m);
+  const found = comment.split("\n").find((l) => l.startsWith(`| ${name} |`));
+  assert.ok(found, `no row for ${name} in:\n${comment}`);
+  return found;
 }
 
 describe("cross-pr-conflicts", () => {
@@ -105,5 +157,47 @@ describe("cross-pr-conflicts", () => {
       assert.equal(result.stdout, "", `${args}`);
       assert.match(result.stderr, /^pr-conflicts: [^\n]+\n$/, `${args}`);
     }
+  });
+
+  it("AC-4: --all --json comments on both PRs of a conflicting pair, and lists one that conflicts with origin/master", () => {
+    const state = () => [g("status", "--porcelain"), g("for-each-ref")];
+    const before = state();
+    const { mainConflicts, comments } = report("pr/1", "pr/2", "pr/3", "pr/4");
+    assert.deepEqual(mainConflicts, ["pr/4"]);
+    assert.deepEqual(Object.keys(comments).sort(), ["pr/1", "pr/2"]);
+    assert.equal(row(comments["pr/1"], "pr/2"), "| pr/2 | `a.md` |");
+    assert.equal(row(comments["pr/2"], "pr/1"), "| pr/1 | `a.md` |");
+    assert.deepEqual(state(), before);
+  });
+
+  it("AC-4: a | in a path is escaped, a stacked pair is left out, and origin/pr/8 has the key 8", () => {
+    const { comments } = report("origin/pr/8", "pr/child", "pr/6");
+    assert.deepEqual(Object.keys(comments).sort(), ["8", "pr/6", "pr/child"]);
+    assert.equal(row(comments["pr/6"], "#8"), "| #8 | `x\\|y.md` |");
+    row(comments["8"], "pr/6");
+    row(comments["pr/child"], "pr/6");
+    assert.doesNotMatch(comments["8"], /pr\/child/);
+    assert.doesNotMatch(comments["pr/child"], /#8/);
+  });
+
+  it("AC-4: no refs gives an empty result; --all without --json, --json alone, or --all with --head, exits 2", () => {
+    assert.deepEqual(report(), { mainConflicts: [], comments: {} });
+    for (const args of [
+      ["--all", "pr/1", "pr/2"],
+      ["--json", "pr/1", "pr/2"],
+      ["--all", "--json", "--head", "pr/1", "pr/2"],
+    ]) {
+      const result = runIn(all, ...args);
+      assert.equal(result.status, 2, `${args}: ${result.stderr}`);
+      assert.equal(result.stdout, "", `${args}`);
+      assert.match(result.stderr, /^pr-conflicts: [^\n]+\n$/, `${args}`);
+    }
+  });
+
+  it("AC-4: more than 10 files in one pair shows 10 and `+<n> more`", () => {
+    const { comments } = report("pr/many", "pr/more");
+    const found = row(comments["pr/many"], "pr/more");
+    assert.equal(found.match(/`f\d\d\.md`/g)?.length, 10, found);
+    assert.match(found, /\+2 more/);
   });
 });
