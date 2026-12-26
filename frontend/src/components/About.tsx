@@ -109,21 +109,29 @@ const About: React.FC = () => (
       About <span className="text-secondary">me</span>
     </h1>
     <h2 className="sm-heading">
-      Team player, quick learner, and avid traveler....
+      I automate infrastructure and build software.
     </h2>
     <section className="about-info">
       <img src={headshot} alt="Samuel Bush" className="bio-image" />
       <div className="bio">
         <h3 className="text-secondary">BIO</h3>
         <p>
-          I've always been a great problem solver, an independent introvert, and
-          a tech geek obsessed with the latest devices. Currently, I am a proud
-          graduate with a Master's degree in Computer Science from Utah Valley
-          University. I started coding as a teenager, turned a hobby into a
-          career after a deployment with the Army. Experienced in various
-          programming languages, including JavaScript, HTML, CSS, Python,
-          jQuery, and AngularJS. Continuously expanding my skill set and
-          exploring machine learning and AI in my free time.
+          I'm a senior IT engineer at SecurityMetrics, where I build
+          applications, APIs and CI/CD pipelines that automate IT work, and
+          manage network security as code. Before that, I was a site reliability
+          engineer at Utah Valley University, where I also earned my master's in
+          computer science.
+        </p>
+        <p>
+          Outside work, I run my own Kubernetes cluster, which hosts this site.
+          My current projects are Job Alerts, which emails you when a company
+          posts a job that matches your keywords, and AI Bootstrap, a template
+          that lets AI agents plan, build and test code while a human decides
+          what merges.
+        </p>
+        <p>
+          I started coding as a teenager and turned the hobby into a career
+          after a deployment with the Army.
         </p>
       </div>
     </section>

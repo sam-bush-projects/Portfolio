@@ -74,6 +74,7 @@ const cases = [
   ["AC-1: a numbered question", all, dated("1. Which cap?"), missing],
   ["AC-1: a starred question", all, dated("* Which cap?"), missing],
   ["AC-1: a plain-text question", all, dated("Which cap?"), missing],
+  ["AC-1: a question above - None open.", all, dated("Which cap?\n\n- None open."), missing],
   ["AC-1: a question above a line that starts with None", all, dated("Which cap?\n\nNone of these is decided."), missing],
   ["AC-2: no recommended row", "Measured (recommended)", "Measured", recommended(0)],
   ["AC-2: two recommended rows", "Vendor default", "Vendor default (recommended)", recommended(2)],
@@ -90,12 +91,46 @@ const cases = [
   ["AC-3: a date inside a command", "(2025-12)", "(2025-12), `x --since 2020-01-01`", []],
 ];
 
+// Each may be a question, so "None open." below it doesn't hide it.
+const hidden = [
+  "1. Which cap",
+  "2) Which cap",
+  "* Which cap",
+  "+ Which cap",
+  "Guide text.\n\n  - Which cap",
+  "### Which cap",
+  "| Option | Basis |",
+  "|Option|Basis|",
+  "Which cap?",
+  "**Which cap?**",
+  "**Cap value.** Default: A.",
+];
+
 describe("evidence-based-recommendations", () => {
   for (const [name, from, to, expected] of cases) {
     it(name, () => {
       assert.deepEqual(check(edit(good(), from, to)), expected);
     });
   }
+
+  for (const body of hidden) {
+    it(`AC-1: None open. doesn't hide ${JSON.stringify(body)}`, () => {
+      assert.deepEqual(check(dated(`${body}\n\nNone open.`)), missing);
+    });
+  }
+
+  it("AC-1: None open except the cap. is not None open.", () => {
+    const body = "Guide text.\n\nNone open except the cap.";
+    assert.deepEqual(check(dated(body)), missing);
+  });
+
+  it("AC-1: the template's guide text passes only with None open. below it", () => {
+    const template = readText("docs/specs/_template.md");
+    const [guide] = section(template, "Open questions").split(/^- /m);
+    assert.match(guide, /None open\./);
+    assert.deepEqual(check(asked(`${guide.trim()}\n\nNone open.`)), []);
+    assert.deepEqual(check(dated(guide.trim())), missing);
+  });
 
   it("AC-1: a question with no table is an error, the good spec is not", () => {
     assert.deepEqual(check(noTable()), missing);

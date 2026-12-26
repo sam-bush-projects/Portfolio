@@ -90,7 +90,13 @@ Since: 2026-12-13
 | #106        | adapted | #306 | `retro-collect-accuracy`.                                                       |
 | #107        | skipped |      | Template-only record: the `retro-collect-accuracy` live check.                  |
 | #108        | adapted | #311 | `commit-conventions` slice 1. The retro flag it changes already works here.     |
+| #109        | adapted | #317 | `commit-conventions` slice 2. The check is not required here.                   |
+| #110        | skipped |      | It names `pr-title` as a required check; here it is not required.               |
 | #115        | adapted | #310 | `evidence-based-recommendations` slice 1.                                       |
 | #116        | adapted | #312 | `evidence-based-recommendations` slice 2.                                       |
 | #117        | adapted | #314 | `evidence-based-recommendations` slice 3.                                       |
 | #118        | adapted | #307 | `review-verdicts` fix: the whole parser, with its AC-6 and AC-7 tests.          |
+| #120        | adapted | #320 | `review-verdicts` fix: the parser again, with its AC-6 and AC-7 tests.          |
+| #126        | adapted | #321 | `approval-rules` fix: `open-pr` step 16 reads the comments on the PR.           |
+| #127        | skipped |      | The harness tests here use `node:test`, which has no time limit by default.     |
+| #128        | adapted | #323 | `evidence-based-recommendations` fix: what may stand above `None open.`         |

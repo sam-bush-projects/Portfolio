@@ -186,6 +186,26 @@ describe("approval-rules", () => {
     );
   });
 
+  it("AC-3: open-pr step 16 reads what people wrote on the PR before the stops", () => {
+    const [reading, stops] = queueStep().split("**Don't queue, your own");
+    assert.ok(stops, "the list of stops comes after the reading");
+    const lists = [
+      /issues\/<n>\/comments\?per_page=100'.*\.created_at.*\.user\.login.*\.body\]/,
+      /pulls\/<n>\/reviews\?per_page=100'.*\.submitted_at.*\.user\.login.*\.body\]/,
+      /pulls\/<n>\/comments\?per_page=100'.*\.created_at, \.id, \.in_reply_to_id.*\.user\.login.*\.body\]/,
+    ];
+    for (const list of lists) oneUnit(reading, "open-pr step 16", list);
+    oneUnit(
+      reading,
+      "open-pr step 16",
+      /full page/i,
+      /&page=2/,
+      /only stop the queueing/i,
+      /never counts as the ask/i,
+      /"go on"[^.]*\bin the thread\b/,
+    );
+  });
+
   it("AC-4: --live needs the human's agreement per PR, and merging deploys", () => {
     const places = {
       "AGENTS.md": agents(),

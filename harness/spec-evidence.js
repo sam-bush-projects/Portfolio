@@ -48,7 +48,10 @@ const NOT_SPECS = ["README.md", "_template.md"];
 const LIMIT = "Trend source max age";
 const LABELS = ["data", "practice", "trend", "judgment"];
 const COLUMNS = "Option|Basis|Evidence|Source";
-const ITEM = /^(?:[-*+]|\d+\.) /;
+const ITEM = /^(?:[-*+]|\d+[.)]) /;
+// A list item, heading, table row, default or line that ends in "?".
+const MAYBE_ASKS =
+  /^\s*(?:(?:[-*+]|\d+[.)]|#+)\s|\|)|default:|\?[^\p{L}\p{N}]*$/iu;
 
 /**
  * Each list item under Open questions, as its lines up to the next one. Text
@@ -56,14 +59,20 @@ const ITEM = /^(?:[-*+]|\d+\.) /;
  */
 function openQuestions(text) {
   const lines = (section(text, "Open questions") ?? "").trim().split("\n");
-  // Below the first line only "None open" counts: a question's own text may
+  // Below the first line only "None open." counts: a question's own text may
   // have a line that starts with "None".
   const isNone = (line, i) =>
-    (i === 0 ? /^(?:- )?None\b/ : /^(?:- )?None open\b/).test(line);
+    (i === 0 ? /^(?:- )?None\b/ : /^(?:- )?None open\.?\s*$/).test(line);
   const items = lines.filter((line, i) => ITEM.test(line) && !isNone(line, i));
-  // The template's guide text may still stand above "None open."
-  if (items.length === 0 && lines.some(isNone)) return [];
-  if (items.length === 0) return lines[0] === "" ? [] : [lines];
+  if (items.length === 0) {
+    // The template's guide text may still stand above "None open.", but not
+    // a line that may be a question.
+    const asks = lines.some(
+      (line, i) => !isNone(line, i) && MAYBE_ASKS.test(line),
+    );
+    const none = isNone(lines[0], 0) || (!asks && lines.some(isNone));
+    return lines[0] === "" || none ? [] : [lines];
+  }
   const questions = [];
   for (const line of lines) {
     if (ITEM.test(line)) questions.push([line]);

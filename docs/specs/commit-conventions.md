@@ -1,5 +1,5 @@
 ---
-status: approved
+status: implemented
 phase: harness
 packages: [root]
 evidence-date: 2026-12-26
@@ -105,4 +105,9 @@ The subject is the first line that isn't blank and doesn't start with `#`. A cus
 
 ## Results
 
-Live-procedure results, recorded while implementing (or after merge), with the date and environment.
+Live-procedure results, recorded after merge.
+
+- **AC-7** (2026-12-26, after slice 2 merged as PR 317, run in a cloud session on scratch PR 318): pass.
+  - The draft PR titled `Try a bad title` got a red `pr-title` check ([run 52010775004](https://github.com/sam-bush-projects/Portfolio/actions/runs/52010775004)). Its log has the line `commit-subject: missing or malformed type prefix, expected <type>(<scope>): <summary>: "Try a bad title"`.
+  - After the title changed to `chore: try a good title`, the check ran again on the same commit and passed ([run 52010830419](https://github.com/sam-bush-projects/Portfolio/actions/runs/52010830419)).
+  - PR 318 changed no files and is closed, not merged.
