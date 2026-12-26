@@ -30,18 +30,16 @@ AC-7 runs after the merge, with the commands in the spec.
 
 ## Slices
 
-| #   | State     | Branch                       | PR   |
-| --- | --------- | ---------------------------- | ---- |
-| 1   | merged    | claude/project-thread-qb9c5g | #311 |
-| 2   | in review | claude/project-thread-eesdxn | #317 |
+| #   | State  | Branch                       | PR   |
+| --- | ------ | ---------------------------- | ---- |
+| 1   | merged | claude/project-thread-qb9c5g | #311 |
+| 2   | merged | claude/project-thread-eesdxn | #317 |
 
 ## Next session
 
-No slice is left to build. Start line: `Record commit-conventions AC-7`, in a new session from the latest `master`, after slice 2 merges and the thread that opened its PR has run the live check.
+Start line: none. Both slices are merged and AC-7 passed, so nothing is left to build.
 
-Read: AC-7 in the spec, and slice 2's PR with its scratch PR.
-
-Then: write the result in the spec's Results, and set the spec and its index row to `implemented`.
+Read: the Results in the spec.
 
 Lessons:
 
