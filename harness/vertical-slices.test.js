@@ -262,14 +262,14 @@ describe("vertical-slices", () => {
     assert.match(all, /\b(one|first|single)\b.{0,60}\bslice\b/i);
 
     const stepOf = (pattern) => steps.findIndex((s) => pattern.test(s));
-    const approval = steps.findIndex(
-      (s) => /human/i.test(s) && /approv/i.test(s) && /\bplan\b/i.test(s),
+    const planReview = stepOf(
+      /review the plan yourself|main session reviews\b.{0,40}\bplan\b/i,
     );
-    assert.notEqual(approval, -1, "no step has a human approve the plan");
-    assert.ok(approval >= stepOf(/\bplanner\b/), "approval precedes planner");
+    assert.notEqual(planReview, -1, "no step has the main session review it");
+    assert.ok(planReview >= stepOf(/\bplanner\b/), "review precedes planner");
     assert.ok(
-      approval <= stepOf(/\btest-writer\b/),
-      "test-writer runs before the plan is approved",
+      planReview <= stepOf(/\btest-writer\b/),
+      "test-writer runs before the plan is reviewed",
     );
 
     const review = steps[stepOf(/\breviewer\b/)];
@@ -278,9 +278,10 @@ describe("vertical-slices", () => {
 
     assert.ok(
       steps.some(
-        (s) => /\bask/i.test(s) && /commit/i.test(s) && /`open-pr`/.test(s),
+        (s) =>
+          /without asking/i.test(s) && /commit/i.test(s) && /`open-pr`/.test(s),
       ),
-      "no step asks before committing through open-pr",
+      "no step commits through open-pr without asking",
     );
     assert.ok(
       bullets(skill, "Never").some((b) =>

@@ -1,6 +1,6 @@
 ---
 name: implement-spec
-description: Use when a spec in docs/specs/ has status approved and a human asks to build it, or to build its next slice. Runs the five subagents for one slice, with a human approving the plan.
+description: Use when a spec in docs/specs/ has status approved and a human asks to build it, or to build its next slice. Runs the five subagents for one slice, with the main session reviewing the plan.
 ---
 
 # Implement a spec, one slice
@@ -20,10 +20,10 @@ You are the main session. You run the subagents, pass each its inputs and check 
 2. Check no PR for this spec is still open: `gh api "repos/{owner}/{repo}/pulls?state=open&per_page=100"` lists the open ones (it also works in cloud sessions, where `gh pr` doesn't). Look for `docs/specs/<slug>.md` on the `Spec:` line of each body.
 3. Pick one slice: the first in the Slices table with a criterion the index row marks pending. Live-procedure criteria alone don't count as unbuilt. If the row marks nothing pending and the spec is newly approved (none of its `AC-n:` tests exist), mark every criterion pending first (step 7 of the workflow in `docs/specs/README.md`), then take slice 1.
 4. Run `planner` with the spec path and the slice.
-5. Show the plan and its questions. Wait for the human to approve the plan.
-6. Run `test-writer` with the spec path, the slice and the approved plan.
+5. Review the plan yourself; don't wait for the human. Check that every criterion of the slice has a test or a live procedure, the files stay within the spec's scope, the slice is within budget, and no rule in `AGENTS.md` is broken. Answer its questions yourself, with the spec's defaults first, and put the answers in your report. Ask the human only if the plan has to change the approved spec or break a rule.
+6. Run `test-writer` with the spec path, the slice and the reviewed plan.
 7. Run the new tests yourself and confirm they fail for the reason its report gives.
-8. Run `implementer` with the spec path, the slice, the approved plan and the test report.
+8. Run `implementer` with the spec path, the slice, the reviewed plan and the test report.
 9. Run `refactorer` once per slice, with only the spec path, the slice and the base ref, origin/master: no plan and no `implementer` report. Skip it when no source file changed (only docs or configuration text), and say so. Do not run it again after review fixes.
    - Before it, copy every changed and new file of the slice to `$TMPDIR`, tests, fixtures and specs included. None of them is committed yet, so git can't restore them. Save the output of `git status --short -uall` too (`-uall` lists each file in a new folder).
    - After it, compare the copied files and `git status --short -uall` with what you saved, and run `npm run check` yourself, and `npm run build` for frontend changes.
@@ -32,21 +32,21 @@ You are the main session. You run the subagents, pass each its inputs and check 
 11. Run `reviewer` with only the spec path and the base ref, origin/master: no summary, plan or reasoning.
 12. Send blocking findings back to `implementer`, or to `test-writer` for test gaps, then repeat step 11. After 2 rounds that still have blocking findings, stop and ask the human.
 13. Run `npm run check` and read the diff yourself, untracked files included. A report is a claim, not proof.
-14. Ask the human whether to commit and open the PR through `open-pr`. On yes, stay on the branch from step 1 and skip that skill's branching step. Its reviewer step is already done if nothing changed since the passing review. Then end the session: the next slice starts in a new one.
+14. Commit the slice and open its PR through `open-pr`, without asking: the approved spec covers it. Stay on the branch from step 1 and skip that skill's branching step. Its reviewer step is already done if nothing changed since the passing review. Then, once `open-pr` is done, its step 16 included, end the session: the next slice starts in a new one.
 
 ## Never
 
-- Plan or build before the spec is `approved`, or write tests before the human approves the plan.
+- Plan or build before the spec is `approved`, or write tests before you have reviewed the plan.
 - Start a second slice in the same session.
 - Give `reviewer` anything but the spec path and the base ref.
 - Edit tests to make them pass, or let `implementer` or `refactorer` do it.
-- Commit, push or open a PR unless the human said yes.
+- Commit, push or open a PR for work that neither the approved spec nor the human's ask covers.
 
 ## Stop and report if
 
 - The spec isn't `approved`, has no Slices table, or has no slice left to build.
 - The previous slice's PR is still open.
-- The human rejects the plan.
+- The plan has to change the approved spec or break a rule.
 - `test-writer` or `implementer` reports a test that looks wrong.
 - An agent hits its `maxTurns`: its output is partial. Report it and ask before going on. The `refactorer` is the exception: undo it and go on (step 9).
 - Blocking findings remain after 2 review rounds.
@@ -55,7 +55,7 @@ You are the main session. You run the subagents, pass each its inputs and check 
 
 ```
 Spec: docs/specs/<slug>.md   Slice: <n> of <m>
-Plan approved by: <who, when>
+Plan: reviewed; <your answers to its questions, or "no questions">
 Tests: <AC list, and how each failed first>
 Files changed: <list>
 Refactor: <its changes, nothing to change, undone (why) or skipped (why)>
