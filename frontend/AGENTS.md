@@ -40,7 +40,7 @@ public/               static files copied as-is (favicon, PDF, manifest, CNAME)
 - `useBlogPosts.ts` fetches `import.meta.env.VITE_BLOG_API_ENDPOINT`, defaulting to `/api/blog`. If you change the blog API path, keep that variable working or update both together.
 - In development, `/api/*` only works when the backend runs on port 8080 (`node backend/app.js`).
 - Blog pagination comes from the `?page=` query parameter, at 6 posts per page. Out-of-range pages are clamped only after the posts load. Clamping earlier turned every deep link into page 1, which was fixed in `test-pyramid`.
-- `Blog.css` gives the blog pages the site's dark look on a plain background, with its colours written out on purpose: the plain page and card greys aren't in `theme.ts`. Its page-wide background is scoped with `body:has(#blog)`; width, padding and footer are the shared ones in `App.css`.
+- `Blog.css` gives the blog pages the site's dark look on a plain background, with its colours written out on purpose: the plain page and card greys aren't in `theme.ts`. The page-wide background, padding and footer are the shared ones in `App.css`.
 - The top bar's links replace the Menu button from 900px, by CSS in `App.css`: the button stays in the DOM. The bar is fixed, `--bar-height` (3.5rem) high, and `#root` is padded to clear it.
 - "Resume" (top bar, phone menu, Home) is a plain anchor to a file in `public/files/`, not a route.
 - `typescript` is an npm alias for TypeScript 6 (`@typescript/typescript6`).
