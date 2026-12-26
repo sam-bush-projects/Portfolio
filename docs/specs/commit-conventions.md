@@ -2,6 +2,7 @@
 status: approved
 phase: harness
 packages: [root]
+evidence-date: 2026-12-26
 ---
 
 # commit-conventions: check commit subjects and PR titles
@@ -70,14 +71,32 @@ The subject is the first line that isn't blank and doesn't start with `#`. A cus
 
 ## Open questions
 
-- Should `master` require the `pr-title` check, as the template's ruleset file does? Default: no. `npm run pr:queue` already refuses a red check, and requiring it needs a human to edit the live ruleset by hand. The template's own live ruleset doesn't require it yet either (read on 2026-12-26).
-- Is 72 characters right for a commit subject? Default: yes, as in the template. The other choice is 100, commitlint's default ([config-conventional](https://github.com/conventional-changelog/commitlint/tree/master/%40commitlint/config-conventional)), which all 147 recent commits would pass.
-- Use commitlint instead of a script? Default: no. The rule is small, and a script adds no dependency and runs in CI without an install.
+- **Should `master` require the `pr-title` check, as the template's ruleset file does?** Default: A.
+
+  | Option                  | Basis          | Evidence                                                                                                                                                             | Source                                                                                       |
+  | ----------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+  | **A. No (recommended)** | data, judgment | `npm run pr:queue` already refuses a red check. Requiring it needs a human to edit the live ruleset by hand. The template's own live ruleset doesn't require it yet. | `scripts/pr-queue.mjs:78`; `gh api repos/sam-bush-projects/ai-bootstrap/rules/branches/main` |
+  | B. Yes                  | judgment       | It would also stop a human from merging a PR with a bad title.                                                                                                       |                                                                                              |
+
+- **How long may a commit subject be?** Default: A.
+
+  | Option                             | Basis          | Evidence                                                                    | Source                                                                                                                             |
+  | ---------------------------------- | -------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+  | **A. 72 characters (recommended)** | data, judgment | The template's value. 137 of the 147 commits in the last 57 merged PRs fit. | `gh api repos/sam-bush-projects/Portfolio/pulls/<n>/commits --jq '.[].commit.message'` for each PR                                 |
+  | B. 100 characters                  | practice, data | commitlint's default. All 147 commits fit.                                  | https://github.com/conventional-changelog/commitlint/tree/master/%40commitlint/config-conventional and the command above, `gh api` |
+
+- **Use commitlint instead of a script?** Default: A.
+
+  | Option                            | Basis    | Evidence                                                                          | Source |
+  | --------------------------------- | -------- | --------------------------------------------------------------------------------- | ------ |
+  | **A. No, a script (recommended)** | judgment | The rule is small. A script adds no dependency and runs in CI without an install. |        |
+  | B. commitlint                     | judgment | Maintained by others, but it is one more package to update for a one-line rule.   |        |
 
 ## Decisions
 
 - 2026-12-26: drafted from the template's `commit-conventions` spec. Differences: `Reapply "` is exempt too, the hook lives in `.githooks/`, Dependabot's titles are skipped, and the title check isn't required.
 - 2026-12-26: approved by Sam with every default: the title check is not required, commit subjects have at most 72 characters, and a script instead of commitlint.
+- 2026-12-26: the open questions moved to options tables, which specs need since [#310](https://github.com/sam-bush-projects/Portfolio/pull/310). No answer changed.
 
 ## Dependencies
 
