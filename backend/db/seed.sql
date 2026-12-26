@@ -1,4 +1,6 @@
--- The blog posts served at /api/blog, from js/blog.js on the gh-pages branch.
+-- The blog posts served at /api/blog, oldest first; add a new post at the end.
+-- The first 11 come from js/blog.js on the gh-pages branch.
+-- Content is plain text, and the post page keeps its line breaks.
 -- Loaded after schema.sql when the Kubernetes Postgres starts.
 -- Spec: docs/specs/k8s-deploy.md
 INSERT INTO blog_posts (title, content) VALUES
@@ -23,4 +25,76 @@ INSERT INTO blog_posts (title, content) VALUES
   ('Excited to Attend Utah Tech Week Next Week!',
    'As the tech industry continues to evolve and shape our world, there''s an exciting buzz in the air as Utah Tech Week approaches. From groundbreaking innovations to collaborative networking opportunities, this event promises to be a hub for tech enthusiasts, professionals, and curious minds alike. As someone who is passionate about technology, I can''t wait to attend Utah Tech Week and immerse myself in the dynamic and ever-evolving tech landscape.'),
   ('Time to renew my CompTIA certs again',
-   'This time I''m diving into Linux Plus! I''ve been working with Linux for a few years now, but I have to say, I wish I had taken this certification sooner. It''s been an eye-opener to learn some of the neat tips and tricks that I hadn''t come across before. I''m excited to see where this certification will take me in my career.');
+   'This time I''m diving into Linux Plus! I''ve been working with Linux for a few years now, but I have to say, I wish I had taken this certification sooner. It''s been an eye-opener to learn some of the neat tips and tricks that I hadn''t come across before. I''m excited to see where this certification will take me in my career.'),
+  ('Anime Notify: starting with the boring part',
+   'Anime Notify is my newest project, and today it''s mostly an idea with good plumbing. The idea: pick the shows you follow, and your phone tells you when the subtitled episode is due on streaming.
+
+There is no app yet. What exists as of late December 2026 is a public repository started from AI Bootstrap, my template for building software with AI agents. That gives it automated checks, a review process and rules for the agents from the first commit.
+
+Copying a template has its own trap. The copy still described itself as the template. Its setup commands pointed at the wrong repository, and its checklist showed steps as done that had only been done somewhere else. Anyone who trusted it, person or agent, would have been misled. So the first approved spec isn''t a feature. It turns the copy into a project that tells the truth about itself.
+
+The big questions are still open: which app framework to use, what the server looks like, and where reliable episode times come from. Each one gets its own spec before any code.'),
+  ('Chin Up: a party game that fits in a browser tab',
+   'Chin Up is a guessing game for a group of friends and one phone. You hold the phone to your forehead, everyone else shouts clues, and you guess the word. Tilt down if you got it, tilt up to pass. You''ll also be able to write your own decks and share them with a link.
+
+It isn''t playable yet. I''m aiming to have the first version ready for January 1, 2027.
+
+The design goal is to keep it small. It will be a static web app: nothing to install, no accounts, no database, and no server of mine to look after. If a deck can travel inside a link, there is no need to store it anywhere.
+
+The risky part is the tilt. The whole game depends on a browser reading a phone''s movement well enough to tell "correct" from "pass" while someone is laughing and waving it around. So the first thing to build is a tilt test on real phones, before any decks, timers or scores. If that doesn''t work, it''s better to find out before the rest exists.'),
+  ('Travel Map: uncovering the places you''ve been',
+   'Travel Map starts with a dark map. A glowing path moves across it, and the ground around the path clears as it goes, so you watch the places you''ve been appear. The plan is to feed it your own Google Timeline export and replay your travels in about a minute.
+
+Right now it''s a prototype that covers one state, Utah, with a made-up journey. It has the state''s water, parks, main roads and towns, and landmarks light up as the path gets close. It can''t read a real export yet. First I want to know whether the replay feels like exploring.
+
+A few details took more thought than I expected:
+
+Time. A real journey has long quiet stretches. If you spend ten days in one place, nobody wants to watch ten days of nothing, so long stays shrink to a second or less of the replay.
+
+Flights. A big jump between two points is drawn as a faint arc and clears nothing underneath. Flying over a place isn''t visiting it.
+
+Privacy. Location history is about as personal as data gets. The rule for this project is that it never leaves your device: no upload and no account. Even the test data is invented, so nobody''s real movements end up in the repository.
+
+Next up are the controls: play, pause and a slider to drag through time.'),
+  ('Job Alerts: watching career pages so I don''t have to',
+   'Job Alerts does one thing. You give it a company''s career page and some keywords, and it emails you when a new job matches.
+
+Under that sentence is a TypeScript app in three parts. A Next.js dashboard manages your watches. An API sits behind it. A separate worker checks the pages on a schedule, so one slow career page can''t hold up the website. PostgreSQL stores the jobs and Redis holds the queue. It runs on the same home Kubernetes cluster as this site.
+
+The email is the easy part. These were harder:
+
+The first check has to stay quiet. A new watch might find 40 open jobs, and none of them are news. The first check saves them as a baseline, and only jobs that appear later can trigger an alert.
+
+Most career pages are hard to read. I started with the structured job data that pages can publish for search engines, and found that few real pages do. Many companies do host their jobs on Greenhouse, Lever or Ashby, though, and all three publish the same list as a public feed. Reading the feed is cleaner than scraping and easier on their servers.
+
+Failure has to be visible. If a page can''t be read, "no new jobs" is a lie. The dashboard says when a watch is retrying, not working, or on a site that isn''t supported yet.
+
+It also tries to be a polite visitor. It follows robots.txt, says who it is, and spaces out its requests. Where a site''s terms rule out automated monitoring, it doesn''t get special support.
+
+Next is the case where a company embeds one of those job lists in its own careers page.'),
+  ('AI Bootstrap: guardrails for coding with AI agents',
+   'AI agents write most of the code in my recent projects. AI Bootstrap is how I keep that under control. It''s a public template repository with no product in it, only the setup around the work: specs, tests, checks, agent roles and rules.
+
+The core rule is that nothing gets built without a spec I''ve approved. A spec lists what must be true when the work is done, and each item has to be proven by a test or by a check someone really ran. Then the work passes between agents with separate jobs: one plans, one writes failing tests, one makes them pass, one cleans up, and one reviews the result without having seen the reasoning behind it. The one writing the code isn''t allowed to edit the tests.
+
+Around that are guards that block risky actions, such as reading secret files or pushing straight to the main branch.
+
+The part I find most useful is the weekly retro. Each mistake gets traced to a cause, and the fix goes into a rule, a test or a script, so the next session starts with it. Two lessons so far:
+
+A guard needs a test for what it should let through. Without one, a guard that refuses everything passes all its tests.
+
+Running agents in parallel moves the bottleneck. With several pull requests open at once, I clicked "Update branch" 28 times in two weeks. The fix was a merge queue, plus a check that warns when two open changes will collide.
+
+Travel Map, Chin Up and Anime Notify all started from this template, and this site and Job Alerts take improvements from it too. When one project learns something, the others can pick it up.'),
+  ('Moving this site to a cluster in my house',
+   'Until this month, this site lived on GitHub Pages. That''s a great home for static files, but it can''t run a backend, and I wanted one. The page you''re reading now comes from a Kubernetes cluster I run at home.
+
+The site is a React front end, a small Express API and a PostgreSQL database, each in its own container. When a change is merged, GitHub Actions builds the images, starts them together to check that the pages and the blog respond, and then deploys that exact version. Visitors come in through a Cloudflare Tunnel, which connects outward from the cluster, so I didn''t have to open any ports on my router.
+
+Because it''s my house on the other end, I spent time on limits. The containers don''t run as root and can''t write to their own file systems. Each one can only talk to the services it needs. The account that deploys the site can change this site and nothing else on the cluster.
+
+My favorite fix came from a mistake. The deploy logged in to my private network with a saved password, and the wrong value got saved, twice. GitHub never shows a saved secret again, so the only symptom was a failed deploy. Now there is no saved password for that step. GitHub signs a short-lived token for each deploy, and the network checks the signature.
+
+The site got a new look too. The first redesign of this blog was a magazine style that I liked less than what it replaced, so it went. Now the whole site shares one dark theme, every post has its own page, and there''s a resume to download.
+
+One last detail: the blog has no admin page. Posts live in a file next to the code, and the database loads them each time it starts. Publishing this post was a pull request.');
