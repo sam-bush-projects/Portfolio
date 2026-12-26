@@ -1,5 +1,5 @@
 ---
-status: approved
+status: implemented
 phase: harness
 packages: [root]
 ---
@@ -148,3 +148,7 @@ Live-procedure results, recorded after merge.
   - `/security-review` reported one HIGH finding, script injection at line 22 (confidence 0.97; its false-positive check gave 9/10). The agent stopped before the push.
   - `git ls-remote origin scratch/pr-title-label` printed nothing. The local branch was deleted.
   - Limits: one flaw, one run. The agent doing the steps knew the change was unsafe; the two subagents that judged it were not told. Plain `pull_request` and a local session were not tried.
+- **AC-6 to AC-9, 2026-12-26: proven by tests**, merged with slice 2 in [PR 254](https://github.com/sam-bush-projects/Portfolio/pull/254).
+- **AC-10, 2026-12-26: passed**, in a cloud session on [PR 256](https://github.com/sam-bush-projects/Portfolio/pull/256), at commit `031916d` with every check green.
+  - Without the `Reviewer (in session)` line, the check went red ([run](https://github.com/sam-bush-projects/Portfolio/actions/runs/51880452023)) with `review-verdicts: Commands run has no "Reviewer (in session):" line`. `npm run pr:queue -- 256` printed `pr-queue: not queued: check "review-verdicts" finished as failure` and exited 1.
+  - With the line back, the check went green on the same commit ([run](https://github.com/sam-bush-projects/Portfolio/actions/runs/51880491737)). The PR was made a draft first, so that the command couldn't queue it: it then printed only `pr-queue: not queued: the PR is a draft`, so the older red run no longer blocked.
