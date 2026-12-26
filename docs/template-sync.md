@@ -88,4 +88,5 @@ Since: 2026-12-13
 | #104        | adapted | #292 | Rules only. `retro-collect-accuracy` (spec only): ported with its first slice.  |
 | #105        | adapted | #293 | `setup-check` slice 3.                                                          |
 | #106        | adapted | #306 | `retro-collect-accuracy`.                                                       |
+| #107        | skipped |      | Template-only record: the `retro-collect-accuracy` live check.                  |
 | #118        | adapted | #307 | `review-verdicts` fix: the whole parser, with its AC-6 and AC-7 tests.          |

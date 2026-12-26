@@ -1,5 +1,5 @@
 ---
-status: approved
+status: implemented
 phase: harness
 packages: [root]
 ---
@@ -66,4 +66,4 @@ Out:
 ## Results
 
 - AC-1 to AC-4: pass. `harness/retro-collect.test.js`, `retro-collect-accuracy`. The first AC-1 and AC-2 tests and AC-3 failed before the change; the others are guards that passed.
-- AC-5: pending, after merge.
+- AC-5: pass. 2026-12-26, cloud thread with `gh` signed in, after [#306](https://github.com/sam-bush-projects/Portfolio/pull/306) merged (`master` at 334c6b1): `npm run retro:collect -- --since 2026-12-13`. #231, #262, #263 and #269: 0 human commits, no `human commit after an agent commit` flag. #196: 0 human commits. #190 and #262: 0 red runs. Totals: 95 PRs, 0 human commits, 9 red runs. A second thread ran it again the same day with the same result.

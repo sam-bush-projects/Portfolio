@@ -31,16 +31,14 @@ Answers: the stale reason in `open-pr` step 6 (a local merge "would count as a h
 
 ## Slices
 
-| #   | State     | Branch                         | PR   |
-| --- | --------- | ------------------------------ | ---- |
-| 1   | in review | `claude/project-thread-00hznm` | #306 |
+| #   | State  | Branch                         | PR   |
+| --- | ------ | ------------------------------ | ---- |
+| 1   | merged | `claude/project-thread-00hznm` | #306 |
 
 ## Next session
 
-No slice is left to build.
+Start line: none. The only slice is merged, and AC-5 is recorded in the spec's Results.
 
-Start line: `Record the AC-5 result of docs/specs/retro-collect-accuracy.md`, in a new session from the latest `master`, after the PR merges.
-
-Read: AC-5 in the spec. Record the result under Results and set the spec to `implemented`.
+Read: nothing more.
 
 Lessons: a pointer in an older spec makes `slice:size` exit 1; record the change in the new spec's Decisions. `claude[bot]` also matches the bot-email pattern, so the agent rule has to win. `conflict-autofix` AC-8 fails if it doesn't.
