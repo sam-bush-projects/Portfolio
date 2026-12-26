@@ -25,7 +25,7 @@ Files, in order:
 1. `harness/retro-collect.test.js`: the fixture PRs, an optional `parents` argument for `commit()` that is left out when not passed, and the tests.
 2. `scripts/retro-collect.mjs`: `cancelled` leaves `RED`; a bot-email pattern; `isHuman` is not an agent, not a merge and not a bot. `human_commits` and the flag use it. The agent rule and the check-run loop stay as they are.
 3. `docs/retros/README.md`: what counts as a human commit and a red run.
-4. By the main session: the pointer in `docs/specs/learning-loop.md`, the index row, the spec's Results, `docs/template-sync.md` row 106.
+4. By the main session: the index row, the spec's Results, `docs/template-sync.md` row 106.
 
 Answers: the stale reason in `open-pr` step 6 (a local merge "would count as a human commit") stays; it is outside the spec's Scope and goes under the PR's Risks.
 
@@ -43,4 +43,4 @@ Start line: `Record the AC-5 result of docs/specs/retro-collect-accuracy.md`, in
 
 Read: AC-5 in the spec. Record the result under Results and set the spec to `implemented`.
 
-Lessons: `claude[bot]` also matches the bot-email pattern, so the agent rule has to win. `conflict-autofix` AC-8 fails if it doesn't.
+Lessons: a pointer in an older spec makes `slice:size` exit 1; record the change in the new spec's Decisions. `claude[bot]` also matches the bot-email pattern, so the agent rule has to win. `conflict-autofix` AC-8 fails if it doesn't.
