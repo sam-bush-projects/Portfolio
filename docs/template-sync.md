@@ -21,6 +21,7 @@ Since: 2026-12-13
 | #30         | adapted | #201 |                                                                                 |
 | #31         | adapted | #203 |                                                                                 |
 | #32         | adapted | #193 |                                                                                 |
+| #34         | skipped |      | Deferred by `vertical-slices` (Out): no feature here has a domain module yet.   |
 | #35         | skipped |      | Template-only record: the vertical-slices AC-12 result.                         |
 | #36         | skipped |      | Template-only record: the pre-push-review AC-10 result.                         |
 | #37         | skipped |      | Template-only docs: fixes to its learning-loop and example specs.               |
@@ -62,6 +63,7 @@ Since: 2026-12-13
 | #82         | adapted | #216 |                                                                                 |
 | #83         | skipped |      | Template-only record: the `conflict-autofix` live test.                         |
 | #84         | adapted | #215 |                                                                                 |
+| #85         | skipped |      | This repo's own `conflict-autofix` tests already cover what it adds.            |
 | #86         | adapted | #234 |                                                                                 |
 | #87         | adapted | #224 |                                                                                 |
 | #88         | adapted | #210 |                                                                                 |
