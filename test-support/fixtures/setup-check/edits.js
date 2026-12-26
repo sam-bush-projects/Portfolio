@@ -22,12 +22,9 @@ const workflows = Object.entries({
   state: file === "ai-review" ? "disabled_manually" : "active",
 }));
 // The `production` secrets .github/workflows/images.yml reads.
-const secrets = [
-  "TS_OAUTH_CLIENT_ID",
-  "TS_OAUTH_SECRET",
-  "KUBECONFIG",
-  "CLOUDFLARE_TUNNEL_TOKEN",
-].map((name) => ({ name }));
+const secrets = ["KUBECONFIG", "CLOUDFLARE_TUNNEL_TOKEN"].map((name) => ({
+  name,
+}));
 
 // A repository that matches, with what GitHub adds: other list order, extra
 // parameters and a merge_queue rule.

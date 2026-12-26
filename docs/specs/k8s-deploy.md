@@ -84,6 +84,7 @@ Rollback: `kubectl -n portfolio rollout undo deployment/frontend` (and `deployme
 - 2026-12-21: AC-1 amended to list `cloudflared.yaml` and `ingress.yaml`, approved by the repo owner with the [public-cutover](public-cutover.md) spec.
 - 2026-12-23: Images move from `ghcr.io/sbush92` to `ghcr.io/sam-bush-projects`, because the repo moved to that organization and its `GITHUB_TOKEN` can no longer push to the old packages. Chosen by the repo owner. AC-2 names the new paths; the repo owner confirms that wording by merging the PR.
 - 2026-12-25: AC-4 amended to expect the newest post first, because [blog-editorial-style](blog-editorial-style.md) AC-5 reversed the order. Approved by the repo owner (Sam, in the blog-restyle thread, on the decision card).
+- 2026-12-25: The `deploy` job logs in to Tailscale with a token GitHub signs, not the `TS_OAUTH_*` secrets ([tailscale-oidc](tailscale-oidc.md)). By the repo owner (Sam).
 
 ## Dependencies
 

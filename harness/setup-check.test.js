@@ -336,7 +336,7 @@ describe("setup-check", () => {
     assertOk(run(), "production-secrets"));
 
   it("AC-6: accepts secrets set for the whole repository", () => {
-    const names = ["TS_OAUTH_CLIENT_ID", "TS_OAUTH_SECRET"];
+    const names = ["KUBECONFIG", "CLOUDFLARE_TUNNEL_TOKEN"];
     const edit = e.all(
       e.withoutSecrets(...names),
       e.repositorySecrets(...names),
@@ -346,12 +346,12 @@ describe("setup-check", () => {
 
   it("AC-6: fails only the secret set in neither place", () => {
     const edit = e.all(
-      e.withoutSecrets("TS_OAUTH_SECRET", "KUBECONFIG"),
-      e.repositorySecrets("TS_OAUTH_SECRET"),
+      e.withoutSecrets("KUBECONFIG", "CLOUDFLARE_TUNNEL_TOKEN"),
+      e.repositorySecrets("CLOUDFLARE_TUNNEL_TOKEN"),
     );
     const r = run(edit);
     assertFails(r, { "production-secrets": [/KUBECONFIG/] });
-    assert.doesNotMatch(r.stdout, /TS_OAUTH_SECRET/, r.detail);
+    assert.doesNotMatch(r.stdout, /CLOUDFLARE_TUNNEL_TOKEN/, r.detail);
   });
 
   const newSecret = "\n          DSN: ${{ secrets.NEW_DSN }}";
@@ -361,7 +361,7 @@ describe("setup-check", () => {
   );
   for (const [name, missing, edit, options] of [
     ["the tunnel token is missing", ["CLOUDFLARE_TUNNEL_TOKEN"]],
-    ["two are missing", ["TS_OAUTH_SECRET", "KUBECONFIG"]],
+    ["two are missing", ["CLOUDFLARE_TUNNEL_TOKEN", "KUBECONFIG"]],
     ["images.yml reads a new one", ["NEW_DSN"], () => {}, { images: grown }],
   ])
     it(`AC-6: fails production-secrets when ${name}`, () => {
