@@ -45,9 +45,13 @@ process.stdout.write(JSON.stringify(out));
 const AGENT = (subject) =>
   `${subject}\n\n${BODY}\n\nClaude-Session: https://claude.ai/code/session_x`;
 const HUMAN = (subject) => `${subject}\n\n${BODY}`;
-const commit = (sha, message, email) => ({
+// `parents` is the number of parents; without it the field is left out.
+const commit = (sha, message, email, parents) => ({
   sha,
   commit: { message, ...(email ? { author: { email } } : {}) },
+  ...(parents
+    ? { parents: Array.from({ length: parents }, (_, i) => ({ sha: `p${i}` })) }
+    : {}),
 });
 const run = (conclusion) => ({
   name: "check",
@@ -80,11 +84,26 @@ function fixture() {
     [31, "docs(specs): record AC-9"],
     [30, "size"],
   ];
+  // PRs for retro-collect-accuracy, on a day no other test's window covers.
+  const accuracyPulls = [
+    [45, "Agent app merge"],
+    [44, "Dependabot after an agent"],
+    [43, "Failed, timed out and waiting runs"],
+    [42, "Cancelled runs"],
+    [41, "Hand fix titled Merge"],
+    [40, "Update branch merge"],
+  ];
   const pulls = [
     ...slicePulls.map(([number, title]) =>
       pr(number, title, {
         merged: "2026-12-20T10:00:00Z",
         updated: "2026-12-20T10:00:00Z",
+      }),
+    ),
+    ...accuracyPulls.map(([number, title]) =>
+      pr(number, title, {
+        merged: "2026-12-18T10:00:00Z",
+        updated: "2026-12-18T10:00:00Z",
       }),
     ),
     // December PRs for agent-commits, newest first: paging stops on a page
@@ -197,6 +216,43 @@ function fixture() {
     commits[n] = [commit(`e${n}`, AGENT("feat: m"))];
     runs[`e${n}`] = [run("success")];
   }
+  const human = "sam@example.com";
+  const dependabot = "49699333+dependabot[bot]@users.noreply.github.com";
+  Object.assign(commits, {
+    40: [
+      commit("m1", AGENT("feat: n")),
+      commit("m2", HUMAN("Merge branch 'master' into b40"), human, 2),
+    ],
+    41: [
+      commit("m3", AGENT("feat: o")),
+      commit("m4", HUMAN("Merge duplicate rows"), human, 1),
+    ],
+    42: [commit("m5", AGENT("feat: p"))],
+    43: [commit("m6", AGENT("feat: q"))],
+    44: [
+      commit("m7", AGENT("feat: r")),
+      commit("m8", HUMAN("chore(deps): bump a"), dependabot),
+      commit(
+        "m9",
+        HUMAN("chore(deps): bump b"),
+        "49699333+Dependabot[BOT]@Users.NoReply.GitHub.com",
+      ),
+    ],
+    45: [
+      commit("m10", AGENT("feat: s")),
+      commit(
+        "m11",
+        HUMAN("Merge branch 'master' into b45"),
+        "209825114+claude[bot]@users.noreply.github.com",
+        2,
+      ),
+    ],
+  });
+  for (const [n] of accuracyPulls) {
+    for (const { sha } of commits[n]) runs[sha] = [run("success")];
+  }
+  runs.m5 = [run("success"), run("cancelled"), run("cancelled")];
+  runs.m6 = [run("failure"), run("timed_out"), run("action_required")];
   const file = (filename, additions, deletions) => ({
     filename,
     additions,
@@ -225,6 +281,7 @@ function fixture() {
     23,
     24,
     ...slicePulls.map(([n]) => n),
+    ...accuracyPulls.map(([n]) => n),
   ];
   for (const n of numbers) {
     f[`repos/${REPO}/pulls/${n}/files`] = files[n] ?? [];
@@ -554,6 +611,60 @@ describe("learning-loop", () => {
       assert.ok(flagged(prOf(data, 23)), "PR 23 should be flagged");
       assert.deepEqual(counts(prOf(data, 24)), [2, 0]);
       assert.ok(!flagged(prOf(data, 24)), "PR 24 should not be flagged");
+    });
+  });
+
+  describe("retro-collect-accuracy", () => {
+    const DAY = [
+      "--since",
+      "2026-12-18",
+      "--until",
+      "2026-12-18",
+      "--repo",
+      REPO,
+      "--json",
+    ];
+    const day = (n) => {
+      const r = collect(DAY);
+      assert.equal(r.status, 0, r.stderr);
+      return prOf(JSON.parse(r.stdout), n);
+    };
+    const counts = (p) => [p.agent_commits, p.human_commits];
+    const ci = (p) => [p.ci_runs, p.red_runs];
+
+    it("AC-1: a two-parent human commit counts in neither column; its CI runs still count", () => {
+      const p = day(40);
+      assert.deepEqual(counts(p), [1, 0]);
+      assert.deepEqual(p.needs_look, []);
+      assert.deepEqual([p.ci_commits, p.ci_runs], [2, 2]);
+    });
+
+    it("AC-1: a one-parent human commit titled Merge duplicate rows is counted and flagged", () => {
+      const p = day(41);
+      assert.deepEqual(counts(p), [1, 1]);
+      assert.deepEqual(p.needs_look, ["human commit after an agent commit"]);
+    });
+
+    it("AC-2: cancelled runs count under CI runs but are not red", () => {
+      const p = day(42);
+      assert.deepEqual(ci(p), [3, 0]);
+      assert.deepEqual(p.needs_look, []);
+    });
+
+    it("AC-2: failure, timed_out and action_required runs are red and flagged", () => {
+      const p = day(43);
+      assert.deepEqual(ci(p), [3, 3]);
+      assert.deepEqual(p.needs_look, ["3 red CI runs"]);
+    });
+
+    it("AC-3: Dependabot commits count in neither column, in any letter case", () => {
+      const p = day(44);
+      assert.deepEqual(counts(p), [1, 0]);
+      assert.deepEqual(p.needs_look, []);
+    });
+
+    it("AC-4: a two-parent claude[bot] commit counts as an agent commit", () => {
+      assert.deepEqual(counts(day(45)), [2, 0]);
     });
   });
 });
