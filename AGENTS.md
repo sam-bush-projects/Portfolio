@@ -24,7 +24,7 @@ Run from the repo root on Node 26 (`.nvmrc`; `nvm install` reads it). Exit codes
 - `npm start` starts the Vite dev server for the frontend only (http://localhost:5173). `npm run build` builds the frontend for production; `npm run preview` serves that build. `node backend/app.js` starts the API on port 8080; it needs `backend/.env` and a reachable Postgres.
 - `npm run test:int` runs the integration tests; start Postgres first with `npm run db:test:up` (Docker). `npm run test:e2e` runs the Playwright tests; it needs `npx playwright install chromium` once. Detail: [docs/testing.md](docs/testing.md).
 - `npm run slice:size [-- --base <ref>]` prints core lines and specs touched against `origin/master`. `npm run refactor:check -- --start|<tree>|--undo <tree>` checks or undoes a refactor. `npm run review:verdicts` says whether the branch needs /security-review; `--check` judges the review lines of the PR description in `PR_BODY`.
-- `npm run retro:collect -- --since YYYY-MM-DD` summarizes the PRs merged since that date (read-only).
+- `npm run retro:collect -- --since YYYY-MM-DD` summarizes the PRs merged since that date (read-only). `node scripts/template-sync.mjs` lists unported template PRs.
 - `npm run setup:check` compares GitHub's settings and secret names with what the repo expects (read-only); [docs/setup.md](docs/setup.md) says how to fix each `fail`.
 - `npm run pr:queue -- <n> [--live]` queues your own green PR, or another the human asked for (see Boundaries); `--live` records their agreement to change the live site.
 
@@ -39,7 +39,7 @@ playwright/      e2e tests; import test/expect from playwright/fixtures.ts
 harness/         tests and checkers of the harness configuration (node:test)
 test-support/    network guard, cleanEnv(), shared fixtures
 scripts/         check runner, hook installer, conflict autofix, the commands above
-docs/            specs/ (one per feature or harness layer), briefs/ (from grill-me), testing.md, setup.md (human-only steps), cluster-access.md
+docs/            specs/ (one per feature or harness layer), briefs/ (from grill-me), testing.md, setup.md (human-only steps), cluster-access.md, template-sync.md (template ledger)
 docs/retros/     monthly retros and the lessons log
 .githooks/       tracked git hooks (pre-commit runs npm run check)
 .claude/         agents, skills, hooks, and rules/ (detail that loads with matching files)
@@ -101,8 +101,7 @@ Every cap on an agent run, and where it is set:
 | Review rounds with blocking findings before asking a human | 2 | `AGENTS.md` (Subagents) |
 | CI fix rounds before asking a human | 2 | `.claude/skills/open-pr/SKILL.md` |
 | `stop-check` blocks when the check fails | 1 block per stop | `.claude/hooks/stop-check.cjs` |
-| `secrets-guard`, `merge-guard` and `agent-scope` hook timeout | 10 s | `.claude/settings.json` |
-| `review-gate` hook timeout | 10 s | `.claude/settings.json` |
+| `secrets-guard`, `merge-guard` and `agent-scope` hook timeout, `review-gate` hook timeout | 10 s | `.claude/settings.json` |
 | `review-record` hook timeout | 30 s | `.claude/settings.json` |
 | `after-edit` hook timeout | 120 s | `.claude/settings.json` |
 | `stop-check` hook timeout | 300 s | `.claude/settings.json` |
@@ -143,6 +142,7 @@ In `.claude/skills/<name>/SKILL.md` (spec: [skills](docs/specs/skills.md)). Use 
 | `add-page` | an approved spec adds a route-level page to the frontend |
 | `add-endpoint` | an approved spec adds or changes an Express API route |
 | `retro` | the monthly "Retro: YYYY-MM" issue is open, or a human asks for a retro |
+| `port-template` | a `template-sync` issue is open, or a human asks for a port |
 
 ## Hooks
 
@@ -196,4 +196,4 @@ Merging deploys: `.github/workflows/images.yml` ships every push to `master` to 
 
 ## Learning loop
 
-Spec: [learning-loop](docs/specs/learning-loop.md). On the 1st, `.github/workflows/retro.yml` runs `npm run retro:collect` for last month and opens a "Retro: YYYY-MM" issue (no AI model runs there). A human runs the `retro` skill with it, which finds root causes and writes `docs/retros/YYYY-MM.md`. Small fixes go in the retro's own PR; behaviour changes go through `write-spec`. Each lesson goes in the lessons log in `docs/retros/README.md`. A retro never edits a test to make it pass, weakens a guardrail without the human agreeing, or edits an approved spec's acceptance criteria.
+Spec: [learning-loop](docs/specs/learning-loop.md). On the 1st, `.github/workflows/retro.yml` runs `npm run retro:collect` and opens an issue. A human runs `retro` on it. Small fixes go in the retro's own PR; behaviour changes through `write-spec`. Each lesson goes in the lessons log in `docs/retros/README.md`. A retro never edits a test to make it pass, weakens a guardrail without the human agreeing, or edits an approved spec's criteria.
