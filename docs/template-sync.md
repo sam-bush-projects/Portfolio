@@ -89,5 +89,6 @@ Since: 2026-12-13
 | #105        | adapted | #293 | `setup-check` slice 3.                                                          |
 | #106        | adapted | #306 | `retro-collect-accuracy`.                                                       |
 | #107        | skipped |      | Template-only record: the `retro-collect-accuracy` live check.                  |
+| #108        | adapted | #311 | `commit-conventions` slice 1. The retro flag it changes already works here.     |
 | #115        | adapted | #310 | `evidence-based-recommendations` slice 1.                                       |
 | #118        | adapted | #307 | `review-verdicts` fix: the whole parser, with its AC-6 and AC-7 tests.          |

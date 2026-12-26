@@ -17,7 +17,7 @@ Everything in this file exists and works; an item marked "planned" doesn't exist
 
 Run from the repo root on Node 26 (`.nvmrc`; `nvm install` reads it). Exit codes of a script are in its header comment.
 
-- `npm install` installs all workspaces and the pre-commit hook, which runs the check. `npm ci` is a clean install from the lockfile. A change to any `package.json` commits the matching `package-lock.json` (run `npm install` from the root), and `npm ci` must succeed with it.
+- `npm install` installs all workspaces and the git hooks. `npm ci` is a clean install from the lockfile. A change to any `package.json` commits the matching `package-lock.json` (run `npm install` from the root), and `npm ci` must succeed with it.
 - `npm run check` is **the one check**: format → lint → typecheck → test, stopping at the first failure (~19s warm). It needs `jq` on the PATH.
 - `npm run format` fixes formatting (Prettier defaults); `npm run lint` and `npm test` run one step for the root and every workspace.
 - `npm start` starts the Vite dev server for the frontend only (http://localhost:5173). `npm run build` builds the frontend for production; `npm run preview` serves that build. `node backend/app.js` starts the API on port 8080; it needs `backend/.env` and a reachable Postgres.
@@ -39,7 +39,7 @@ test-support/    network guard, cleanEnv(), shared fixtures
 scripts/         check runner, hook installer, conflict autofix, the commands above
 docs/            specs/ (one per feature or harness layer), briefs/ (from grill-me), handoffs/ (one per spec being built), testing.md, setup.md (human-only steps), cluster-access.md, template-sync.md (template ledger)
 docs/retros/     monthly retros and the lessons log
-.githooks/       tracked git hooks (pre-commit runs npm run check)
+.githooks/       tracked git hooks (pre-commit: npm run check; commit-msg: the subject)
 .claude/         agents, skills, hooks, and rules/ (detail that loads with matching files)
 .github/         CI workflows, CODEOWNERS, rulesets/, dependabot, Copilot pointer files
 nginx/, k8s/     frontend image's config; Kustomize manifests for namespace portfolio
@@ -62,7 +62,7 @@ docker-compose.yml, compose.test.yml, compose.smoke.yml  local images; test Post
 - **Tests:** pick the lowest tier that proves the criterion ([docs/testing.md](docs/testing.md)). Tests never reach live services. Each spec's tests are named `describe("<spec-slug>")` with `it("AC-n: …")`, so `grep "AC-3:"` finds the proof.
 - **Slices:** One slice per PR. See Slice rules in [docs/specs/README.md](docs/specs/README.md).
 - **Branches:** start every task from the latest `master` (`git fetch origin master`, then branch from `origin/master`).
-- **Commits:** a short prefix such as `feat:`, `fix:`, `chore(deps):` or `docs:`. See Guardrails for how to commit.
+- **Commits:** `<type>(<scope>): <summary>`; PR titles too. Rule: `scripts/commit-subject.mjs`. See Guardrails for how to commit.
 
 ## Definition of done
 

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Launcher for every Claude Code hook: run.sh <hook>
 # Hooks start in a bare /bin/sh without the user's profile, so find Node
-# (22 or later) ourselves, in the same order as .githooks/pre-commit.
+# (22 or later) ourselves, in the same order as .githooks/find-node.sh.
 # If none is found, the guards fail closed (block every call) and the others
 # allow with a warning. Guards: secrets-guard, merge-guard, agent-scope, review-gate.
 # Unlock: mv .claude/settings.json .claude/settings.json.off

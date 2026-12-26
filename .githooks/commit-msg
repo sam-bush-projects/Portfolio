@@ -1,0 +1,17 @@
+#!/bin/sh
+# Checks the subject of every commit message. Never skip it with --no-verify.
+# Spec: docs/specs/commit-conventions.md
+#
+# "$1" is the message file. Don't cd before using it: it may be relative.
+
+hooks_dir=$(dirname "$0")
+# shellcheck source=find-node.sh
+. "$hooks_dir/find-node.sh"
+
+if ! find_node; then
+  echo "commit-msg: node not found on PATH or in nvm/fnm/volta/asdf locations." >&2
+  echo "commit-msg: link node and npm into ~/.local/bin, then commit again." >&2
+  exit 1
+fi
+
+exec node "$hooks_dir/../scripts/commit-subject.mjs" --file "$1"

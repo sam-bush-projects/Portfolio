@@ -2,47 +2,15 @@
 # Runs the one check command before every commit. Never skip it with --no-verify.
 # Spec: docs/specs/fast-feedback.md
 #
-# Git hooks start with a bare PATH (no shell profile), so find node ourselves.
+# Git hooks start with a bare PATH (no shell profile): find-node.sh finds node.
 # Note: the check runs on the working tree, not only on the staged files.
+
+# Loaded before the cd: $0 may be relative to the current folder.
+# shellcheck source=find-node.sh
+. "$(dirname "$0")/find-node.sh"
 
 repo_root=$(git rev-parse --show-toplevel) || exit 1
 cd "$repo_root" || exit 1
-
-find_node() {
-  command -v node >/dev/null 2>&1 && return 0
-
-  # Version managers first: they honour .nvmrc.
-  # nvm
-  for nvm_dir in "${NVM_DIR:-$HOME/.nvm}" /opt/nvm; do
-    if [ -s "$nvm_dir/nvm.sh" ]; then
-      NVM_DIR="$nvm_dir"
-      export NVM_DIR
-      # shellcheck disable=SC1091
-      . "$nvm_dir/nvm.sh" >/dev/null 2>&1
-      nvm use --silent >/dev/null 2>&1 || nvm use --silent default >/dev/null 2>&1
-      command -v node >/dev/null 2>&1 && return 0
-    fi
-  done
-
-  # fnm
-  for fnm_bin in "$HOME/.local/share/fnm/fnm" "$HOME/.fnm/fnm"; do
-    if [ -x "$fnm_bin" ]; then
-      eval "$("$fnm_bin" env)" && "$fnm_bin" use --silent-if-unchanged >/dev/null 2>&1
-      command -v node >/dev/null 2>&1 && return 0
-    fi
-  done
-
-  # Fixed locations last: they don't know about .nvmrc.
-  for dir in "$HOME/.local/bin" /usr/local/bin /opt/homebrew/bin "$HOME/.volta/bin" "$HOME/.asdf/shims"; do
-    if [ -x "$dir/node" ]; then
-      PATH="$dir:$PATH"
-      export PATH
-      return 0
-    fi
-  done
-
-  return 1
-}
 
 if ! find_node; then
   echo "pre-commit: node not found on PATH or in nvm/fnm/volta/asdf locations." >&2
