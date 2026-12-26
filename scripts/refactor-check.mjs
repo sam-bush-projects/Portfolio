@@ -1,22 +1,28 @@
 #!/usr/bin/env node
-// Guards the refactor step: `npm run refactor:check -- --start | <tree>`.
+// Guards the refactor step:
+// `npm run refactor:check -- --start | <tree> | --undo <tree>`.
 // `--start` prints the hash of the working tree (untracked files included).
 // `<tree>` compares that snapshot with the files now. Neither changes the files
-// or the index.
+// or the index. `--undo <tree>` puts the files back to the snapshot and leaves
+// the index and ignored files alone.
 // Exit codes: 0 fine; 1 a protected file (what agent-scope denies the
-// refactorer) was changed, added or deleted; 2 wrong arguments, an unknown hash
-// or a git error, with one `refactor-check:` line on stderr.
+// refactorer) was changed, added or deleted; 2 wrong arguments, an unknown hash,
+// a git error or a file that can't be restored, with one `refactor-check:` line
+// on stderr.
 // Blind spot: a file that git ignores is in no snapshot, so a change to it is
-// not reported.
+// not reported or undone.
 // Node built-ins only.
 // Spec: docs/specs/refactor-step.md
+import { lstatSync, mkdtempSync, rmdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import gitLib from "../.claude/hooks/lib/git.cjs";
 import scopePaths from "../.claude/hooks/lib/scope-paths.cjs";
 
 const { git, snapshotTree } = gitLib;
 const { isRefactorProtected } = scopePaths;
 
-const USAGE = "usage: refactor-check --start | <tree>";
+const USAGE = "usage: refactor-check --start | <tree> | --undo <tree>";
 
 /** A full hash of a tree object, or an error. */
 function checkTree(hash) {
@@ -25,6 +31,101 @@ function checkTree(hash) {
     throw new Error(`not a tree hash: ${JSON.stringify(hash)}`);
   }
   return hash;
+}
+
+/** The files that differ between `tree` and the working tree now. */
+function changes(tree) {
+  const now = snapshotTree(process.cwd());
+  // `<status>\0<path>\0` per file.
+  const fields = git(now.top, [
+    ...["diff-tree", "-r", "--no-renames", "--name-status", "-z"],
+    ...[tree, now.tree],
+  ]).split("\0");
+  const files = [];
+  for (let i = 0; i + 1 < fields.length; i += 2) {
+    files.push({ added: fields[i] === "A", file: fields[i + 1] });
+  }
+  return { top: now.top, files };
+}
+
+/**
+ * Whether writing `file` would delete an ignored file: one that sits where a
+ * folder of the path must be, or inside a folder that now has the file's name.
+ */
+function coversIgnored(top, file) {
+  const parts = file.split("/");
+  for (let i = 1; i <= parts.length; i++) {
+    const prefix = parts.slice(0, i).join("/");
+    const stat = lstatSync(join(top, prefix), { throwIfNoEntry: false });
+    if (!stat) return false;
+    // A folder on the way is fine, and so is a file at the path itself: it is
+    // in the snapshot.
+    if (stat.isDirectory() !== (i === parts.length)) continue;
+    const list = ["ls-files", "-o", "-i", "--exclude-standard", "-z", "--"];
+    return git(top, ["--literal-pathspecs", ...list, prefix]) !== "";
+  }
+  return false;
+}
+
+/** Remove a file and the folders that leaves empty. */
+function removeFile(top, file) {
+  rmSync(join(top, file), { force: true });
+  for (let dir = dirname(file); dir !== "."; dir = dirname(dir)) {
+    try {
+      rmdirSync(join(top, dir));
+    } catch {
+      return; // not empty
+    }
+  }
+}
+
+const isIgnoreFile = (file) => /(^|\/)\.gitignore$/.test(file);
+
+/** Put the files back to `tree`, or throw naming each one that isn't. */
+function undo(tree) {
+  const dir = mkdtempSync(join(tmpdir(), "refactor-index-"));
+  const env = { GIT_INDEX_FILE: join(dir, "index") };
+  const restored = new Set();
+  const failed = new Map(); // path -> reason
+  const putBack = (top, { added, file }) => {
+    try {
+      if (added) removeFile(top, file);
+      else if (coversIgnored(top, file)) {
+        throw new Error("an ignored file is in the way");
+      } else git(top, ["checkout-index", "-f", "--", file], env);
+      restored.add(file);
+    } catch (error) {
+      failed.set(file, error.message.split("\n")[0]);
+    }
+  };
+  try {
+    const first = changes(tree);
+    git(first.top, ["read-tree", tree], env);
+    // Ignore rules go first: a changed .gitignore must not make an ignored file
+    // look added.
+    const rules = first.files.filter((c) => isIgnoreFile(c.file));
+    const others = first.files.filter((c) => !c.added && !isIgnoreFile(c.file));
+    for (const change of [...rules, ...others]) putBack(first.top, change);
+    // Remove nothing more if a restore failed: the ignore rules may be wrong.
+    if (failed.size === 0) {
+      const next = changes(tree);
+      for (const change of next.files.filter((c) => c.added)) {
+        putBack(next.top, change);
+      }
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+  if (failed.size === 0) {
+    for (const { file } of changes(tree).files) {
+      failed.set(file, "still differs from the snapshot");
+    }
+  }
+  if (failed.size > 0) {
+    const named = [...failed].map(([file, reason]) => `${file} (${reason})`);
+    throw new Error(`could not restore ${named.join("; ")}`);
+  }
+  console.log(`refactor-check: restored ${restored.size} files`);
 }
 
 /** Report how the files now differ from `tree`; returns the exit code. */
@@ -62,8 +163,9 @@ function compare(tree) {
 
 try {
   const [arg, ...rest] = process.argv.slice(2);
-  if (arg === undefined || rest.length > 0) throw new Error(USAGE);
-  if (arg === "--start") console.log(snapshotTree(process.cwd()).tree);
+  if (arg === "--undo" && rest.length === 1) undo(checkTree(rest[0]));
+  else if (arg === undefined || rest.length > 0) throw new Error(USAGE);
+  else if (arg === "--start") console.log(snapshotTree(process.cwd()).tree);
   else if (arg.startsWith("-")) throw new Error(USAGE);
   else process.exitCode = compare(checkTree(arg));
 } catch (error) {

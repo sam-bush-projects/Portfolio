@@ -156,7 +156,7 @@ describe("refactor-step", () => {
         /\bonly the spec path, the slice and the base ref\b/,
         /\bno plan\b/,
         /skip[^.]*\bno source\b|\bno source\b[^.]*skip/,
-        /^ +- before it, copy\b.*git status --short -uall/m,
+        /^ +- before it,(?=.*refactor:check -- --start)(?=.*git status --short -uall)/m,
         /^ +- after it, compare\b.*npm run check/m,
         /^ +- if the check\b.*\btest, fixture, spec\b.*\boutside the slice\b.*maxturns.*\bundo the refactor\b.*\bgo on to the review\b/m,
       ],
@@ -186,5 +186,52 @@ describe("refactor-step", () => {
       h.readJson("package.json").scripts["refactor:check"],
       "node scripts/refactor-check.mjs",
     );
+  });
+
+  it("AC-10: implement-spec undoes with --undo, and PRs get a Refactor: line", () => {
+    const skill = h.readText(".claude/skills/implement-spec/SKILL.md");
+    const block = numbered(h.section(skill, "Steps") ?? "").find((step) =>
+      /\brun `refactorer`/i.test(step),
+    );
+    matchAll(
+      block ?? "",
+      [
+        /^ +- If the check.*`npm run refactor:check -- --undo <tree>`.*npm run check/m,
+        /\bWrite\b/,
+        /\.claude\//,
+        /git show <tree>:<path>/,
+        /git archive <tree>/,
+      ],
+      "the refactorer step",
+    );
+    assert.doesNotMatch(block, /\bcop(y|ies|ied|ying)\b/i);
+
+    const openPr = h.readText(".claude/skills/open-pr/SKILL.md");
+    const template = h.readText(".github/pull_request_template.md");
+    const places = {
+      template: h.section(template, "Commands run"),
+      "open-pr": numbered(h.section(openPr, "Steps") ?? "").find((step) =>
+        step.includes("Commands run"),
+      ),
+    };
+    const values = [
+      "<n> changes",
+      "nothing to change",
+      "undone (<reason>)",
+      "skipped (no source changed)",
+    ];
+    for (const [where, text] of Object.entries(places)) {
+      assert.match(text ?? "", /^\s*- `?Refactor:/m, where);
+      for (const value of values)
+        assert.ok(text.includes(value), where + value);
+    }
+  });
+
+  it("AC-10: a Refactor: line leaves the review lines passing", async () => {
+    const { verdictProblems } = await import("../scripts/pr-verdicts.mjs");
+    for (const value of ["2 changes", "nothing to change", "undone (red)"]) {
+      const body = `## Commands run\n\n- Refactor: ${value}\n- Reviewer (in session): pass, round 1 of 2\n- Security review: not needed\n`;
+      assert.deepEqual(verdictProblems(body, ["scripts/a.mjs"], []), [], value);
+    }
   });
 });

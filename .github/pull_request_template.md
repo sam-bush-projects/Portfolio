@@ -21,6 +21,7 @@ Slice: <n> of <m>
 <!-- Each command with its result, including the last line of `npm run check`. -->
 
 - `npm run check` →
+- Refactor: <!-- <n> changes, nothing to change, undone (<reason>) or skipped (no source changed). Delete this line if the PR didn't use implement-spec -->
 - Reviewer (in session): <!-- pass, round <n> of 2. Only if every changed file is Markdown under docs/: not run: <reason> -->
 - Security review: <!-- pass, not needed, or accepted by <name>: <finding> -->
 
