@@ -28,7 +28,7 @@ Risk: `npm run pr:queue` refuses a PR with an unfinished check, so a waiting run
 | #   | State     | Branch                       | PR   |
 | --- | --------- | ---------------------------- | ---- |
 | 1   | merged    | claude/project-thread-bh6bur | #283 |
-| 2   | in review | claude/project-thread-ekkngv |      |
+| 2   | in review | claude/project-thread-ekkngv | #286 |
 
 ## Next session
 
