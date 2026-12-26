@@ -124,6 +124,7 @@ After the first green deploy: disable the Jenkins job, then delete the Jenkins c
 - 2026-12-10: Use GitHub Actions for build, test and deploy, and remove Jenkins (option B), by the repo owner.
 - 2026-12-10: Spec approved as drafted, with the default answers to the open questions, by the repo owner.
 - 2026-12-23: Images move from `ghcr.io/sbush92` to `ghcr.io/sam-bush-projects` (see [k8s-deploy](k8s-deploy.md), Decisions). Chosen by the repo owner. AC-12 names the new path; the repo owner confirms that wording by merging the PR.
+- 2026-12-25: The `deploy` job logs in to Tailscale with a token GitHub signs, not the `TS_OAUTH_*` secrets ([tailscale-oidc](tailscale-oidc.md)). By the repo owner (Sam).
 
 ## Dependencies
 
