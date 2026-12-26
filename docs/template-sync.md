@@ -96,3 +96,4 @@ Since: 2026-12-13
 | #116        | adapted | #312 | `evidence-based-recommendations` slice 2.                                       |
 | #117        | adapted | #314 | `evidence-based-recommendations` slice 3.                                       |
 | #118        | adapted | #307 | `review-verdicts` fix: the whole parser, with its AC-6 and AC-7 tests.          |
+| #120        | pending |      | `review-verdicts` fix: the parser again, with its AC-6 and AC-7 tests.          |
