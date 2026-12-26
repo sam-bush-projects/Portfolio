@@ -52,6 +52,7 @@ Since: 2026-12-13
 | #70         | skipped |      | Its settings were removed again in #74; its hand-off rule comes with #52.       |
 | #71         | skipped |      | Spec only (`model-selection`): ported with its first code slice.                |
 | #72         | skipped |      | Spec only (`agent-queue`): ported with its first code slice.                    |
+| #73         | pending |      | `model-selection` slice 1.                                                      |
 | #74         | adapted | #228 |                                                                                 |
 | #75         | adapted | #205 |                                                                                 |
 | #76         | skipped |      | Template-only: a scratch file for the `conflict-autofix` live test.             |
