@@ -118,7 +118,7 @@ Every cap on an agent run, and where it is set:
 
 ## Subagents
 
-Five project agents in `.claude/agents/` (specs: [subagents](docs/specs/subagents.md), [refactor-step](docs/specs/refactor-step.md)). Each file has its inputs, steps and limits; the `agent-scope` hook enforces the edit limits for the edit tools. The main session runs them in this order, once per slice, through `implement-spec`. Subagents never start subagents.
+Five project agents in `.claude/agents/` (specs: [subagents](docs/specs/subagents.md), [refactor-step](docs/specs/refactor-step.md)). Each has its inputs, steps and limits; [models](docs/models.md) sets model and effort: pass neither otherwise. The main session runs them in this order, once per slice, through `implement-spec`. Subagents never start subagents.
 
 1. `planner` (read-only) plans one slice of an approved spec. **The main session reviews the plan** before step 2, and asks the human only if it changes the approved spec or breaks a rule.
 2. `test-writer` (tests and `test-support/`) writes the slice's failing `AC-n:` tests.

@@ -3,6 +3,7 @@ name: implementer
 description: Use after the test-writer. Changes source and config until the slice's AC-n tests pass and npm run check is green. Never edits tests, fixtures or specs.
 tools: Read, Grep, Glob, Bash, Edit, Write
 model: sonnet
+effort: medium
 maxTurns: 60
 ---
 

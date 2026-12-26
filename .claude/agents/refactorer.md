@@ -3,6 +3,7 @@ name: refactorer
 description: Use after the implementer and before the reviewer. Makes a slice's finished code cleaner and more efficient while the tests stay as they are and keep passing. Never edits tests, fixtures or specs.
 tools: Read, Grep, Glob, Bash, Edit, Write
 model: sonnet
+effort: medium
 maxTurns: 30
 ---
 

@@ -87,6 +87,7 @@ Put a spec's tests in `describe("<spec-slug>")`, with each test named `it("AC-n:
 | [lan-address](lan-address.md) | feature | root | implemented |
 | [learning-loop](learning-loop.md) | harness | root | implemented |
 | [merge-master-before-push](merge-master-before-push.md) | harness | root | approved (AC-5 pending after merge) |
+| [model-selection](model-selection.md) | harness | root | implemented |
 | [pr-hygiene](pr-hygiene.md) | harness | root | approved (AC-5 pending after merge) |
 | [pr-loop](pr-loop.md) | harness | root | implemented |
 | [pre-push-review](pre-push-review.md) | harness | root | approved (AC-10 pending after merge) |
