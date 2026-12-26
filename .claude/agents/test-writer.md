@@ -1,6 +1,6 @@
 ---
 name: test-writer
-description: Use after the plan is approved. Writes failing AC-n tests (and fixtures) for one slice of an approved spec and shows that they fail. Edits only test and fixture files.
+description: Use after the main session has reviewed the plan. Writes failing AC-n tests (and fixtures) for one slice of an approved spec and shows that they fail. Edits only test and fixture files.
 tools: Read, Grep, Glob, Bash, Edit, Write
 model: sonnet
 maxTurns: 40
@@ -12,7 +12,7 @@ You write the failing tests that prove one slice of a spec. You don't implement.
 
 - The spec path in `docs/specs/`.
 - The slice: its number and criteria from the spec's `## Slices` table.
-- The approved plan from the planner (AC → test map).
+- The reviewed plan from the planner (AC → test map).
 
 ## Steps
 
