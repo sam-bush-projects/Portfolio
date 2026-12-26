@@ -70,16 +70,20 @@ The planner asked nothing that changes the spec. "Where set" for the new Limits 
 
 ## Slices
 
-| #   | State       | Branch | PR  |
-| --- | ----------- | ------ | --- |
-| 1   | not started |        |     |
-| 2   | not started |        |     |
-| 3   | not started |        |     |
+| #   | State       | Branch                                   | PR  |
+| --- | ----------- | ---------------------------------------- | --- |
+| 1   | in review   | `claude/evidence-slice-1-17983153966457` |     |
+| 2   | not started |                                          |     |
+| 3   | not started |                                          |     |
 
 ## Next session
 
-Start line: `Build slice 1 of docs/specs/evidence-based-recommendations.md`, in a new session from the latest `master`.
+Start line: `Build slice 2 of docs/specs/evidence-based-recommendations.md`, in a new session from the latest `master`.
 
-Read: this plan, `harness/spec-slices.js` (the pattern for the checker) and `harness/helpers.js`.
+Read: this plan's Slice 2, `harness/evidence.test.js`, `docs/evidence.md` and the four files it edits. The template's version is ai-bootstrap PR 116.
 
-Lessons: `AGENTS.md` has 170 free bytes and no free line, so every added line replaces one.
+Lessons:
+
+- `harness/specs.test.js` looks for the text `AC-n:` in the test file, so write test names out in full, never as a template string.
+- `AGENTS.md` has 24 free bytes and no free line. Slices 2 and 3 don't need to change it.
+- Follow-up, not planned: `spec-evidence.js` and `spec-slices.js` list the spec files the same way, and `spec-index.js` splits table cells with the regex `table()` now uses.

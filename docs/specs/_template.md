@@ -2,6 +2,7 @@
 status: draft
 phase: <harness | feature>
 packages: [<root | frontend | backend>]
+evidence-date: YYYY-MM-DD
 ---
 
 # <Title>
@@ -41,7 +42,14 @@ One slice is one PR, and every criterion is in exactly one slice. See Slice rule
 
 ## Open questions
 
-- <Question>? Default: <answer used unless a human decides otherwise>.
+Say what each option rests on: labels and sources in [evidence.md](../evidence.md). The recommended row is the default. `evidence-date` is the day you read the sources. With no questions, write `None open.`
+
+- **<Question>?** Default: A.
+
+  | Option                      | Basis    | Evidence                  | Source                            |
+  | --------------------------- | -------- | ------------------------- | --------------------------------- |
+  | **A. <name> (recommended)** | data     | <what was measured>       | `<command>`, or a `<path>:<line>` |
+  | B. <name>                   | judgment | <your reasoning, no data> |                                   |
 
 ## Decisions
 
