@@ -32,6 +32,13 @@ description: Use when a slice of an approved spec is built, or the human has ask
    - **Public repo:** name an accepted finding in a few words in the PR body, with no exploit details. Give the details to the human in the session.
    - **Later fixes:** once the line says `pass` or `accepted by`, run `npm run review:verdicts -- --base <last security-reviewed commit>`: the review runs again only if the fix changed a sensitive path, otherwise the line keeps its verdict. If you don't know that commit, leave `--base` out. If the review ran, update the PR body.
    - **Exit 2:** don't push. Fix the cause its `review-verdicts:` line names, or ask the human.
+   - **Other open PRs:** just before the push, list the open PRs from this repository, fetch their heads, then simulate merging this branch with each, one command at a time. With no open PRs, skip the last two.
+     - `gh api 'repos/{owner}/{repo}/pulls?state=open&base=master&per_page=100' --jq '.[] | select(.head.repo.full_name == .base.repo.full_name) | .number'`
+     - `git fetch origin +refs/pull/<n>/head:refs/remotes/origin/pr/<n> ...`
+     - `node scripts/pr-conflicts.mjs origin/pr/<n> ...`
+     - **Exit 0:** push.
+     - **Exit 1:** push anyway. List each conflict under the PR's Risks (`Conflicts with #<n> in <paths>. Whichever merges second merges master again.`) and name the PRs in the report. It doesn't stop `npm run pr:queue` either. On a later push, bring those lines up to date.
+     - **Exit 2**, or a failed `gh` or `git fetch`: push, and list the error under Risks as a skipped check.
    - **Push:** `git push -u origin <branch>`.
 8. Write the PR body from `.github/pull_request_template.md`, heading by heading: what changed and why, the `Spec:` line, the `Slice:` line (`Slice: 1 of 1` for a spec with no Slices table), the AC table, the commands run with results (including the two review lines below), Risks (skipped checks and why, and every step only a human can do, with exact commands) and the Reviewer checklist. Write "None" where a section doesn't apply. The `review-verdicts` check reads the review lines, so write each exactly once under Commands run, starting as here:
    - `- Reviewer (in session): pass, round <n> of 2`; `not run: <reason>` is accepted only when every changed file is Markdown under `docs/`.
@@ -42,11 +49,11 @@ description: Use when a slice of an approved spec is built, or the human has ask
 
 9. Fix reviewer should-fix findings, or list each one you don't fix under Risks with a reason or a follow-up.
 10. Open the PR against `master`.
-11. Watch CI until every check has finished. If a check fails, find the root cause from its log, fix it and run the check locally. Do this at most **2** CI fix rounds, then stop and ask a human. Before pushing each fix, merge `master` and run the reviewer again (step 6), then do the security check in step 7.
+11. Watch CI until every check has finished. If a check fails, find the root cause from its log, fix it and run the check locally. Do this at most **2** CI fix rounds, then stop and ask a human. Before pushing each fix, merge `master` and run the reviewer again (step 6), then do the checks in step 7.
     - **Red `review-verdicts` check:** correct the PR description, with no commit, push or fix round. Save it with `gh api repos/{owner}/{repo}/pulls/<n> --jq .body > <file>`, edit the line the check names, and send it back with `gh api -X PATCH repos/{owner}/{repo}/pulls/<n> -F body=@<file>`. The edit runs the check again.
     - Never write a verdict for a review that didn't happen: run the review first, or ask the human.
 12. Mark the PR draft before pushing a fix to it: `gh pr ready <n> --undo`, or in cloud sessions where `gh pr` is unavailable, `gh api -X POST repos/{owner}/{repo}/pulls/<n>/ccr/convert_to_draft`. Tell the human it is draft while you fix it and push the fix. While it is still draft, go through the PR body's Reviewer checklist again: untick what no longer holds, tick what now does, and always untick the last item (send the body back as in step 11). Then mark it ready (`gh pr ready <n>`) once the fix's checks are green.
-13. If the PR is labelled `conflict-autofix-failed`, mark it draft (step 12), merge origin/master by hand with the merge and conflict rules of step 6, run `npm run check` and the reviewer (step 6), do the security check in step 7, push, go through the checklist as in step 12, then remove the label: `gh api -X DELETE repos/{owner}/{repo}/issues/<n>/labels/conflict-autofix-failed`.
+13. If the PR is labelled `conflict-autofix-failed`, mark it draft (step 12), merge origin/master by hand with the merge and conflict rules of step 6, run `npm run check` and the reviewer (step 6), do the checks in step 7, push, go through the checklist as in step 12, then remove the label: `gh api -X DELETE repos/{owner}/{repo}/issues/<n>/labels/conflict-autofix-failed`.
 14. The CI review (`.github/workflows/ai-review.yml`) runs only when the human adds the `ai-review` label; it is opt-in. Don't wait for it. A red `ai-review` check stops `npm run pr:queue`, while a human can still merge. If the human adds the label, fix its Blocking findings only, in the same CI fix-round limit, and handle its should-fix findings as in step 9. Reply to the rest without pushing. If the job skipped for lack of a secret, say so.
 15. When CI is green, say that the PR is ready, that merging deploys `master` to the live site, and what goes live (or that visitors see no change). List any live procedures that run after merge. Then go to step 16. A human merges any PR you may not queue.
 16. Queue your own PR once every check has finished green, without asking: `npm run pr:queue -- <n>`. Your own is one you opened or fixed in this session or thread. Queue any other PR only when the human asked for that PR to be queued or merged.
@@ -91,6 +98,7 @@ Commands run: <command> → <result>
 CI: check <✅/❌>, integration <…>, e2e <…>, CodeQL <…>
 Fix rounds used: <0–2>
 Security review: <pass / not needed / accepted by NAME: FINDING>
+PR conflicts: <none / #n in paths / skipped: error>
 AI review: <in-session verdict; CI review only if the human added the `ai-review` label, with blocking findings fixed>
 Risks: <each human-only step (secret, setting, label, live procedure), with the exact commands the human runs>
 Ready to merge: <queued — the `pr-queue:` lines / yes, not queued — which stop applies, or what goes live and needs a yes / no — why>
