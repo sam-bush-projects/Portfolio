@@ -24,8 +24,7 @@ Run from the repo root on Node 26 (`.nvmrc`; `nvm install` reads it). Exit codes
 - `npm start` starts the Vite dev server for the frontend only (http://localhost:5173). `npm run build` builds the frontend for production; `npm run preview` serves that build. `node backend/app.js` starts the API on port 8080; it needs `backend/.env` and a reachable Postgres.
 - `npm run test:int` runs the integration tests; start Postgres first with `npm run db:test:up` (Docker). `npm run test:e2e` runs the Playwright tests; it needs `npx playwright install chromium` once. Detail: [docs/testing.md](docs/testing.md).
 - `npm run slice:size [-- --base <ref>]` prints core lines and specs touched against `origin/master`. `npm run refactor:check -- --start|<tree>|--undo <tree>` checks or undoes a refactor. `npm run review:verdicts` says whether the branch needs /security-review; `--check` judges the review lines of the PR description in `PR_BODY`.
-- `npm run retro:collect -- --since YYYY-MM-DD` summarizes PRs merged since then (read-only). `node scripts/template-sync.mjs [--open]` lists unported template PRs, or opens issues.
-- `npm run setup:check` compares GitHub's settings and secret names with what the repo expects (read-only); [docs/setup.md](docs/setup.md) says how to fix each `fail`.
+- `npm run retro:collect -- --since YYYY-MM-DD` summarizes PRs merged since then (read-only). `node scripts/template-sync.mjs [--open]` lists unported template PRs, or opens issues. `npm run setup:check` compares GitHub's settings and secret names with what the repo expects (read-only); [docs/setup.md](docs/setup.md) says how to fix each `fail`.
 - `npm run pr:queue -- <n> [--live]` queues a PR, as Boundaries allow; `--live` records the human's agreement to change the live site.
 
 ## Architecture
@@ -129,6 +128,8 @@ Spec: [session-per-slice](docs/specs/session-per-slice.md). One session per task
 - A building session ends at a handoff: `docs/handoffs/<slug>.md` holds the reviewed plan, the slice states and the start line of the next session, which builds from it. The plan is not reviewed again.
 - Hand off when the slice's PR is open and `open-pr` is done, after the context has been summarized, or when it passes half the window. Finish the current step first.
 - One git worktree per session (`claude --worktree`), so parallel sessions don't share uncommitted files or the branch. Run `npm install` in it first.
+- No session polls, watches or sleeps on CI: `open-pr` reports the PR link and CI state, then stops.
+- A woken cloud thread may fix and queue its own PR only. After a local session, a red check is a new session's task (`open-pr` step 11).
 
 ## Skills
 
@@ -182,12 +183,11 @@ Project MCP servers in `.mcp.json`, both read-only (spec: [connected-tools](docs
 
 ## Pull requests
 
-Use the template in `.github/pull_request_template.md` and name the spec path (`docs/specs/<slug>.md`) in the body. Spec: [pr-loop](docs/specs/pr-loop.md). Read `.claude/rules/pr.md` before changing a workflow, a label or a repository setting, or when a PR check behaves oddly.
+Use the template in `.github/pull_request_template.md` and name the spec path (`docs/specs/<slug>.md`) in the body. Spec: [pr-loop](docs/specs/pr-loop.md). Read `.claude/rules/pr.md` before changing a workflow, a label or a repository setting, adding or removing a language, or when a PR check behaves oddly. Agents never change repository settings.
 
-- **CI:** `check`, `integration`, `e2e`, `images` (build and smoke test) and CodeQL run on every PR. `review-verdicts` is red when the description lacks a passing review line: correct the description (`open-pr` step 11).
-- **Review in session (default):** `open-pr` runs the `reviewer` before every push; its verdict goes in the PR body under Commands run. If a sensitive path changed, it also runs /security-review before the push; only the human accepts a finding. The CI reviewer (`ai-review.yml`) is opt-in: it runs only when a human adds the `ai-review` label.
-- **Conflict autofix:** after each merge, Claude merges `master` into open PRs that now conflict. It never touches forks or `master`. A PR labelled `conflict-autofix-failed` needs a merge by hand (`open-pr`). It works only once its human steps in `docs/setup.md` are done.
-- **Settings:** agents never change repository settings. A PR that adds or removes a language lists the CodeQL default-setup change under Risks, as a human step.
+- **CI:** `check`, `integration`, `e2e`, `images` (build and smoke test) and CodeQL run on every PR.
+- **Review in session (default):** `open-pr` runs the `reviewer` before every push. If a sensitive path changed, it also runs /security-review before the push; only the human accepts a finding. The CI reviewer (`ai-review.yml`) is opt-in: it runs only when a human adds the `ai-review` label.
+- **Conflict autofix:** after each merge, Claude merges `master` into open PRs that now conflict. It never touches forks or `master`.
 - **Merging:** only after every check has finished green. An agent queues only with `npm run pr:queue`: its own PR once every check is green, any other only when the human asked. Merging deploys `master`; a change to the live site needs the human's agreement (Boundaries).
 
 ## Deploy

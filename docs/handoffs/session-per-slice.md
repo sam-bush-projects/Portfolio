@@ -37,19 +37,22 @@ Risk: `port-template` step 7 commits the PR number after the PR opens. Do that c
 
 ## Slices
 
-| #   | State       | Branch                       | PR   |
-| --- | ----------- | ---------------------------- | ---- |
-| 1   | in review   | claude/project-thread-ytrr8b | #284 |
-| 2   | not started |                              |      |
+| #   | State     | Branch                       | PR   |
+| --- | --------- | ---------------------------- | ---- |
+| 1   | merged    | claude/project-thread-ytrr8b | #284 |
+| 2   | in review | claude/project-thread-od00yy | #291 |
 
 ## Next session
 
-Start line: `Build slice 2 of docs/specs/session-per-slice.md`, in a new session from the latest `master`.
+No slice is left to build. AC-6 is a live procedure: it runs with the next spec that has two or more open slices, after slice 2 merges.
 
-Read: the spec, this file, and ai-bootstrap PR 55 (issue 273 here). job-alerts has the same `open-pr` split in `.claude/skills/open-pr/SKILL.md`.
+Start line, once that spec's first two slices are built: `Record the AC-6 result of docs/specs/session-per-slice.md`, in a new session from the latest `master`.
+
+Read: AC-6 and Results in the spec, and the handoff of the spec that was built.
 
 Lessons:
 
-- `AGENTS.md` has 199 lines (the limit is under 200) and almost no free bytes: free room before adding the two Sessions lines.
+- `AGENTS.md` has 199 lines (the limit is under 200): join or cut lines before adding one.
 - In `implement-spec`, `vertical-slices` AC-12 checks the first step that says `reviewer`, so earlier steps say "the review".
 - `skills` AC-3 treats a backticked path in a skill as a repo file, so write origin/master without backticks in new text.
+- Harness tests pin the numbers of `open-pr` steps 6, 7, 8, 11, 12, 13, 14 and 16. Add text to a step instead of adding a step.
