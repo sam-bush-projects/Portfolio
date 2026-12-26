@@ -202,6 +202,14 @@ describe("approval-rules", () => {
         /\bagree(s|d)\b/i,
         /\b(per|for (this|that|each)) PR\b/i,
       );
+    // The yes must follow the agent's account of the change, not precede it.
+    oneUnit(
+      queueStep(),
+      "open-pr step 16",
+      /`--live`/,
+      /\bagree\w* (only )?after you (told|tell) them\b[^.]*\bchanges the live site\b[^.]*\bwhat changes\b/i,
+      /\bearlier\b[^.]*\b(doesn't|does not) count\b/i,
+    );
     for (const [where, text] of Object.entries({
       "AGENTS.md": agents(),
       "open-pr": openPr(),

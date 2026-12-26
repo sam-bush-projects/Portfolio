@@ -54,7 +54,7 @@ describe("agent-queue", () => {
     must(
       queueStep(),
       "queue step",
-      /`--live`.*deploy.*go(ing)? live/i,
+      /`--live`.{0,60}\bagreed after you told them in this thread\b[^.]*\bchanges the live site\b[^.]*\bwhat changes\b/i,
       /what changes/i,
       /ask once more/i,
       /never add it on your own/i,

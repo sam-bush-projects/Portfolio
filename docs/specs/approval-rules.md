@@ -44,7 +44,7 @@ Out:
 
 **Queueing.** An agent queues a PR that it opened or fixed in this session or thread, with `npm run pr:queue -- <n>`, once every check has finished green. It queues any other PR only when the human asked for that PR; what counts as asking doesn't change.
 
-**The live site.** `npm run pr:queue` already refuses a PR that changes what samuelbush.me serves, or one merged after a failed deploy, unless it gets `--live`. The rule for `--live` stays: the agent says what goes live, and the human agrees, once per PR. An agent never adds it on its own. Docs, harness and test PRs need no ask. They still restart the site's pods, as every merge does, but serve the same pages.
+**The live site.** `npm run pr:queue` already refuses a PR that changes what samuelbush.me serves, or one merged after a failed deploy, unless it gets `--live`. `--live` still needs the human's agreement, and the rule gets stricter: the agent says what goes live, and the human agrees after that, once per PR. An early "deploy it when it's green" no longer counts. An agent never adds it on its own. Docs, harness and test PRs need no ask. They still restart the site's pods, as every merge does, but serve the same pages.
 
 These stop an agent from queueing, its own PR included. It reports instead:
 
@@ -82,11 +82,11 @@ Size sign: wide context, because the same rule is repeated in many files. It sta
 ## Decisions
 
 - 2026-12-26: Approved by Sam. Agents ask once for each PR that changes the live site, and never add `--live` on their own. The notes on older specs stay in this list.
-- 2026-12-26: This replaces, in older specs: `agent-queue` ("agents queue only PRs the human asked for", and that part of its AC-7), `vertical-slices` (a human approves the plan and is asked before the commit, AC-12), `subagents` and `refactor-step` (the human approves the plan), and `project-memory` (commit, push and open PRs only when asked).
+- 2026-12-26: This replaces, in older specs: `agent-queue` ("agents queue only PRs the human asked for", that part of its AC-7, and that an early "deploy it" is enough for `--live`), `vertical-slices` (a human approves the plan and is asked before the commit, AC-12), `subagents` and `refactor-step` (the human approves the plan), and `project-memory` (commit, push and open PRs only when asked).
 
 ## Dependencies
 
-- [agent-queue](agent-queue.md) (implemented): `npm run pr:queue`, `--live` and their checks. This replaces its 2026-12-23 decision that agents queue only a PR the human asked for, and that part of its AC-7.
+- [agent-queue](agent-queue.md) (implemented): `npm run pr:queue`, `--live` and their checks. This replaces its 2026-12-23 decision that agents queue only a PR the human asked for, that part of its AC-7, and its rule that an early "deploy it" is enough for `--live`.
 - [vertical-slices](vertical-slices.md), [subagents](subagents.md), [project-memory](project-memory.md) and [learning-loop](learning-loop.md): this replaces the lines that a human approves the plan, or is asked before the commit or PR of an approved spec. A retro still needs the ask.
 - Tests that pin the old rules change on purpose and are listed under Risks in the PR: `harness/pr-queue-docs.test.js` (AC-7) and `harness/vertical-slices.test.js` (AC-12).
 - [review-verdicts](review-verdicts.md) slice 2 (PR 254) and the port of the refactor check change the same skills. Whichever merges second merges `master` first.
