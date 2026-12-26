@@ -3,6 +3,7 @@ name: planner
 description: Use first, once a spec in docs/specs/ is approved. Reads the spec and the code and returns an implementation plan with an AC → test map. Read-only; edits nothing.
 tools: Read, Grep, Glob
 model: opus
+effort: medium
 maxTurns: 30
 ---
 

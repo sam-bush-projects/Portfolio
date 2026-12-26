@@ -4,7 +4,7 @@ Working guide for AI agents (and humans) in this repository. `CLAUDE.md` imports
 
 ## Product
 
-Samuel Bush's personal portfolio site (samuelbush.me). It's a single-page React app with Home, About, Work (project gallery), Blog (paginated posts from the API) and Contact pages, backed by a small Express API that reads blog posts from PostgreSQL. Production runs as two Docker images (nginx frontend, Node backend), built, smoke-tested, pushed to GHCR and deployed by GitHub Actions (`images.yml`).
+Samuel Bush's personal portfolio site (samuelbush.me). It's a single-page React app with Home, About, Work (project gallery), Blog and Contact pages, backed by a small Express API that reads blog posts from PostgreSQL. Production runs as two Docker images (nginx frontend, Node backend), built, smoke-tested, pushed to GHCR and deployed by GitHub Actions (`images.yml`).
 
 ## Status
 
@@ -114,7 +114,7 @@ Every cap on an agent run, and where it is set:
 
 ## Subagents
 
-Five project agents in `.claude/agents/` (specs: [subagents](docs/specs/subagents.md), [refactor-step](docs/specs/refactor-step.md)). Each file has its inputs, steps and limits. The main session runs them in this order through `implement-spec` (1 once per spec, 2 to 5 once per slice) and sends blocking findings back to the implementer (test gaps: the test-writer). After **2** review rounds that still have blocking findings, stop and ask a human. An agent that hits `maxTurns` gave partial output: report it and ask before going on (`refactorer`: undo and go on). A report is a claim, not proof: run `npm run check` and read the diff. Subagents never start subagents; their shell commands can still write files.
+Five project agents in `.claude/agents/` (specs: [subagents](docs/specs/subagents.md), [refactor-step](docs/specs/refactor-step.md)). Each has its inputs, steps and limits; [models](docs/models.md) sets model and effort: pass neither otherwise. The main session runs them in this order through `implement-spec` (1 once per spec, 2 to 5 once per slice) and sends blocking findings back to the implementer (test gaps: the test-writer). After **2** review rounds that still have them, stop and ask a human. An agent that hits `maxTurns` gave partial output: report it and ask before going on (`refactorer`: undo and go on). A report is a claim, not proof: run `npm run check` and read the diff. Subagents never start subagents; their shell commands can still write files.
 
 1. `planner` (read-only) plans every slice of an approved spec. **The main session reviews the plan** before step 2, and asks the human only if it changes the approved spec or breaks a rule.
 2. `test-writer` (tests and `test-support/`) writes the slice's failing `AC-n:` tests.

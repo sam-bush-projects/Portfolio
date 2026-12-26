@@ -37,7 +37,7 @@ Since: 2026-12-13
 | #47         | skipped |      | Spec only (`cross-pr-conflicts`): ported with its first code slice.             |
 | #48         | adapted | #267 | `template-sync` slice 1.                                                        |
 | #50         | skipped |      | Spec only (`conflict-autofix`): ported with its first code slice.               |
-| #52         | pending |      | `session-per-slice` slice 1.                                                    |
+| #52         | adapted | #284 | `session-per-slice` slice 1.                                                    |
 | #53         | adapted | #201 |                                                                                 |
 | #56         | adapted | #269 | `template-sync` slice 3.                                                        |
 | #57         | skipped |      | Spec only (`context-budget`): ported with its first code slice.                 |
@@ -54,6 +54,7 @@ Since: 2026-12-13
 | #70         | skipped |      | Its settings were removed again in #74; its hand-off rule comes with #52.       |
 | #71         | skipped |      | Spec only (`model-selection`): ported with its first code slice.                |
 | #72         | skipped |      | Spec only (`agent-queue`): ported with its first code slice.                    |
+| #73         | adapted | #282 | `model-selection` slice 1.                                                      |
 | #74         | adapted | #228 |                                                                                 |
 | #75         | adapted | #205 |                                                                                 |
 | #76         | skipped |      | Template-only: a scratch file for the `conflict-autofix` live test.             |

@@ -37,10 +37,10 @@ Risk: `port-template` step 7 commits the PR number after the PR opens. Do that c
 
 ## Slices
 
-| #   | State       | Branch                       | PR  |
-| --- | ----------- | ---------------------------- | --- |
-| 1   | in review   | claude/project-thread-ytrr8b |     |
-| 2   | not started |                              |     |
+| #   | State       | Branch                       | PR   |
+| --- | ----------- | ---------------------------- | ---- |
+| 1   | in review   | claude/project-thread-ytrr8b | #284 |
+| 2   | not started |                              |      |
 
 ## Next session
 
@@ -50,6 +50,6 @@ Read: the spec, this file, and ai-bootstrap PR 55 (issue 273 here). job-alerts h
 
 Lessons:
 
-- `AGENTS.md` has 199 lines (the limit is under 200) and about 30 free bytes: free room before adding the two Sessions lines.
+- `AGENTS.md` has 199 lines (the limit is under 200) and almost no free bytes: free room before adding the two Sessions lines.
 - In `implement-spec`, `vertical-slices` AC-12 checks the first step that says `reviewer`, so earlier steps say "the review".
 - `skills` AC-3 treats a backticked path in a skill as a repo file, so write origin/master without backticks in new text.
