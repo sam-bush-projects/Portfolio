@@ -18,7 +18,14 @@ You are the main session. You run the subagents, pass each its inputs and check 
 ## Steps
 
 1. Check the spec's frontmatter says `status: approved`. Run `git fetch origin master`, then read the newest handoff, `docs/handoffs/<slug>.md`, on origin/master or on the branch the start line names. For an `in progress` slice, fetch its branch if it was pushed and switch to it, apply the patch the start line names, if any, and go on from the step in **Next session** instead of starting over. Otherwise run `git switch --no-track -c <branch> origin/master`.
-2. Check no PR for this spec is still open: `gh api "repos/{owner}/{repo}/pulls?state=open&per_page=100"` lists the open ones (it also works in cloud sessions, where `gh pr` doesn't). Look for `docs/specs/<slug>.md` on the `Spec:` line of each body. Then, for each `in review` row of the handoff, find its PR (the row's number, or the branch with this spec and slice in the body), check that it merged and set the row to `merged` with its PR. If it closed unmerged, stop and report.
+2. Check no PR for this spec is still open, whoever opened it. This lists the open ones with their `Spec:` and `Slice:` lines (it also works in cloud sessions, where `gh pr` doesn't):
+
+   ```bash
+   gh api 'repos/{owner}/{repo}/pulls?state=open&per_page=100' --jq '.[] | [.number, .head.ref, .title, ((.body // "") | split("\n") | map(select(test("^(Spec|Slice): "))) | join(" "))] | @tsv'
+   ```
+
+   If one names `docs/specs/<slug>.md`, stop and report it: another session may already be building this slice, or the previous slice hasn't merged. Only the branch you are resuming doesn't count. Then, for each `in review` row of the handoff, find its PR (the row's number, or the branch with this spec and slice in the body), check that it merged and set the row to `merged` with its PR. If it closed unmerged, stop and report.
+
 3. Pick one slice. With a handoff, take the `in progress` slice first, else the first `not started` one. With none, take the first in the Slices table with a criterion the index row marks pending. Live-procedure criteria alone don't count as unbuilt. If the row marks nothing pending and the spec is newly approved (none of its `AC-n:` tests exist), mark every criterion pending first (step 7 of the workflow in `docs/specs/README.md`), then take slice 1.
 4. Run `planner` with the spec path for every slice when there is no handoff (for a partly built spec, name the slices left). With a handoff, use its plan: don't run `planner`, and the plan is not reviewed again. If the slice needs something the plan doesn't cover, update the plan in the file and check it as in step 5.
 5. Review the plan yourself; don't wait for the human. Check that every criterion of each planned slice has a test or a live procedure, the files stay within the spec's scope, each slice is within budget, and no rule in `AGENTS.md` is broken. Answer its questions yourself, with the spec's defaults first, and put the answers in your report. Ask the human only if the plan has to change the approved spec or break a rule. When you made a new plan, write it and your answers to the handoff, `docs/handoffs/<slug>.md`, from `docs/handoffs/_template.md`: every slice `not started`, already merged ones `merged` with their branch and PR. The repository is public: no secrets, addresses or account IDs.
@@ -50,7 +57,7 @@ When the context has been summarized or passes half the window mid-slice, finish
 ## Stop and report if
 
 - The spec isn't `approved`, has no Slices table, or has no slice left to build.
-- The previous slice's PR is still open.
+- Another open PR names this spec: it may already build this slice, or be the previous one (step 2).
 - The plan has to change the approved spec or break a rule.
 - `test-writer` or `implementer` reports a test that looks wrong.
 - An agent hits its `maxTurns`: its output is partial. Report it and ask before going on. The `refactorer` is the exception: undo it and go on (step 9).
