@@ -1,5 +1,5 @@
 ---
-status: approved
+status: implemented
 phase: feature
 packages: [root]
 ---
@@ -108,4 +108,6 @@ Slice 1 touches five config files because the same settings must hold in every D
 - **AC-7** (2026-12-25, after the merge of PR 232): pass. The repo owner applied `k8s-admin/github-deploy.yaml` with an admin login. With the new kubeconfig, `kubectl auth can-i create networkpolicies -n portfolio` printed `yes`, and `kubectl auth can-i get secrets -n kube-system` and `kubectl auth can-i '*' '*'` printed `no`; `list secrets -n portfolio` also printed `no`. The old token Secret is deleted, and `deploy` has been green since with the new kubeconfig (`Images` run 51867290658). The token expires on 2027-12-25.
 - 2026-12-25, CNI enforcement: with a default-deny policy in another namespace of the same cluster, the repo owner's probe pod in `default` could not reach that namespace's API, Postgres or Redis, while the API kept answering through Traefik. So Cilium enforces NetworkPolicy here; AC-9 still proves slice 3's own rules.
 - 2026-12-26, slice 3 before its PR, on a throwaway two-node kind cluster (Kubernetes v1.35.0, Cilium 1.20.6 without kube-proxy): the manifests ran with the published images, a stand-in Traefik and a `cloudflared` pod that held a shell instead of the tunnel. The deploy ServiceAccount could apply the policies, and `default-deny` was created last. With them, `/api/blog` returned the 11 posts from `cloudflared` through Traefik, and `cloudflared` reached a public address on TCP and UDP 7844. Every other probe worked without the policies and was blocked with them: `frontend` to Postgres, `cloudflared` to the API server, Postgres and TCP 443 outside, `frontend`, `backend` and `cloudflared` to a private address, and another namespace to `backend` and Postgres. All four rollouts and the `port-forward` check passed with the policies on, and `delete networkpolicy --all` undid them. The real tunnel, Traefik and LAN address were not part of it; AC-9 proves those.
-- AC-9: after merge.
+- **AC-9** (2026-12-26, after the merge of PR 263, `Images` run 51919722891): pass. The repo owner's output listed the five policies. From `frontend`, `nc` reached `backend:8080` and was blocked on `postgres:5432`. The LAN address and `https://samuelbush.me/api/blog` each returned the 11 posts. After a restart of `cloudflared`, both of its pods rolled out, `samuelbush.me` still returned the 11 posts and `https://jobs.samuelbush.me/healthz` returned `{"status":"ok"}`.
+- 2026-12-26: the policies went live with the deploy of PR 280, because the deploys of PR 263 and PR 269 were cancelled. PR 279 fixed the cause ([image-pipeline](image-pipeline.md) AC-13).
+- 2026-12-26: the repo owner set `pod-security.kubernetes.io/enforce=restricted` on the namespace. The server dry run before it printed no warnings.
