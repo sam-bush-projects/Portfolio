@@ -369,10 +369,12 @@ describe("pr-hygiene", () => {
       "step 12 goes through the list before marking the PR ready",
     );
 
+    assert.match(step(13), /go through the checklist as in step 12/);
+
     inOrder(
       step(16),
       /npm run pr:queue -- <n>/,
-      /Once it reports the PR queued[^.]*tick the last item/,
+      /Once it exits 0 and reports the PR queued[^.]*tick the last item/,
       "step 16 ticks the last item after queueing",
     );
 
