@@ -2,7 +2,7 @@
 
 How a human gives GitHub Actions its limited access to the cluster. Spec: [k8s-hardening](specs/k8s-hardening.md). The state of each step is in [setup.md](setup.md).
 
-- Run everything from the repo root with your admin login, unless a command names another kubeconfig.
+- Run everything with your admin login, from the root of an up-to-date Portfolio checkout, unless a command names another kubeconfig. `kubectl` can't find `k8s-admin/` from any other folder.
 - The repository is public: keep kubeconfigs, tokens and saved cluster output outside it.
 - Agents never run these commands.
 
@@ -50,16 +50,18 @@ CI never does this. It takes effect at once, also for the kubeconfig CI already 
 
 ## Create the kubeconfig
 
-Needs `jq` and a signed-in `gh`. Run all of this section in one shell.
+Needs `jq`. Run all of this section in one shell.
 
-The `server` must be one a GitHub runner can reach over Tailscale, the same as in the kubeconfig that deploys today. A name only your LAN's DNS knows won't work; set `server` by hand then.
+First type the API server's URL. A GitHub runner must be able to reach it over Tailscale, so use the address that the Decisions in [k8s-deploy](specs/k8s-deploy.md) name for the deploy kubeconfig, with port 6443. Your admin kubeconfig may use a name that only your LAN's DNS knows.
+
+```bash
+read -rp 'API server URL: ' server
+```
 
 ```bash
 umask 077
 kubeconfig=$(mktemp)
 ca=$(mktemp)
-server=$(kubectl config view --minify -o jsonpath='{.clusters[0].cluster.server}')
-echo "$server"
 kubectl -n portfolio get configmap kube-root-ca.crt -o jsonpath='{.data.ca\.crt}' > "$ca"
 kubectl config --kubeconfig="$kubeconfig" set-cluster portfolio --server="$server" --certificate-authority="$ca" --embed-certs=true
 ```
@@ -77,7 +79,7 @@ unset request
 
 The last date printed is when the token expires. The server may grant less or more than a year. The context needs its namespace, because `images.yml` runs `kubectl` without `-n`.
 
-Check the limits. The answers must be `yes`, `no`, `no` (`no` also exits 1). Stop if any differs:
+Check the limits. The answers must be `yes`, `no`, `no` (`no` also exits 1). Stop if any differs; three times `no` means that `k8s-admin/` isn't applied:
 
 ```bash
 kubectl --kubeconfig="$kubeconfig" auth can-i create networkpolicies -n portfolio
@@ -85,7 +87,9 @@ kubectl --kubeconfig="$kubeconfig" auth can-i get secrets -n kube-system
 kubectl --kubeconfig="$kubeconfig" auth can-i '*' '*'
 ```
 
-Give it to GitHub, then run the latest deploy on `master` again. Its new attempt must end green, with a `deploy` job that ran after you set the secret:
+Give it to GitHub, then run the latest deploy on `master` again. Its new attempt must end green, with a `deploy` job that ran after you set the secret. Merge nothing until it does: a re-run puts its own commit live, so an older one undoes newer merges.
+
+With a signed-in `gh`:
 
 ```bash
 gh secret set KUBECONFIG --env production --repo sam-bush-projects/Portfolio < "$kubeconfig"
@@ -94,6 +98,8 @@ gh run rerun "$run" --repo sam-bush-projects/Portfolio
 sleep 10
 gh run watch "$run" --repo sam-bush-projects/Portfolio --exit-status
 ```
+
+Without `gh`: print the file with `cat "$kubeconfig"`, paste it into the `KUBECONFIG` secret under Settings → Environments → `production`, then open the newest `Images` run on `master` and choose Re-run all jobs. The output holds the live token, so paste it nowhere else.
 
 Delete the files, also if you stopped part way:
 
@@ -105,7 +111,7 @@ Write the expiry date in the deploy kubeconfig row of [setup.md](setup.md).
 
 ### Revoke the old access
 
-If the list in "Before you apply" showed a token Secret for `github-deploy`, delete it by name with `kubectl -n portfolio delete secret`.
+If the list in "Before you apply" showed a token Secret for `github-deploy`, delete it by name with `kubectl -n portfolio delete secret`. The next green deploy then proves that GitHub uses the new token.
 
 A token made with `kubectl create token` can't be revoked on its own. It lasts until it expires, or until the ServiceAccount is deleted, which revokes all of its tokens, the new one too. To do that, run the two commands below, then this whole section again. Deploys fail in between.
 
