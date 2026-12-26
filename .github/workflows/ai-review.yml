@@ -1,7 +1,8 @@
 # AI review: opt-in. Runs the reviewer agent in CI and posts one comment when a
 # human adds the `ai-review` label to a PR. To review again, remove the label
 # and add it back. The default review runs in session before every push.
-# Spec: docs/specs/pr-loop.md
+# The job is red unless the reviewer's verdict is `pass`. Not a required check.
+# Specs: docs/specs/pr-loop.md, docs/specs/review-verdicts.md
 #
 # The PR body is untrusted. It reaches only scripts/pr-spec-path.mjs, through
 # env; the prompt gets only that script's checked output.
@@ -54,6 +55,7 @@ jobs:
         run: node scripts/pr-spec-path.mjs
 
       - name: Review
+        id: review
         if: steps.gate.outputs.enabled == 'true'
         uses: anthropics/claude-code-action@v1
         with:
@@ -65,6 +67,7 @@ jobs:
             If the spec is "none", report that as a Blocking finding.
             Read the diff yourself with git diff origin/master...HEAD.
             Post your report as exactly one comment with gh pr comment.
+            After the comment, return your verdict as the structured output, as the In CI section says.
             Do not edit files, push, approve or request changes.
           # --settings turns the sandbox off in CI only: hosted runners can't start
           # bubblewrap (no unprivileged user namespaces), and the project's
@@ -75,4 +78,22 @@ jobs:
             --settings '{"sandbox":{"enabled":false}}'
             --max-turns 30
             --model opus
+            --json-schema '{"type":"object","properties":{"verdict":{"type":"string","enum":["pass","blocked","partial"]}},"required":["verdict"],"additionalProperties":false}'
             --allowedTools "Read,Grep,Glob,Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(gh pr diff:*),Bash(gh pr comment:*)"
+
+      - name: Fail unless the verdict is pass
+        if: steps.gate.outputs.enabled == 'true'
+        # The model wrote it after reading the PR: it reaches the script only through env,
+        # and is never printed as is.
+        env:
+          REVIEW_OUTPUT: ${{ steps.review.outputs.structured_output }}
+        run: |
+          node -e '
+          let verdict;
+          try {
+            verdict = JSON.parse(process.env.REVIEW_OUTPUT)?.verdict;
+          } catch {}
+          const known = ["pass", "blocked", "partial"].includes(verdict);
+          console.log(`ai-review: verdict ${known ? verdict : "missing or invalid"}`);
+          process.exit(verdict === "pass" ? 0 : 1);
+          '
