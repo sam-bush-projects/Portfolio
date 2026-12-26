@@ -31,7 +31,7 @@ Each open question is a bullet that starts with `- ` at the start of a line, the
   | B. ...                   | practice | What the guide says.             | https://docs.github.com/en/actions  |
 ```
 
-A spec with no open questions writes `None open.`, with or without a bullet.
+A spec with no open questions writes `None open.` on its own line, with or without a bullet. The template's guide text may stay above it. A list, a heading, a table, a `default:` or a line that ends in `?` above it still fails, because it may be a question.
 
 ## Freshness
 
