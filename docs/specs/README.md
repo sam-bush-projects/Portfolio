@@ -83,7 +83,7 @@ Put a spec's tests in `describe("<spec-slug>")`, with each test named `it("AC-n:
 | [hooks](hooks.md) | harness | root | implemented |
 | [image-pipeline](image-pipeline.md) | feature | root | approved (AC-10, AC-11 pending) |
 | [k8s-deploy](k8s-deploy.md) | feature | root, backend | approved (AC-10 pending after merge) |
-| [k8s-hardening](k8s-hardening.md) | feature | root | approved (AC-7 pending after merge; AC-8, AC-9 pending, slice 3) |
+| [k8s-hardening](k8s-hardening.md) | feature | root | approved (AC-8, AC-9 pending, slice 3) |
 | [lan-address](lan-address.md) | feature | root | implemented |
 | [learning-loop](learning-loop.md) | harness | root | implemented |
 | [merge-master-before-push](merge-master-before-push.md) | harness | root | approved (AC-5 pending after merge) |
