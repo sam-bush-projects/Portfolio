@@ -2,13 +2,14 @@
 // Read-only: every GitHub call is a `gh api` GET.
 // Usage: npm run retro:collect -- --since YYYY-MM-DD [--until YYYY-MM-DD] [--repo owner/name] [--json]
 // Exit: 0 ok, 1 a gh call failed, 2 bad arguments. Spec: docs/specs/learning-loop.md
+// What counts as a human commit and a red run: docs/specs/retro-collect-accuracy.md
 import { spawnSync } from "node:child_process";
 import { coreLines } from "./core-lines.mjs";
 
 const USAGE =
   "usage: npm run retro:collect -- --since YYYY-MM-DD [--until YYYY-MM-DD] [--repo owner/name] [--json]";
 const PER_PAGE = 100;
-const RED = new Set(["failure", "timed_out", "cancelled", "action_required"]);
+const RED = new Set(["failure", "timed_out", "action_required"]);
 const REVIEWER = "github-actions[bot]";
 // conflict-autofix comments as the same bot; that is no review.
 const AUTOFIX = "<!-- conflict-autofix -->";
@@ -16,6 +17,8 @@ const AGENT_TRAILER = /^(Claude-Session:|Co-Authored-By: Claude\b)/im;
 const AGENT_AUTHORS = ["noreply@anthropic.com"];
 // The Claude GitHub App, which conflict-autofix commits as; the number varies.
 const AGENT_APP = /^\d+\+claude\[bot\]@users\.noreply\.github\.com$/i;
+// Dependabot and other bots, whose commits are nobody's hand work.
+const BOT_EMAIL = /\[bot\]@users\.noreply\.github\.com$/i;
 // A title that only records a result, such as "docs(specs): record AC-9".
 const FOLLOW_UP = /^(?:[a-z]+(?:\([^)]*\))?!?:\s*)?record\b/i;
 
@@ -134,8 +137,15 @@ function summarize(repo, pr) {
       AGENT_AUTHORS.includes((c.commit?.author?.email ?? "").toLowerCase()) ||
       AGENT_APP.test(c.commit?.author?.email ?? ""),
   );
+  // Neither a merge nor a bot's commit is a fix by hand.
+  const isHuman = commits.map(
+    (c, i) =>
+      !isAgent[i] &&
+      (c.parents?.length ?? 0) < 2 &&
+      !BOT_EMAIL.test(c.commit?.author?.email ?? ""),
+  );
   const agentSeen = isAgent.map((_, i) => isAgent.slice(0, i).some(Boolean));
-  const humanAfterAgent = isAgent.some((agent, i) => !agent && agentSeen[i]);
+  const humanAfterAgent = isHuman.some((human, i) => human && agentSeen[i]);
 
   let ciCommits = 0;
   let ciRuns = 0;
@@ -179,7 +189,7 @@ function summarize(repo, pr) {
     title: pr.title,
     merged_at: pr.merged_at,
     agent_commits: isAgent.filter(Boolean).length,
-    human_commits: isAgent.filter((a) => !a).length,
+    human_commits: isHuman.filter(Boolean).length,
     ci_commits: ciCommits,
     ci_runs: ciRuns,
     red_runs: redRuns,
