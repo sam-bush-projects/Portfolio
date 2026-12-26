@@ -46,7 +46,7 @@ Since: 2026-12-13
 | #62         | skipped |      | Spec only (`usage-handoff`): ported with its first code slice.                  |
 | #63         | skipped |      | Spec only (`evidence-based-recommendations`): ported with its first code slice. |
 | #65         | adapted | #199 |                                                                                 |
-| #66         | pending |      | `template-sync` slice 2.                                                        |
+| #66         | adapted | #268 | `template-sync` slice 2.                                                        |
 | #68         | skipped |      | Template-only record: its merge queue is on.                                    |
 | #69         | adapted | #212 |                                                                                 |
 | #70         | skipped |      | Its settings were removed again in #74; its hand-off rule comes with #52.       |
