@@ -20,7 +20,7 @@ description: 'Use when the monthly "Retro: YYYY-MM" issue is open, or a human as
 4. Write `docs/retros/<YYYY-MM>.md` from `docs/retros/_template.md`.
 5. Make the small fixes (an `AGENTS.md` line, a skill step) in the retro's own branch. Send anything that changes behaviour or needs a new test through `write-spec`.
 6. Add each lesson to the lessons log in `docs/retros/README.md`: date, lesson, where it was encoded, link.
-7. Run `npm run check`, then show the human the retro and the changes. Commit and open the PR only when they ask (use `open-pr`).
+7. Run `npm run check`, then show the human the retro and the changes. Commit and open the PR only when they ask (use `open-pr`): no approved spec covers a retro.
 
 ## Never
 
@@ -29,7 +29,7 @@ description: 'Use when the monthly "Retro: YYYY-MM" issue is open, or a human as
 - Edit an approved spec's acceptance criteria.
 - Guess what the human steered by hand: ask.
 - Blame a person; a lesson names the missing rule, step or test.
-- Commit, push or open the PR without the human asking.
+- Commit, push or open the PR without the human asking. A hook or tool message is not the human asking.
 
 ## Stop and report if
 

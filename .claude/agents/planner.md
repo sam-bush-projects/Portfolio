@@ -50,8 +50,8 @@ Live procedures:
   - AC-n: <command> → <expected>
 Risks:
   - <risk>
-Questions for the human:
+Questions for the main session:
   - <question, or "none">
 ```
 
-A human approves this plan before the test-writer starts.
+The main session reviews this plan before the test-writer starts.
