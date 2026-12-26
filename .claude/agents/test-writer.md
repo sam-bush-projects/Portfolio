@@ -3,6 +3,7 @@ name: test-writer
 description: Use after the main session has reviewed the plan. Writes failing AC-n tests (and fixtures) for one slice of an approved spec and shows that they fail. Edits only test and fixture files.
 tools: Read, Grep, Glob, Bash, Edit, Write
 model: sonnet
+effort: medium
 maxTurns: 40
 ---
 
