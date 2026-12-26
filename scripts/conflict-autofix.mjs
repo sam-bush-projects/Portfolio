@@ -2,8 +2,8 @@
 // PRs that conflict with origin/master and may be fixed, as JSON on stdout.
 // Stdin is GitHub's list of open PRs, each head fetched as origin/pr/<n>.
 // Changes no file or ref. Exit 0, or 2 with one line on stderr.
-import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { mergeTools } from "./merge-tree.mjs";
 
 const MAX_PRS = 5;
 const BASE = "refs/remotes/origin/master";
@@ -18,30 +18,12 @@ function fail(reason) {
   process.exit(2);
 }
 
-function git(...args) {
-  const options = { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 };
-  const result = spawnSync("git", args, options);
-  if (result.error) fail(`git failed: ${result.error.message}`);
-  return result;
-}
-
-const hasRef = (ref) =>
-  git("rev-parse", "--verify", "--quiet", `${ref}^{commit}`).status === 0;
+const { git, hasRef, conflicts, requireMergeTree } = mergeTools(fail);
 
 function related(ref) {
   const { status, stderr } = git("merge-base", BASE, ref);
   if (status > 1) fail(`git merge-base failed for ${ref}: ${stderr.trim()}`);
   return status === 0;
-}
-
-function conflicts(ref) {
-  // merge-tree also exits 1 for an unknown ref, so callers check the refs first.
-  const flags = ["--write-tree", "--name-only", "--no-messages", "-z"];
-  const { status, stdout, stderr } = git("merge-tree", ...flags, BASE, ref);
-  if (status === 0) return null;
-  if (status !== 1) fail(`git merge-tree failed for ${ref}: ${stderr.trim()}`);
-  // The first field is the merged tree.
-  return [...new Set(stdout.split("\0").slice(1).filter(Boolean))];
 }
 
 function skipReason(pr, only) {
@@ -80,10 +62,7 @@ if (mode !== "--list" || (flag !== undefined && !onlyGiven) || rest.length > 0)
   fail("usage: conflict-autofix --list [--only <n>] < prs.json");
 const only = onlyGiven ? Number(value) : undefined;
 
-const version = /git version (\d+)\.(\d+)/.exec(git("version").stdout);
-const [major, minor] = [Number(version?.[1]), Number(version?.[2])];
-if (!(major > 2 || (major === 2 && minor >= 38)))
-  fail("needs git 2.38 or later");
+requireMergeTree();
 if (!hasRef(BASE)) fail(`missing ref ${BASE}`);
 
 // Held back until the end, so an error prints exactly one line.
@@ -105,7 +84,7 @@ for (const pr of prs) {
     notes.push(`PR ${number} skipped: no history in common with master`);
     continue;
   }
-  const files = conflicts(ref);
+  const files = conflicts(BASE, ref);
   if (files) found.push({ number, branch: pr.head.ref, files });
 }
 const left = found.length - MAX_PRS;
