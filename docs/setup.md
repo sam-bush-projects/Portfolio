@@ -60,6 +60,8 @@ For each machine that works on this repo.
 | Playwright browser                | `npx playwright install chromium`; for the MCP server `npx -y @playwright/mcp@0.0.86 install-browser chromium` | `npm run test:e2e` starts a browser       | not checked |
 | GitHub MCP token (once per shell) | `read -rs GITHUB_MCP_TOKEN && export GITHUB_MCP_TOKEN`                                                         | `/mcp` shows `github` connected           | not checked |
 
+**Status line.** The project status line replaces your own in this repo; it shows the usage limits and feeds the `usage-watch` hook. To keep yours, set `statusLine` in `.claude/settings.local.json`; you lose the warning unless your script pipes its stdin to `.claude/hooks/run.sh statusline`.
+
 **GitHub MCP token.** Create a fine-grained personal access token for `sam-bush-projects/Portfolio` only, with read-only Contents, Issues, Pull requests, Actions and Metadata. Load it with the command above in the shell that starts Claude Code: it isn't echoed or saved to history, and Claude Code expands `${GITHUB_MCP_TOKEN}` when it starts the server. Never put the token in `~/.bashrc`, a `.env` file or `.mcp.json`.
 
 **MCP servers.** `.mcp.json` sets their limits: `github` is GitHub's remote server at `/mcp/readonly` with `X-MCP-Readonly: true` and toolsets `repos,issues,pull_requests,actions`; `playwright` is pinned, headless and `--isolated` (in-memory profile), and opens only local pages on ports 5173 and 4173. Not connected (deferred): a database server (only the throwaway test database is allowed, and it holds nothing between runs) and error tracking (the apps send no errors yet).

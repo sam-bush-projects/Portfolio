@@ -1,5 +1,5 @@
 #!/bin/sh
-# Launcher for every Claude Code hook: run.sh <hook>
+# Launcher for every Claude Code hook, and the status line: run.sh <hook|statusline>
 # Hooks start in a bare /bin/sh without the user's profile, so find Node
 # (22 or later) ourselves, in the same order as .githooks/find-node.sh.
 # If none is found, the guards fail closed (block every call) and the others
@@ -10,7 +10,7 @@
 
 hook="$1"
 case "$hook" in
-  secrets-guard | merge-guard | agent-scope | after-edit | stop-check | review-gate | review-record) ;;
+  secrets-guard | merge-guard | agent-scope | after-edit | stop-check | review-gate | review-record | usage-watch | statusline) ;;
   *)
     echo "run.sh: unknown hook '$hook'" >&2
     exit 2

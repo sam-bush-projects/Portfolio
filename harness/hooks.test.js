@@ -21,7 +21,8 @@ const UNLOCK = "mv .claude/settings.json .claude/settings.json.off";
 
 // The Wiring table in docs/specs/hooks.md, plus agent-scope from
 // docs/specs/guardrails.md, plus review-record and review-gate from
-// docs/specs/pre-push-review.md (hooks AC-1 amended to seven hooks).
+// docs/specs/pre-push-review.md (hooks AC-1 amended to seven hooks), plus usage-watch from
+// docs/specs/usage-handoff.md (hooks AC-1 amended to eight hooks).
 const WIRING = [
   {
     event: "PreToolUse",
@@ -58,6 +59,13 @@ const WIRING = [
     timeout: 30,
   },
   { event: "PreToolUse", matcher: ["Bash"], hook: "review-gate", timeout: 10 },
+  {
+    event: "UserPromptSubmit",
+    matcher: null,
+    hook: "usage-watch",
+    timeout: 10,
+  },
+  { event: "PostToolUse", matcher: null, hook: "usage-watch", timeout: 10 },
 ];
 
 /** Every registered command hook as {event, matcher[], command, timeout}. */
@@ -87,13 +95,16 @@ function launch(hook, input, env) {
 }
 
 describe("hooks", () => {
-  it("AC-1: settings.json registers exactly the seven hooks through the launcher", () => {
+  it("AC-1: settings.json registers exactly the eight hooks through the launcher", () => {
     assert.ok(exists(SETTINGS), `${SETTINGS} is missing`);
     const actual = registered();
     assert.equal(actual.length, WIRING.length, "number of registered hooks");
+    const names = new Set(actual.map((h) => h.command?.split("run.sh ")[1]));
+    assert.equal(names.size, 8, "number of distinct hooks");
     for (const want of WIRING) {
-      const got = actual.find((h) =>
-        h.command?.includes(`run.sh ${want.hook}`),
+      const got = actual.find(
+        (h) =>
+          h.event === want.event && h.command?.includes(`run.sh ${want.hook}`),
       );
       assert.ok(got, `${want.hook} is not registered`);
       assert.equal(got.type, "command");
@@ -238,9 +249,11 @@ describe("hooks", () => {
 });
 
 describe("guardrails", () => {
-  it("AC-6: agent-scope is registered; seven hooks in all", () => {
+  it("AC-6: agent-scope is registered; eight hooks in all", () => {
     const actual = registered();
-    assert.equal(actual.length, 7, "number of registered hooks");
+    assert.equal(actual.length, 9, "number of registered hooks");
+    const names = new Set(actual.map((h) => h.command?.split("run.sh ")[1]));
+    assert.equal(names.size, 8, "number of distinct hooks");
     const scope = actual.find((h) => h.command?.includes("run.sh agent-scope"));
     assert.ok(scope, "agent-scope is not registered");
     assert.equal(scope.event, "PreToolUse");
