@@ -94,6 +94,7 @@ Put a spec's tests in `describe("<spec-slug>")`, with each test named `it("AC-n:
 | [public-cutover](public-cutover.md) | feature | root | implemented |
 | [refactor-step](refactor-step.md) | harness | root | implemented |
 | [review-verdicts](review-verdicts.md) | harness | root | approved (AC-13 pending after merge) |
+| [session-per-slice](session-per-slice.md) | harness | root | approved (AC-4 to AC-6 pending, slice 2) |
 | [setup-check](setup-check.md) | harness | root | implemented |
 | [skills](skills.md) | harness | root | implemented |
 | [specs-first](specs-first.md) | harness | root | implemented |
