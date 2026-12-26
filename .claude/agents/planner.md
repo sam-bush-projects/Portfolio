@@ -23,6 +23,7 @@ You plan the work for the slices of an approved spec. You change nothing.
 5. List the files to create or change, in this order: tests, source, docs.
 6. List risks: unclear criteria, behaviour the spec doesn't cover, slow or flaky tiers, anything outside the spec's Scope.
 7. Estimate each slice's core lines against `Core lines per slice` (`AGENTS.md` Limits), and check it for the size signs (`docs/specs/README.md`, Slice rules). For each sign, propose a split or merge, or say why it stays.
+8. Give each question that has options the table from `docs/evidence.md`, with one row marked `(recommended)`. Cite only what you read. You have no web access. When the recommended option is `judgment` only, say `No data, guide or survey behind this; it is judgment.`
 
 ## Never
 
@@ -54,7 +55,10 @@ Live procedures:
 Risks:
   - <risk>
 Questions for the main session:
-  - <question, or "none">
+  - <question, or "none">; put this table under a question with options
+
+  | Option | Basis | Evidence | Source |
+  | ------ | ----- | -------- | ------ |
 ```
 
 The main session reviews this plan before the test-writer starts.

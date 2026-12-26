@@ -56,8 +56,11 @@ const ITEM = /^(?:[-*+]|\d+\.) /;
  */
 function openQuestions(text) {
   const lines = (section(text, "Open questions") ?? "").trim().split("\n");
-  const isNone = (line) => /^(?:- )?None\b/.test(line);
-  const items = lines.filter((line) => ITEM.test(line) && !isNone(line));
+  // Below the first line only "None open" counts: a question's own text may
+  // have a line that starts with "None".
+  const isNone = (line, i) =>
+    (i === 0 ? /^(?:- )?None\b/ : /^(?:- )?None open\b/).test(line);
+  const items = lines.filter((line, i) => ITEM.test(line) && !isNone(line, i));
   // The template's guide text may still stand above "None open."
   if (items.length === 0 && lines.some(isNone)) return [];
   if (items.length === 0) return lines[0] === "" ? [] : [lines];
