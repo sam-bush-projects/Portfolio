@@ -39,8 +39,8 @@ Out:
   - `repos/{repo}/commits/{sha}/check-runs` for each PR commit;
   - `repos/{repo}/issues/{n}/comments` and `repos/{repo}/pulls/{n}/comments`.
 - **Per PR:**
-  - commits by an agent (message has a `Claude-Session:` or `Co-Authored-By: Claude` trailer) and by a human (the rest);
-  - CI: commits with check runs, check runs in all, and red runs (`failure`, `timed_out`, `cancelled` or `action_required`), counted per PR commit, never per branch name;
+  - commits by an agent (message has a `Claude-Session:` or `Co-Authored-By: Claude` trailer) and by a human (the rest, without merge and bot commits: [retro-collect-accuracy](retro-collect-accuracy.md));
+  - CI: commits with check runs, check runs in all, and red runs (`failure`, `timed_out` or `action_required`; `cancelled` was red until 2026-12-26), counted per PR commit, never per branch name;
   - review rounds: comments from the AI reviewer (`github-actions[bot]` issue comments);
   - bot comments: issue and review comments from any `Bot` account;
   - **needs a look**: a human commit after an agent commit, or more than one red run, or more than 2 review rounds.
