@@ -256,6 +256,38 @@ function workflow() {
   return { doc, jobs, text, steps: jobs.flatMap((job) => job.steps) };
 }
 
+// A second line for one review, dressed in other Markdown.
+const disguised = {
+  "in a quote": (name) => `> - ${name}:`,
+  "as a ticked checkbox": (name) => `- [x] ${name}:`,
+  "as an empty checkbox": (name) => `- [ ] ${name}:`,
+  "with ** around the name": (name) => `- **${name}**:`,
+  "with __ around the name": (name) => `- __${name}__:`,
+  "with <b> around the name": (name) => `<b>${name}</b>:`,
+  "with <strong> around the line's start": (name) =>
+    `- <strong>${name}:</strong>`,
+  "in lower case": (name) => `- ${name.toLowerCase()}:`,
+};
+
+const GATE = "steps.gate.outputs.enabled == 'true'";
+// The `ai-review` job's Review step, and the later step that reads its output.
+function aiReview() {
+  const doc = readYaml(".github/workflows/ai-review.yml");
+  const { steps } = doc.jobs["ai-review"];
+  const at = steps.findIndex((s) =>
+    s.uses?.startsWith("anthropics/claude-code-action@"),
+  );
+  const review = steps[at];
+  const output = `\${{ steps.${review.id}.outputs.structured_output }}`;
+  const verdict = steps
+    .slice(at + 1)
+    .find((s) => Object.values(s.env ?? {}).includes(output));
+  const [name] =
+    Object.entries(verdict?.env ?? {}).find(([, v]) => v === output) ?? [];
+  // Without the file's comments.
+  return { steps, review, verdict, name, text: JSON.stringify(doc) };
+}
+
 describe("review-verdicts", () => {
   for (const [name, [change, expected]] of Object.entries(changes)) {
     it(`AC-1: ${name}; exit 0`, () => {
@@ -507,5 +539,106 @@ describe("review-verdicts", () => {
           ),
       ),
     );
+  });
+
+  it("AC-11: ai-review asks for one verdict: pass, blocked or partial", () => {
+    const { review } = aiReview();
+    const args = String(review.with.claude_args);
+    assert.equal(args.split("--json-schema").length, 2, "one --json-schema");
+    const quoted = /--json-schema\s+'([^']*)'/.exec(args);
+    assert.ok(quoted, "the schema is single-quoted");
+    const schema = JSON.parse(quoted[1]);
+    assert.equal(schema.type, "object");
+    assert.deepEqual(schema.required, ["verdict"]);
+    assert.equal(schema.additionalProperties, false);
+    assert.deepEqual(Object.keys(schema.properties), ["verdict"]);
+    assert.deepEqual(
+      schema.properties.verdict.enum.toSorted(),
+      words("blocked partial pass"),
+    );
+    assert.match(review.with.prompt, /structured\s+output/i);
+  });
+
+  it("AC-11: the last step gets the output only through env", () => {
+    const { steps, review, verdict, text } = aiReview();
+    assert.ok(review.id, "the Review step has no id");
+    assert.ok(verdict, "no later step has the output in env");
+    assert.equal(verdict, steps.at(-1));
+    assert.equal(text.match(/outputs\.structured_output/g).length, 1);
+    assert.ok(!verdict.run.includes("${{"), verdict.run);
+    // Nothing else may skip it or let its failure pass.
+    assert.equal(verdict.if, GATE);
+    assert.equal(verdict["continue-on-error"], undefined);
+  });
+
+  for (const [value, status] of [
+    ['{"verdict":"pass"}', 0],
+    ['{"verdict":"blocked"}', 1],
+    ['{"verdict":"partial"}', 1],
+    ['{"verdict":"MARKER"}', 1],
+    ["", 1],
+    ["MARKER is not JSON", 1],
+    ["null", 1],
+    ["{}", 1],
+  ]) {
+    it(`AC-11: the last step, given '${value}', exits ${status}`, () => {
+      const { verdict, name } = aiReview();
+      assert.ok(verdict?.run, "no step reads the verdict");
+      const env = { ...cleanEnv(), [name]: value };
+      const argv = ["-e", "-c", verdict.run];
+      const r = spawnSync("bash", argv, { env, encoding: "utf8" });
+      const output = `${r.stdout}${r.stderr}`;
+      assert.equal(r.status, status, output);
+      assert.match(output, /^ai-review: [^\n]*\n$/);
+      assert.ok(!output.includes("MARKER"), `quotes the value: ${output}`);
+    });
+  }
+
+  it("AC-12: reviewer's In CI section says which verdict to return", () => {
+    const inCi = section(readText(".claude/agents/reviewer.md"), "In CI");
+    assert.ok(inCi, "reviewer.md has no In CI section");
+    assert.match(inCi, /`blocked` (if|when)[^.;,]*\bany blocking finding/i);
+    assert.match(inCi, /`partial` (if|when)[^.;,]*\bincomplete/i);
+    assert.match(inCi, /npm run check|step 9\b/);
+    assert.match(inCi, /(\bnot\b|n't\b)[^.]*(\bincomplete\b|`partial`)/i);
+  });
+
+  for (const [where, read] of [
+    [".claude/rules/pr.md", () => readText(".claude/rules/pr.md")],
+    ["open-pr step 14", () => openPrStep(14)],
+  ]) {
+    it(`AC-12: ${where} says a red ai-review stops pr:queue`, () => {
+      // Only the lines about ai-review: other checks can be red too.
+      const lines = read()
+        .split("\n")
+        .filter((l) => l.includes("ai-review"));
+      assert.ok(
+        sentences(lines.join("\n")).some(
+          (s) =>
+            /\bred\b/i.test(s) &&
+            s.includes("npm run pr:queue") &&
+            /\b(stops?|refuses?|blocks?|won't|can't|cannot)\b/i.test(s),
+        ),
+      );
+    });
+  }
+
+  for (const [how, start] of Object.entries(disguised)) {
+    for (const [line, review] of [
+      [REVIEWER, REV],
+      [SECURITY, SEC],
+    ]) {
+      const name = line.slice(0, -2);
+      it(`AC-14: exits 1 on a second ${name} line ${how}`, () => {
+        const second = `${start(name)} blocked MARKER`;
+        assertProblems(check(cmds(...PASS, second)), [review]);
+      });
+    }
+  }
+
+  it("AC-14: the command's own output is not a second line", () => {
+    const output = "`review-verdicts: security review not needed`";
+    const r = check(cmds(...PASS, `- npm run review:verdicts: ${output}`));
+    assert.equal(r.status, 0, r.output);
   });
 });
