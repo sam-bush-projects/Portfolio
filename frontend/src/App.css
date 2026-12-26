@@ -83,7 +83,8 @@
 }
 
 body {
-  background: #444;
+  /* Also shows below the page: phones paint the strip behind the gesture bar with it. */
+  background: #18181c;
   color: #fff;
   height: 100%;
   margin: 0;

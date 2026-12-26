@@ -56,6 +56,7 @@ Out:
 - **AC-10:** Given About, when it renders, then the degree is under an Education heading and not among the jobs. Proof: `frontend/src/components/About.test.tsx`
 - **AC-11:** Given Home and the navigation, when they render, then each has a link to `/files/Samuel_Bush_Resume.pdf`, and that file exists in `frontend/public/files/`. Proof: `frontend/src/components/Resume.test.tsx`
 - **AC-12:** Given the resume PDF, when a human reads it before the PR merges, then it shows no phone number and no home address. Live procedure.
+- **AC-13:** Given a 390px wide window, when any page opens, then the background behind the page is `rgb(24, 24, 28)`, the footer's colour, so the strip a phone paints behind its gesture bar matches the footer. Proof: `playwright/tests/desktop-look.spec.ts`
 
 ## Slices
 
@@ -68,6 +69,7 @@ One slice is one PR, and every criterion is in exactly one slice. See Slice rule
 | 3   | AC-7, AC-8             | Featured projects, grid and descriptions on Work                                | 350             |
 | 4   | AC-9, AC-10            | Job bullets, SecurityMetrics, Education and the photo on About                  | 300             |
 | 5   | AC-11, AC-12           | Resume download                                                                 | 80              |
+| 6   | AC-13                  | Dark background behind every page, no grey strip on phones                      | 10              |
 
 Slices 1 to 3 need nothing more from Sam. Slice 4 waits for the career facts and the photo, and slice 5 for the resume PDF.
 
@@ -81,6 +83,7 @@ Slices 1 to 3 need nothing more from Sam. Slice 4 waits for the career facts and
 
 - 2026-12-25: Direction agreed with the repo owner (Sam, in the project thread): made for recruiters, artwork kept but darkened, full width, top bar on desktop, blog in the same style, shorter job history, resume button, three featured projects, no phone number, real photo.
 - 2026-12-25: Spec approved with every default above by the repo owner (Sam, on the decision card in the project thread).
+- 2026-12-26: AC-13 and slice 6 added and approved by the repo owner (Sam, on the decision card in the project thread), after a phone screenshot showed a grey strip under the footer.
 
 ## Dependencies
 

@@ -1,7 +1,4 @@
-/* Blog page: plain dark background, so long posts are easy to read. */
-body:has(#blog) {
-  background: #18181c;
-}
+/* Blog page: the plain dark background of the body, so long posts are easy to read. */
 /* Same type as .lg-heading and .sm-heading in App.css. */
 #blog h1 {
   font-size: clamp(2.75rem, 8vw, 4rem);

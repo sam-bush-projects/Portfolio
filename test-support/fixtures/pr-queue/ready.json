@@ -44,7 +44,7 @@
   ],
   "repos/o/r/commits/3f9c2a71b4e8d5a06c1f7b92e4d8a35c9b0e6f14/check-runs": [
     {
-      "total_count": 4,
+      "total_count": 5,
       "check_runs": [
         {
           "id": 100,
@@ -73,6 +73,14 @@
         {
           "id": 103,
           "name": "build",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-23T10:00:00Z",
+          "app": { "id": 15368, "slug": "github-actions" }
+        },
+        {
+          "id": 104,
+          "name": "review-verdicts",
           "status": "completed",
           "conclusion": "success",
           "started_at": "2026-12-23T10:00:00Z",

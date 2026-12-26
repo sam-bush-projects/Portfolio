@@ -1,5 +1,5 @@
 ---
-status: implemented
+status: approved
 phase: harness
 packages: [root]
 ---
@@ -8,7 +8,7 @@ packages: [root]
 
 ## Problem
 
-The in-session `reviewer` checks a change against its spec. Nothing looks for security holes, although agents change workflows that deploy the live site, the guard hooks, the public API and the cluster manifests. The blog route had no request limit until CodeQL flagged it ([api-rate-limit](api-rate-limit.md)); no review step asks for one. And nothing notices a PR that records no review: a claude.ai project thread doesn't run the `review-gate` hook. Ported from slices 1 and 2 of the template's `review-verdicts` spec (`sam-bush-projects/ai-bootstrap`).
+The in-session `reviewer` checks a change against its spec. Nothing looks for security holes, although agents change workflows that deploy the live site, the guard hooks, the public API and the cluster manifests. The blog route had no request limit until CodeQL flagged it ([api-rate-limit](api-rate-limit.md)); no review step asks for one. And nothing notices a PR that records no review: a claude.ai project thread doesn't run the `review-gate` hook. The opt-in GitHub review (`ai-review.yml`) has the same hole: it ends green even when its comment lists blocking findings. Ported from the template's `review-verdicts` spec (`sam-bush-projects/ai-bootstrap`).
 
 ## Scope
 
@@ -19,11 +19,13 @@ In:
 - `npm run review:verdicts`: says whether a branch needs the security review.
 - A `Security review:` line in the PR body.
 - A `review-verdicts` check on every PR, red when a review line is missing or not passing, so an agent can't queue that PR (slice 2).
+- `ai-review.yml` fails when its review blocks or is incomplete, and the review lines check catches a second line in any Markdown (slice 3).
+- `npm run pr:queue` wants a `review-verdicts` run that succeeded, not one that was skipped (slice 3).
 - A rate-limit check in the `reviewer` agent, because `/security-review` leaves rate limits out, and a matching line in `add-endpoint`.
 
 Out:
 
-- An `ai-review.yml` that fails on a blocking review → a later port, once the template has built it (its slice 3).
+- Turning the GitHub review on, or making it a required check → it stays opt-in, a human step in [setup.md](../setup.md).
 - `/security-review` on every PR, or in CI → not planned: it uses more of the maintainer's plan.
 - Proving that a review really ran, or covers the last commit → not planned. The line in the PR body is the agent's own claim.
 - PRs that don't go through `open-pr` (Dependabot, conflict autofix) → not covered. CI, CodeQL and the human's merge decision are.
@@ -83,7 +85,7 @@ Under **Commands run**, exactly one of each line, starting with a fixed word:
 | `Reviewer (in session):` | `pass`, or `not run: <reason>` when every changed file is Markdown under `docs/`                                |
 | `Security review:`       | `pass`; `accepted by <name>: <finding>` when the human accepted it; `not needed` when no sensitive path changed |
 
-Anything else fails, `blocked` and an unfilled placeholder included. A second line for the same review fails too, whatever its bullet (`-`, `*`, `+`, a number or none) or indent, so a description can't hold two answers. Text in HTML comments and code blocks doesn't count. The PR template and `open-pr` use these two lines.
+Anything else fails, `blocked` and an unfilled placeholder included. A second line for the same review fails too, whatever its bullet (`-`, `*`, `+`, a number or none) or indent, so a description can't hold two answers. From slice 3 that also covers a quote, a checkbox, bold or HTML marks and any letter case. Text in HTML comments and code blocks doesn't count. The PR template and `open-pr` use these two lines.
 
 ### The `review-verdicts` check
 
@@ -94,6 +96,26 @@ It is not a required check. `npm run pr:queue` already refuses a PR with any red
 `npm run pr:queue` changes in one way. Today an old red run on the same commit blocks a PR even after a newer run is green, so a corrected description would never help. A finished run no longer counts when a newer run of the same check by the same app ended in `success`. A newer `skipped` run doesn't clear a red one. Cancelled runs keep their rule. This applies to every check and widens condition 3 of [agent-queue](agent-queue.md).
 
 **PRs open when it merges.** The check starts only on a PR's next event, so nothing turns red by itself. After that, a description in the old wording goes red until its two lines are corrected.
+
+**A skipped check doesn't count (slice 3).** On PR 256, a push to a draft that was marked ready seconds later left only a `skipped` run on the new commit, and `npm run pr:queue` takes `skipped` as passing. From slice 3 it refuses a PR whose head commit has no `success` run of `review-verdicts` from GitHub Actions, and says that editing the description runs the check. Dependabot's PRs are exempt, because the check always skips them. A PR last pushed before slice 2 has no run yet, so it needs one edit too.
+
+### `ai-review.yml` (slice 3)
+
+The GitHub review stays off until a human turns it on, and still runs only on the `ai-review` label. The reviewer still posts exactly one comment. After it, the reviewer also returns a verdict through the action's structured output:
+
+| Verdict   | When                                                            | Check     |
+| --------- | --------------------------------------------------------------- | --------- |
+| `pass`    | The review is complete and has no blocking finding              | green     |
+| `blocked` | There is any blocking finding, even if the review is incomplete | red       |
+| `partial` | The review is incomplete and has no blocking finding            | red       |
+| none      | The review failed, timed out or returned something else         | not green |
+
+- A last step reads the verdict and fails the job unless it is `pass`. It prints one `ai-review:` line and never the model's raw output.
+- `reviewer.md` gets an In CI section with these rules. The CI reviewer can't run `npm run check`; the `check` job covers it, so that alone doesn't make a review `partial`.
+- Without a login secret the job still skips with its notice and stays green, as [pr-loop](pr-loop.md) says.
+- It is still not a required check. `npm run pr:queue` refuses a PR with a red one, so an agent can't queue it, while the human can still merge it. After a fix, the new commit has no red run; to get a second review, remove the label and add it back.
+
+This replaces "it is advice" in `pr-loop`. It is recorded only here, because a PR may touch one spec.
 
 ## Acceptance criteria
 
@@ -107,17 +129,25 @@ It is not a required check. `npm run pr:queue` already refuses a PR with any red
 - **AC-8:** Given `review-verdicts.yml`, the PR template and `open-pr`, when the test reads them, then the workflow runs on the five PR events, has only `contents: read`, uses no secret, passes the description only through `env`, and skips drafts, forks and Dependabot; the template and `open-pr` have both review lines, and `open-pr` says to fix a red `review-verdicts` check by editing the description and never to write a verdict for a review that didn't happen. Proof: `harness/review-verdicts.test.js`
 - **AC-9:** Given a commit with a red run and a newer `success` run of the same check and app, when `npm run pr:queue` runs, then the red run doesn't block; when the newer run is `skipped`, is red or has not finished, or belongs to another app, then the PR is not queued. Proof: `harness/pr-queue.test.js`
 - **AC-10:** After merge, on an open PR, remove its `Reviewer (in session)` line. Expected: the `review-verdicts` check goes red and `npm run pr:queue -- <n>` prints `not queued`. Put the line back. Expected: the check goes green on the same commit and no longer blocks. Live procedure.
+- **AC-11:** Given `ai-review.yml`, when the test reads it, then `claude_args` has one `--json-schema` whose only property, `verdict`, is required and is `pass`, `blocked` or `partial`; a later step gets the output only through `env`, and its only condition is the secret gate; when that step's script runs with `pass`, it exits 0, and with `blocked`, `partial`, another word, an empty value or invalid JSON, it exits 1 with one `ai-review:` line that doesn't quote the value. Proof: `harness/review-verdicts.test.js`
+- **AC-12:** Given `reviewer.md`, when the test reads its In CI section, then it says to return `blocked` if there is any blocking finding and `partial` if the review is incomplete, and that `npm run check` not running in CI doesn't make it incomplete; `.claude/rules/pr.md` and `open-pr` step 14 say that a red `ai-review` stops `npm run pr:queue`. Proof: `harness/review-verdicts.test.js`
+- **AC-13:** After merge, once a human has turned the GitHub review on (`docs/setup.md`, the `ai-review` row), open a PR whose diff breaks a criterion of its spec and have the human add the `ai-review` label. Expected: the review comment lists the blocking finding, the `ai-review` check is red and its last step prints `ai-review: verdict blocked`. Close the PR unmerged. Live procedure.
+- **AC-14:** Given `PR_BODY` with both lines passing and a second line for the same review written in a quote, as a checkbox, with bold or HTML marks around the name, or in lower case, when `node scripts/review-verdicts.mjs --check` runs, then it exits 1 with one `review-verdicts:` line for that review. Proof: `harness/review-verdicts.test.js`
+- **AC-15:** Given a PR that is otherwise ready, when its head commit has no `review-verdicts` run, only `skipped` ones, or a `success` run from another app, then `npm run pr:queue` doesn't queue it, exits 1 and prints one `not queued:` line that names the check and says to edit the description; with a `success` run from GitHub Actions, or when Dependabot opened the PR, then this rule doesn't stop it. Proof: `harness/pr-queue.test.js`
 
 ## Slices
 
 One slice is one PR, and every criterion is in exactly one slice. See Slice rules in [README.md](README.md).
 
-| #   | ACs                           | What ships                                                                                                                                 | Est. core lines |
-| --- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | --------------- |
-| 1   | AC-1, AC-2, AC-3, AC-4, AC-5  | Walking skeleton: the path list, `npm run review:verdicts`, the `/security-review` step before the push, its PR line, the rate-limit check | 370             |
-| 2   | AC-6, AC-7, AC-8, AC-9, AC-10 | The `review-verdicts` check: a PR without passing review lines is red, and an agent can't queue it.                                        | 390             |
+| #   | ACs                               | What ships                                                                                                                                                                                | Est. core lines |
+| --- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| 1   | AC-1, AC-2, AC-3, AC-4, AC-5      | Walking skeleton: the path list, `npm run review:verdicts`, the `/security-review` step before the push, its PR line, the rate-limit check                                                | 370             |
+| 2   | AC-6, AC-7, AC-8, AC-9, AC-10     | The `review-verdicts` check: a PR without passing review lines is red, and an agent can't queue it.                                                                                       | 390             |
+| 3   | AC-11, AC-12, AC-13, AC-14, AC-15 | A blocking or incomplete GitHub review fails the `ai-review` check, a second review line can't hide in other Markdown, and a skipped `review-verdicts` run no longer lets a PR be queued. | 260             |
 
 Slice 1's estimate leaves out this spec, about 100 lines, which ships in the same PR: together about 470, over the 400 target and under the 600 cap. One slice, because the command does nothing until `open-pr` runs it.
+
+AC-14 and AC-15 close two gaps in slice 2's check. Each is a few lines and serves the same rule as the rest of slice 3: a review that is missing or blocking stops an agent from queueing the PR. So they share its PR.
 
 ## Open questions
 
@@ -125,6 +155,7 @@ Slice 1's estimate leaves out this spec, about 100 lines, which ships in the sam
 - Does all of `backend/**` count, the blog posts in `backend/db/seed.sql` included? Default: yes. That SQL loads into the live database, and none of those 40 PRs needed the review for `seed.sql` alone.
 - Is `review-verdicts` a required check? Default: no, as in the template. Agents are stopped by `npm run pr:queue`, you can still merge an urgent fix, and no ruleset change is needed.
 - Do `package.json` and `.npmrc` files count as sensitive? Default: yes, as in the template: they decide which install scripts and commands run. Of the last 40 merged PRs that aren't Dependabot's, 17 would need the security review instead of 16.
+- Does slice 3 wait for the live test (AC-13)? Default: no. The GitHub review is off here by choice, so AC-13 stays pending until you turn it on. The template's own live test passed on 2026-12-25: a blocking review turned the check red. Until AC-13 runs here, a mistake in this repo's version would most likely show as a red check, not a wrongly green one.
 
 ## Decisions
 
@@ -132,11 +163,15 @@ Slice 1's estimate leaves out this spec, about 100 lines, which ships in the sam
 - 2026-12-25: Approved by Sam, with the build plan and every default.
 - 2026-12-25: Slice 2 drafted from the template's slice 2. Different here: the second-line rule covers every bullet and indent, which the template's first version missed. The change to `agent-queue` condition 3 is recorded only here, because a PR may touch one spec.
 - 2026-12-25: Slice 2 approved by Sam as drafted, with every default.
+- 2026-12-26: Slice 3 drafted from the template's slice 3. Different here: the last step also skips when there is no login secret, `reviewer.md` had no In CI section, and the second-line rule gets its own criterion because AC-6 is already approved.
+- 2026-12-26: AC-15 added to the slice 3 draft, from a gap seen live on PR 256. The template has the same gap. It narrows condition 3 of `agent-queue` for this one check, recorded only here.
+- 2026-12-26: Slice 3 approved by Sam as drafted, with every default. AC-13 waits until Sam turns the GitHub review on.
 
 ## Dependencies
 
 - [pre-push-review](pre-push-review.md) and [merge-master-before-push](merge-master-before-push.md): `open-pr` steps 6 and 7. Both are merged.
-- [agent-queue](agent-queue.md): `npm run pr:queue`, which slice 2 changes. Merged.
+- [agent-queue](agent-queue.md): `npm run pr:queue`, which slices 2 and 3 change. Merged.
+- [pr-loop](pr-loop.md): `ai-review.yml`, which slice 3 changes. Merged.
 
 ## Results
 

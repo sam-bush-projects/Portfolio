@@ -67,6 +67,7 @@ Put a spec's tests in `describe("<spec-slug>")`, with each test named `it("AC-n:
 | [agent-commits](agent-commits.md) | harness | root | implemented |
 | [agent-queue](agent-queue.md) | harness | root | implemented |
 | [api-rate-limit](api-rate-limit.md) | feature | backend | implemented |
+| [approval-rules](approval-rules.md) | harness | root | approved (AC-5 pending after merge) |
 | [backend-image](backend-image.md) | feature | root, backend | approved (AC-6, AC-7 pending; AC-8 after merge) |
 | [blog-editorial-style](blog-editorial-style.md) | feature | frontend, backend | implemented |
 | [blog-post-pages](blog-post-pages.md) | feature | frontend | implemented |
@@ -77,7 +78,7 @@ Put a spec's tests in `describe("<spec-slug>")`, with each test named `it("AC-n:
 | [desktop-look](desktop-look.md) | feature | root, frontend | implemented |
 | [fast-feedback](fast-feedback.md) | harness | root, frontend, backend | implemented |
 | [frontend-image](frontend-image.md) | feature | root, frontend | implemented |
-| [grill-me](grill-me.md) | harness | root | approved (AC-5 pending after merge) |
+| [grill-me](grill-me.md) | harness | root | implemented |
 | [guardrails](guardrails.md) | harness | root | implemented |
 | [hooks](hooks.md) | harness | root | implemented |
 | [image-pipeline](image-pipeline.md) | feature | root | approved (AC-10, AC-11 pending) |
@@ -91,13 +92,14 @@ Put a spec's tests in `describe("<spec-slug>")`, with each test named `it("AC-n:
 | [pre-push-review](pre-push-review.md) | harness | root | approved (AC-10 pending after merge) |
 | [project-memory](project-memory.md) | harness | root, frontend, backend | implemented |
 | [public-cutover](public-cutover.md) | feature | root | implemented |
-| [refactor-step](refactor-step.md) | harness | root | approved (AC-5 pending after merge) |
-| [review-verdicts](review-verdicts.md) | harness | root | implemented |
+| [refactor-step](refactor-step.md) | harness | root | implemented |
+| [review-verdicts](review-verdicts.md) | harness | root | approved (AC-13 pending after merge) |
 | [setup-check](setup-check.md) | harness | root | implemented |
 | [skills](skills.md) | harness | root | implemented |
 | [specs-first](specs-first.md) | harness | root | implemented |
 | [subagents](subagents.md) | harness | root | implemented |
 | [tailscale-oidc](tailscale-oidc.md) | feature | root | approved (AC-4, AC-5 pending after merge) |
+| [template-sync](template-sync.md) | harness | root | approved (AC-2, AC-5, AC-8, AC-10, AC-11 pending, slice 3) |
 | [test-pyramid](test-pyramid.md) | harness | root, frontend, backend | implemented |
 | [vertical-slices](vertical-slices.md) | harness | root | implemented |
 | [work-projects](work-projects.md) | feature | root, frontend | implemented |

@@ -18,7 +18,7 @@ const DEFAULT_BRANCHES = new Set(["master", "main"]);
 const LABEL = "migration-reviewed";
 
 const QUEUE_HINT =
-  "For a PR the human asked you to queue, run npm run pr:queue <n>.";
+  "An agent queues only with npm run pr:queue <n>: its own PR once every check is green, any other only when the human asked for that PR.";
 
 const MESSAGES = {
   merge: `merging is for a human. Hand the PR over; a human merges after every check has finished. ${QUEUE_HINT}`,

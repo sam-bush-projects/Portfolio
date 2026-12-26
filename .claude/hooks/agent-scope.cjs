@@ -13,23 +13,13 @@
 
 const path = require("node:path");
 const { readInput, projectDir, deny, failClosed } = require("./lib/io.cjs");
+const {
+  isTest,
+  isSpec,
+  isRefactorProtected,
+} = require("./lib/scope-paths.cjs");
 
 const NAME = "agent-scope";
-
-/** Tests and fixtures: what the test-writer may edit and the implementer may not. */
-const TEST_PATHS = [
-  /(^|\/)[^/]+\.test\.[^/]+$/,
-  /(^|\/)[^/]+\.spec\.[^/]+$/,
-  /^backend\/test-int\//,
-  /^playwright\//,
-  /^test-support\//,
-];
-const SPECS = /^docs\/specs\//;
-
-/** Also closed to the refactorer: manifests, and SQL the check doesn't test. */
-const REFACTOR_PATHS = [/(^|\/)package(-lock)?\.json$/, /^backend\/db\//];
-
-const isTest = (rel) => TEST_PATHS.some((re) => re.test(rel));
 
 const RULES = {
   planner: () => "planner is read-only and may not edit files",
@@ -37,11 +27,11 @@ const RULES = {
   "test-writer": (rel) =>
     isTest(rel) ? null : "test-writer may edit only tests and fixtures",
   implementer: (rel) =>
-    isTest(rel) || SPECS.test(rel)
+    isTest(rel) || isSpec(rel)
       ? "implementer may not edit tests, fixtures or specs"
       : null,
   refactorer: (rel) =>
-    isTest(rel) || SPECS.test(rel) || REFACTOR_PATHS.some((re) => re.test(rel))
+    isRefactorProtected(rel)
       ? "refactorer may not edit tests, fixtures, specs, package manifests or backend/db/"
       : null,
 };

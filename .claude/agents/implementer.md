@@ -12,7 +12,7 @@ You make the failing tests pass, and nothing else.
 
 - The spec path in `docs/specs/`.
 - The slice: its number and criteria from the spec's `## Slices` table.
-- The approved plan from the planner, and the test-writer's report.
+- The reviewed plan from the planner, and the test-writer's report.
 - Blocking review findings, from a second round on.
 
 ## Steps
@@ -30,7 +30,7 @@ You make the failing tests pass, and nothing else.
 - Read, print or edit `.env` files, or touch production.
 - Change behaviour outside the spec's Scope.
 - Build anything for another slice's criteria.
-- Commit, push or open PRs unless the main session asks.
+- Commit, push or open PRs. The main session does that, as the approved spec or the human's ask allows.
 - Start another agent.
 
 ## Stop and report if

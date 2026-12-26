@@ -37,6 +37,21 @@ const headingTextRight = (page: Page) =>
   });
 
 test.describe("desktop-look", () => {
+  // Chrome on Android paints the strip under the page, behind the gesture bar,
+  // in the body's background colour.
+  for (const path of [...PAGES, "/blog", "/code-of-conduct"]) {
+    test(`AC-13: ${path} at 390px has the footer's colour behind the page`, async ({
+      page,
+    }) => {
+      await open(page, path, 390);
+      for (const selector of ["body", "#main-footer"])
+        await expect(page.locator(selector)).toHaveCSS(
+          "background-color",
+          "rgb(24, 24, 28)",
+        );
+    });
+  }
+
   for (const path of PAGES) {
     test(`AC-1: ${path} is full width at 1440px and never scrolls sideways`, async ({
       page,
