@@ -251,6 +251,7 @@ const failing = {
   "blocked verdicts": [body("blocked MARKER", "blocked MARKER"), BOTH],
   "words that only start with pass": [body("passed", "passing"), BOTH],
   "an unfilled round": [body("pass, round <n> of 2"), [REV]],
+  "a reworded round placeholder": [body("pass, round <x> of 2"), [REV]],
   "the template's choices, uncommented": [
     body("pass", "pass, not needed, or accepted by <name>: <finding>"),
     [SEC],
