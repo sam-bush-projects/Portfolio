@@ -30,10 +30,10 @@ AC-7 runs after the merge, with the commands in the spec.
 
 ## Slices
 
-| #   | State       | Branch                       | PR  |
-| --- | ----------- | ---------------------------- | --- |
-| 1   | in review   | claude/project-thread-qb9c5g |     |
-| 2   | not started |                              |     |
+| #   | State       | Branch                       | PR   |
+| --- | ----------- | ---------------------------- | ---- |
+| 1   | in review   | claude/project-thread-qb9c5g | #311 |
+| 2   | not started |                              |      |
 
 ## Next session
 

@@ -92,7 +92,9 @@ describe("commit-conventions", () => {
     const subjects = [
       ["Add the spec", /type/i],
       ["feat:no space", /space/i],
+      ["feat:  two spaces", /space/i],
       ["feat: ", /summary/i],
+      ["feat(): x", /scope/i],
       ["feature: x", /type/i],
       ["feat(Harness): x", /scope/i],
       [sized(73), /\b72\b/],
