@@ -138,3 +138,9 @@ This spec ships in its own docs PR before slice 1. With it, slice 1 would be nea
 ## Results
 
 Live-procedure results, recorded after merge.
+
+- **AC-8, 2026-12-26: passed**, right after #269 merged and Sam agreed to the label.
+  - [Run 51918380569](https://github.com/sam-bush-projects/Portfolio/actions/runs/51918380569), green: opened eight issues, #270 to #277, one for each of the template's #34, #49, #52, #55, #54, #67, #73 and #85. Those are the nine PRs this spec expected less #101, which has a row since slice 2.
+  - [Run 51918432702](https://github.com/sam-bush-projects/Portfolio/actions/runs/51918432702), green: `template-sync: up to date with sam-bush-projects/ai-bootstrap`, and the list of issues was unchanged.
+  - `npm run setup:check` prints `ok workflows`.
+- The spec stays `approved`: it covers later docs-only ports and skips.
