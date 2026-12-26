@@ -190,9 +190,9 @@ describe("approval-rules", () => {
     const [reading, stops] = queueStep().split("**Don't queue, your own");
     assert.ok(stops, "the list of stops comes after the reading");
     const lists = [
-      /issues\/<n>\/comments\?per_page=100'.*\.created_at/,
-      /pulls\/<n>\/reviews\?per_page=100'.*\.submitted_at/,
-      /pulls\/<n>\/comments\?per_page=100'.*\.created_at, \.id, \.in_reply_to_id/,
+      /issues\/<n>\/comments\?per_page=100'.*\.created_at.*\.user\.login.*\.body\]/,
+      /pulls\/<n>\/reviews\?per_page=100'.*\.submitted_at.*\.user\.login.*\.body\]/,
+      /pulls\/<n>\/comments\?per_page=100'.*\.created_at, \.id, \.in_reply_to_id.*\.user\.login.*\.body\]/,
     ];
     for (const list of lists) oneUnit(reading, "open-pr step 16", list);
     oneUnit(
