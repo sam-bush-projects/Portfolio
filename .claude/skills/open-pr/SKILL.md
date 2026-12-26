@@ -37,7 +37,7 @@ description: Use when a slice of an approved spec is built, or the human has ask
      - `git fetch origin +refs/pull/<n>/head:refs/remotes/origin/pr/<n> ...`
      - `node scripts/pr-conflicts.mjs origin/pr/<n> ...`
      - **Exit 0:** push.
-     - **Exit 1:** push anyway. List each conflict under the PR's Risks (`Conflicts with #<n> in <paths>. Whichever merges second merges master again.`) and name the PRs in the report. It doesn't stop `npm run pr:queue` either.
+     - **Exit 1:** push anyway. List each conflict under the PR's Risks (`Conflicts with #<n> in <paths>. Whichever merges second merges master again.`) and name the PRs in the report. It doesn't stop `npm run pr:queue` either. On a later push, bring those lines up to date.
      - **Exit 2**, or a failed `gh` or `git fetch`: push, and list the error under Risks as a skipped check.
    - **Push:** `git push -u origin <branch>`.
 8. Write the PR body from `.github/pull_request_template.md`, heading by heading: what changed and why, the `Spec:` line, the `Slice:` line (`Slice: 1 of 1` for a spec with no Slices table), the AC table, the commands run with results (including the two review lines below), Risks (skipped checks and why, and every step only a human can do, with exact commands) and the Reviewer checklist. Write "None" where a section doesn't apply. The `review-verdicts` check reads the review lines, so write each exactly once under Commands run, starting as here:
