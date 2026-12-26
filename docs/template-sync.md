@@ -1,0 +1,78 @@
+# Template sync
+
+Which template PRs have been ported here (spec: [template-sync](specs/template-sync.md)); `node scripts/template-sync.mjs` lists the ones with no row.
+
+Upstream: sam-bush-projects/ai-bootstrap
+Since: 2026-12-13
+
+| Template PR | Status  | Port | Notes                                                                           |
+| ----------- | ------- | ---- | ------------------------------------------------------------------------------- |
+| #19         | adapted | #193 |                                                                                 |
+| #20         | skipped |      | Template-only record: the pr-loop AC-9 result.                                  |
+| #21         | adapted | #193 |                                                                                 |
+| #22         | adapted | #207 |                                                                                 |
+| #23         | skipped |      | Template-only record: the setup-check AC-7 result.                              |
+| #24         | adapted | #198 |                                                                                 |
+| #25         | skipped |      | Template-only record: the guardrails, hooks and MCP live results.               |
+| #26         | skipped |      | Template decisions; its token-file exception would loosen the rule here.        |
+| #27         | adapted | #202 |                                                                                 |
+| #28         | adapted | #194 |                                                                                 |
+| #29         | adapted | #195 |                                                                                 |
+| #30         | adapted | #201 |                                                                                 |
+| #31         | adapted | #203 |                                                                                 |
+| #32         | adapted | #193 |                                                                                 |
+| #35         | skipped |      | Template-only record: the vertical-slices AC-12 result.                         |
+| #36         | skipped |      | Template-only record: the pre-push-review AC-10 result.                         |
+| #37         | skipped |      | Template-only docs: fixes to its learning-loop and example specs.               |
+| #38         | adapted | #191 |                                                                                 |
+| #39         | skipped |      | Template-only record: the agent-commits AC-5 result.                            |
+| #40         | skipped |      | Template-only: the agent-setup spec for bootstrapping new repos.                |
+| #41         | skipped |      | Spec only (`merge-main-before-push`): ported with its first code slice.         |
+| #42         | adapted | #240 |                                                                                 |
+| #43         | adapted | #201 |                                                                                 |
+| #44         | skipped |      | Template-only: `bootstrap.md` for bootstrapping new repos.                      |
+| #45         | skipped |      | Template-only record: the agent-setup live results.                             |
+| #46         | adapted | #202 |                                                                                 |
+| #47         | skipped |      | Spec only (`cross-pr-conflicts`): ported with its first code slice.             |
+| #48         | pending |      | `template-sync` slice 1.                                                        |
+| #50         | skipped |      | Spec only (`conflict-autofix`): ported with its first code slice.               |
+| #53         | adapted | #201 |                                                                                 |
+| #56         | pending |      | `template-sync` slice 3.                                                        |
+| #57         | skipped |      | Spec only (`context-budget`): ported with its first code slice.                 |
+| #58         | skipped |      | Spec only (`conflict-autofix`): ported with its first code slice.               |
+| #59         | skipped |      | Template-only docs: the bootstrap prompt.                                       |
+| #60         | skipped |      | Spec only (`commit-conventions`): ported with its first code slice.             |
+| #61         | adapted | #226 |                                                                                 |
+| #62         | skipped |      | Spec only (`usage-handoff`): ported with its first code slice.                  |
+| #63         | skipped |      | Spec only (`evidence-based-recommendations`): ported with its first code slice. |
+| #65         | adapted | #199 |                                                                                 |
+| #66         | pending |      | `template-sync` slice 2.                                                        |
+| #68         | skipped |      | Template-only record: its merge queue is on.                                    |
+| #69         | adapted | #212 |                                                                                 |
+| #70         | skipped |      | Its settings were removed again in #74; its hand-off rule comes with #52.       |
+| #71         | skipped |      | Spec only (`model-selection`): ported with its first code slice.                |
+| #72         | skipped |      | Spec only (`agent-queue`): ported with its first code slice.                    |
+| #74         | adapted | #228 |                                                                                 |
+| #75         | adapted | #205 |                                                                                 |
+| #76         | skipped |      | Template-only: a scratch file for the `conflict-autofix` live test.             |
+| #79         | skipped |      | Template-only: a scratch file for the `conflict-autofix` live test.             |
+| #80         | adapted | #216 |                                                                                 |
+| #81         | skipped |      | Template-only: removes a `conflict-autofix` scratch file.                       |
+| #82         | adapted | #216 |                                                                                 |
+| #83         | skipped |      | Template-only record: the `conflict-autofix` live test.                         |
+| #84         | adapted | #215 |                                                                                 |
+| #86         | adapted | #234 |                                                                                 |
+| #87         | adapted | #224 |                                                                                 |
+| #88         | adapted | #210 |                                                                                 |
+| #89         | skipped |      | Template-only record: the `context-budget` live check.                          |
+| #90         | adapted | #245 |                                                                                 |
+| #91         | adapted | #248 |                                                                                 |
+| #93         | adapted | #253 |                                                                                 |
+| #94         | adapted | #254 |                                                                                 |
+| #95         | pending |      | `refactor-step` slice 2 is PR 258; slice 3 isn't built.                         |
+| #96         | adapted | #262 |                                                                                 |
+| #98         | skipped |      | Template-only record: the `review-verdicts` live check.                         |
+| #99         | adapted | #261 |                                                                                 |
+| #100        | skipped |      | PR 253 here already compares with the merge base.                               |
+| #102        | skipped |      | The gaps were found in PR 254 here, which already closes them.                  |
+| #103        | adapted | #262 |                                                                                 |
