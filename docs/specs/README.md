@@ -99,6 +99,7 @@ Put a spec's tests in `describe("<spec-slug>")`, with each test named `it("AC-n:
 | [specs-first](specs-first.md) | harness | root | implemented |
 | [subagents](subagents.md) | harness | root | implemented |
 | [tailscale-oidc](tailscale-oidc.md) | feature | root | approved (AC-4, AC-5 pending after merge) |
+| [template-sync](template-sync.md) | harness | root | approved (AC-1 to AC-11 pending, slices 1 to 3) |
 | [test-pyramid](test-pyramid.md) | harness | root, frontend, backend | implemented |
 | [vertical-slices](vertical-slices.md) | harness | root | implemented |
 | [work-projects](work-projects.md) | feature | root, frontend | implemented |
