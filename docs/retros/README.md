@@ -5,9 +5,9 @@ The harness learns from its own mistakes once a month. Spec: [learning-loop](../
 ## How it works
 
 1. On the 1st of each month, `.github/workflows/retro.yml` runs `scripts/retro-collect.mjs` for the previous month and opens a "Retro: YYYY-MM" issue. It lists each merged PR with its agent and human commits, CI runs and red runs, review rounds, bot comments and core lines, and flags the PRs that need a look. No AI model runs there.
-2. A human runs the `retro` skill with the issue. The skill asks what the human fixed or steered by hand, finds the root cause of each problem, and writes `docs/retros/YYYY-MM.md` from [the template](_template.md).
+2. A human runs the `retro` skill with the issue. The skill compares the measures the previous retro named with this month's data, asks what the human fixed or steered by hand, finds the root cause of each problem, and writes `docs/retros/YYYY-MM.md` from [the template](_template.md).
 3. Small fixes (an `AGENTS.md` line, a skill step) go in the retro's own PR. Behaviour changes and new tests go through `write-spec`.
-4. Each lesson is added to the log below.
+4. Each lesson is added to the log below. The retro file names the `retro:collect` column each lesson should move, which the next retro checks.
 
 To collect the data by hand for any window:
 

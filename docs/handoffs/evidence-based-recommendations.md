@@ -71,20 +71,20 @@ The planner asked nothing that changes the spec. "Where set" for the new Limits 
 
 ## Slices
 
-| #   | State       | Branch                                   | PR   |
-| --- | ----------- | ---------------------------------------- | ---- |
-| 1   | merged      | `claude/evidence-slice-1-17983153966457` | #310 |
-| 2   | in review   | `claude/project-thread-nj8mh1`           | #312 |
-| 3   | not started |                                          |      |
+| #   | State     | Branch                                   | PR   |
+| --- | --------- | ---------------------------------------- | ---- |
+| 1   | merged    | `claude/evidence-slice-1-17983153966457` | #310 |
+| 2   | merged    | `claude/project-thread-nj8mh1`           | #312 |
+| 3   | in review | `claude/project-thread-k1uoex`           | #314 |
 
 ## Next session
 
-Start line: `Build slice 3 of docs/specs/evidence-based-recommendations.md`, in a new session from the latest `master`.
+Start line: none. Slice 3 is the last one, and no live procedure is left.
 
-Read: this plan's Slice 3, `harness/evidence.test.js`, `harness/retro.test.js`, and the three retro files it edits. The template's version is ai-bootstrap PR 117. This is the last slice.
+Read: nothing more. The next retro has no measures to compare: it writes "None" and names the first ones.
 
 Lessons:
 
 - `harness/specs.test.js` looks for the text `AC-n:` in the test file, so write test names out in full, never as a template string.
-- `AGENTS.md` has 24 free bytes and no free line. Slice 3 doesn't need to change it.
+- `AGENTS.md` has 17 free bytes and no free line. Slice 3 didn't change it.
 - Follow-up, not planned: `spec-evidence.js` and `spec-slices.js` list the spec files the same way, and `spec-index.js` splits table cells with the regex `table()` now uses.
