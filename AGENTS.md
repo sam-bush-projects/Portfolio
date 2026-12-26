@@ -4,7 +4,7 @@ Working guide for AI agents (and humans) in this repository. `CLAUDE.md` imports
 
 ## Product
 
-Samuel Bush's personal portfolio site (samuelbush.me). It's a single-page React app with Home, About, Work (project gallery), Blog (paginated posts from the API) and Contact pages, backed by a small Express API that reads blog posts from PostgreSQL. Production runs as two Docker images (nginx frontend, Node backend), built, smoke-tested, pushed to GHCR and deployed by GitHub Actions (`images.yml`).
+Samuel Bush's personal portfolio site (samuelbush.me). It's a single-page React app with Home, About, Work (project gallery), Blog and Contact pages, backed by a small Express API that reads blog posts from PostgreSQL. Production runs as two Docker images (nginx frontend, Node backend), built, smoke-tested, pushed to GHCR and deployed by GitHub Actions (`images.yml`).
 
 ## Status
 
@@ -26,11 +26,11 @@ Run from the repo root on Node 26 (`.nvmrc`; `nvm install` reads it). Exit codes
 - `npm run slice:size [-- --base <ref>]` prints core lines and specs touched against `origin/master`. `npm run refactor:check -- --start|<tree>|--undo <tree>` checks or undoes a refactor. `npm run review:verdicts` says whether the branch needs /security-review; `--check` judges the review lines of the PR description in `PR_BODY`.
 - `npm run retro:collect -- --since YYYY-MM-DD` summarizes PRs merged since then (read-only). `node scripts/template-sync.mjs [--open]` lists unported template PRs, or opens issues.
 - `npm run setup:check` compares GitHub's settings and secret names with what the repo expects (read-only); [docs/setup.md](docs/setup.md) says how to fix each `fail`.
-- `npm run pr:queue -- <n> [--live]` queues your own green PR, or another the human asked for (see Boundaries); `--live` records their agreement to change the live site.
+- `npm run pr:queue -- <n> [--live]` queues a PR, as Boundaries allow; `--live` records the human's agreement to change the live site.
 
 ## Architecture
 
-Each script's and checker's header comment says what it does. [frontend/AGENTS.md](frontend/AGENTS.md) and [backend/AGENTS.md](backend/AGENTS.md) map the packages.
+Each script's and checker's header comment says what it does.
 
 ```
 frontend/        React SPA (ESM, TypeScript); routes in src/AppRoutes.tsx
@@ -39,7 +39,7 @@ playwright/      e2e tests; import test/expect from playwright/fixtures.ts
 harness/         tests and checkers of the harness configuration (node:test)
 test-support/    network guard, cleanEnv(), shared fixtures
 scripts/         check runner, hook installer, conflict autofix, the commands above
-docs/            specs/ (one per feature or harness layer), briefs/ (from grill-me), testing.md, setup.md (human-only steps), cluster-access.md, template-sync.md (template ledger)
+docs/            specs/ (one per feature or harness layer), briefs/ (from grill-me), handoffs/ (one per spec being built), testing.md, setup.md (human-only steps), cluster-access.md, template-sync.md (template ledger)
 docs/retros/     monthly retros and the lessons log
 .githooks/       tracked git hooks (pre-commit runs npm run check)
 .claude/         agents, skills, hooks, and rules/ (detail that loads with matching files)
@@ -92,45 +92,47 @@ Every cap on an agent run, and where it is set:
 | Limit | Value | Where set |
 | --- | --- | --- |
 | CI `check`, `integration` and `review-verdicts` job timeouts | 10 min | `.github/workflows/check.yml`, `.github/workflows/integration.yml`, `.github/workflows/review-verdicts.yml` |
-| CI `e2e` job timeout | 15 min | `.github/workflows/e2e.yml` |
+| CI `e2e` job timeout, conflict autofix job timeout | 15 min | `.github/workflows/e2e.yml`, `.github/workflows/conflict-autofix.yml` |
 | CI `images` job timeouts | build 20 min, deploy 10 min | `.github/workflows/images.yml` |
-| `planner` maxTurns | 30 | `.claude/agents/planner.md` |
 | `test-writer` maxTurns | 40 | `.claude/agents/test-writer.md` |
 | `implementer` maxTurns | 60 | `.claude/agents/implementer.md` |
-| `refactorer` and `reviewer` maxTurns | 30 | `.claude/agents/refactorer.md`, `.claude/agents/reviewer.md` |
-| Review rounds with blocking findings before asking a human | 2 | `AGENTS.md` (Subagents) |
-| CI fix rounds before asking a human | 2 | `.claude/skills/open-pr/SKILL.md` |
+| `planner`, `refactorer` and `reviewer` maxTurns | 30 | `.claude/agents/planner.md`, `.claude/agents/refactorer.md`, `.claude/agents/reviewer.md` |
+| Review rounds with blocking findings, and CI fix rounds, before asking a human | 2 | `AGENTS.md` (Subagents), `.claude/skills/open-pr/SKILL.md` |
 | `stop-check` blocks when the check fails | 1 block per stop | `.claude/hooks/stop-check.cjs` |
 | `secrets-guard`, `merge-guard` and `agent-scope` hook timeout, `review-gate` hook timeout | 10 s | `.claude/settings.json` |
 | `review-record` hook timeout | 30 s | `.claude/settings.json` |
 | `after-edit` hook timeout | 120 s | `.claude/settings.json` |
 | `stop-check` hook timeout | 300 s | `.claude/settings.json` |
 | AI reviewer `--max-turns` | 30 | `.github/workflows/ai-review.yml` |
-| AI review job timeout | 10 min | `.github/workflows/ai-review.yml` |
+| AI review job timeout, Retro job timeout | 10 min | `.github/workflows/ai-review.yml`, `.github/workflows/retro.yml` |
 | Core lines per slice | 400 | `AGENTS.md` |
 | Core lines per slice, hard cap | 600 | `scripts/slice-size.mjs` |
 | Acceptance criteria per slice | 5 | `AGENTS.md` |
-| Retro job timeout | 10 min | `.github/workflows/retro.yml` |
 | Conflict autofix `--max-turns` | 20 | `.github/workflows/conflict-autofix.yml` |
-| Conflict autofix job timeout | 15 min | `.github/workflows/conflict-autofix.yml` |
 | Conflict autofix PRs per run | 5 | `scripts/conflict-autofix.mjs` |
 | AGENTS.md size | 18000 | `AGENTS.md` (bytes) |
 
 ## Subagents
 
-Five project agents in `.claude/agents/` (specs: [subagents](docs/specs/subagents.md), [refactor-step](docs/specs/refactor-step.md)). Each has its inputs, steps and limits; [models](docs/models.md) sets model and effort: pass neither otherwise. The main session runs them in this order, once per slice, through `implement-spec`. Subagents never start subagents.
+Five project agents in `.claude/agents/` (specs: [subagents](docs/specs/subagents.md), [refactor-step](docs/specs/refactor-step.md)). Each has its inputs, steps and limits; [models](docs/models.md) sets model and effort: pass neither otherwise. The main session runs them in this order through `implement-spec` (1 once per spec, 2 to 5 once per slice) and sends blocking findings back to the implementer (test gaps: the test-writer). After **2** review rounds that still have them, stop and ask a human. An agent that hits `maxTurns` gave partial output: report it and ask before going on (`refactorer`: undo and go on). A report is a claim, not proof: run `npm run check` and read the diff. Subagents never start subagents; their shell commands can still write files.
 
-1. `planner` (read-only) plans one slice of an approved spec. **The main session reviews the plan** before step 2, and asks the human only if it changes the approved spec or breaks a rule.
+1. `planner` (read-only) plans every slice of an approved spec. **The main session reviews the plan** before step 2, and asks the human only if it changes the approved spec or breaks a rule.
 2. `test-writer` (tests and `test-support/`) writes the slice's failing `AC-n:` tests.
 3. `implementer` (source and config) makes them pass until `npm run check` is green. Never edits tests, fixtures or specs.
 4. `refactorer` (source in the slice's diff) gets the spec path, slice and base ref, and cleans up the code with the tests unchanged.
 5. `reviewer` (read-only) gets only the spec path and base ref, and reads the diff itself.
 
-- Send blocking findings back to the implementer, or to the test-writer for test gaps. After **2** review rounds that still have blocking findings, stop and ask a human. An agent that hits `maxTurns` gave partial output: report it and ask before going on (`refactorer`: undo and go on). A report is a claim, not proof: run `npm run check` and read the diff. A subagent's shell commands can still write files.
+## Sessions
+
+Spec: [session-per-slice](docs/specs/session-per-slice.md). One session per task or slice.
+
+- A building session ends at a handoff: `docs/handoffs/<slug>.md` holds the reviewed plan, the slice states and the start line of the next session, which builds from it. The plan is not reviewed again.
+- Hand off when the slice's PR is open and `open-pr` is done, after the context has been summarized, or when it passes half the window. Finish the current step first.
+- One git worktree per session (`claude --worktree`), so parallel sessions don't share uncommitted files or the branch. Run `npm install` in it first.
 
 ## Skills
 
-In `.claude/skills/<name>/SKILL.md` (spec: [skills](docs/specs/skills.md)). Use the skill whenever its task comes up. Every Report lists human-only steps under Risks, with the exact commands.
+In `.claude/skills/<name>/SKILL.md` (spec: [skills](docs/specs/skills.md)). Use the skill whenever its task comes up.
 
 <!-- prettier-ignore -->
 | Skill | Use when |
@@ -139,8 +141,7 @@ In `.claude/skills/<name>/SKILL.md` (spec: [skills](docs/specs/skills.md)). Use 
 | `grill-me` | a human wants to plan or think through an idea before a spec |
 | `implement-spec` | an approved spec is ready to build; one slice per session |
 | `open-pr` | a slice is built, or the human asked for a PR; at most 2 CI fix rounds |
-| `add-page` | an approved spec adds a route-level page to the frontend |
-| `add-endpoint` | an approved spec adds or changes an Express API route |
+| `add-page`, `add-endpoint` | an approved spec adds a frontend route, or adds or changes an API route |
 | `retro` | the monthly "Retro: YYYY-MM" issue is open, or a human asks for a retro |
 | `port-template` | a `template-sync` issue is open, or a human asks for a port |
 
@@ -170,8 +171,7 @@ Set in `.claude/settings.json`. Read `.claude/rules/guardrails.md` before changi
 - **Credential scan.** `npm run check` fails on token, key and URL-password shapes in any tracked file. GitHub secret scanning and push protection are on; keep them on.
 - **Read-only to sandboxed commands:** `.git/config` and `.claude/`. Create branches with `git switch --no-track -c <branch> origin/master`. `git push -u` works, because `git push` runs outside the sandbox. A human merges `master` changes to `.claude/hooks` or `.claude/skills` into a local checkout, from their own shell.
 - `git stash`, rebase, and switching to a branch whose `.claude/` differs can fail halfway. Recover with `git reset -q` and `git restore .`; park work by copying it to `$TMPDIR`.
-- Stage named files and commit with `git commit -F <file>`. Never `git commit -a`.
-- One git worktree per agent session (`claude --worktree`), so parallel sessions don't share uncommitted files or the branch. Run `npm install` in it first.
+- Stage named files and commit with `git commit -F <file>`. Never `git commit -a`. Start a worktree with `claude --worktree` (Sessions).
 
 ## Connected tools
 
@@ -196,4 +196,4 @@ Merging deploys: `.github/workflows/images.yml` ships every push to `master` to 
 
 ## Learning loop
 
-Spec: [learning-loop](docs/specs/learning-loop.md). On the 1st, `.github/workflows/retro.yml` runs `npm run retro:collect` and opens an issue. A human runs `retro` on it. Small fixes go in the retro's own PR; behaviour changes through `write-spec`. Each lesson goes in the lessons log in `docs/retros/README.md`. A retro never edits a test to make it pass, weakens a guardrail without the human agreeing, or edits an approved spec's criteria.
+Spec: [learning-loop](docs/specs/learning-loop.md). On the 1st, `.github/workflows/retro.yml` runs `npm run retro:collect` and opens an issue. A human runs `retro` on it. Each lesson goes in the lessons log in `docs/retros/README.md`.
