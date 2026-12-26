@@ -46,7 +46,7 @@ Since: 2026-12-13
 | #62         | skipped |      | Spec only (`usage-handoff`): ported with its first code slice.                  |
 | #63         | skipped |      | Spec only (`evidence-based-recommendations`): ported with its first code slice. |
 | #65         | adapted | #199 |                                                                                 |
-| #66         | pending |      | `template-sync` slice 2.                                                        |
+| #66         | adapted | #268 | `template-sync` slice 2.                                                        |
 | #68         | skipped |      | Template-only record: its merge queue is on.                                    |
 | #69         | adapted | #212 |                                                                                 |
 | #70         | skipped |      | Its settings were removed again in #74; its hand-off rule comes with #52.       |
@@ -69,10 +69,11 @@ Since: 2026-12-13
 | #91         | adapted | #248 |                                                                                 |
 | #93         | adapted | #253 |                                                                                 |
 | #94         | adapted | #254 |                                                                                 |
-| #95         | pending |      | `refactor-step` slice 2 is PR 258; slice 3 isn't built.                         |
+| #95         | adapted | #258 | `refactor-step` slice 2; slice 3 is PR 266.                                     |
 | #96         | adapted | #262 |                                                                                 |
 | #98         | skipped |      | Template-only record: the `review-verdicts` live check.                         |
 | #99         | adapted | #261 |                                                                                 |
 | #100        | skipped |      | PR 253 here already compares with the merge base.                               |
+| #101        | adapted | #265 |                                                                                 |
 | #102        | skipped |      | The gaps were found in PR 254 here, which already closes them.                  |
 | #103        | adapted | #262 |                                                                                 |

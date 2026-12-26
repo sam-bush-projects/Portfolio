@@ -127,6 +127,7 @@ This spec ships in its own docs PR before slice 1. With it, slice 1 would be nea
 
 - 2026-12-26: Drafted from the template's spec and job-alerts' port.
 - 2026-12-26: Approved by Sam with every default: the daily run at 14:17 UTC, this spec covering docs-only ports, one-line ports and skips, and the three amended criteria (`skills` AC-1 and `learning-loop` AC-10 to eight skills, `setup-check` AC-5 to six workflows).
+- 2026-12-26: Slice 2 also takes the `grill-me` AC-1 test from seven skills to eight. That criterion repeats the count, which the review of this spec found after the approval. It is recorded here for the same reason.
 
 ## Dependencies
 

@@ -4,7 +4,7 @@ const { spawnSync } = require("node:child_process");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { repoRoot, readText, table } = require("./helpers");
+const { repoRoot, readText, readLimit, section, table } = require("./helpers");
 const { cleanEnv } = require("../test-support/clean-env.cjs");
 
 // The fake gh is shared with setup-check.test.js, hence its variable names.
@@ -216,5 +216,28 @@ describe("template-sync", () => {
   it("AC-9: the script accepts the ledger", () => {
     const file = path.join(repoRoot, "docs/template-sync.md");
     assertPrints(run({ args: ["--ledger", file] }), CURRENT);
+  });
+
+  it("AC-7: AGENTS.md names the command, the skill and the ledger, within unchanged limits", () => {
+    const text = readText("AGENTS.md");
+    const part = (heading) => section(text, heading) ?? "";
+    // No closing backtick: a later slice adds a flag to the command.
+    assert.ok(
+      part("Commands").includes("`node scripts/template-sync.mjs"),
+      "Commands does not name node scripts/template-sync.mjs",
+    );
+    assert.ok(
+      table(part("Skills")).some((row) => row.Skill === "`port-template`"),
+      "the Skills table has no port-template row",
+    );
+    assert.ok(
+      part("Architecture").includes("template-sync.md"),
+      "Architecture does not name template-sync.md",
+    );
+    assert.equal(readLimit(text, "AGENTS.md size"), 18000);
+    const bytes = Buffer.byteLength(text);
+    assert.ok(bytes <= 18000, `AGENTS.md is ${bytes} bytes`);
+    const lines = text.replace(/\n$/, "").split("\n").length;
+    assert.ok(lines < 200, `AGENTS.md has ${lines} lines`);
   });
 });
