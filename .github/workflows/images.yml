@@ -15,7 +15,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: images-${{ github.ref }}
+  # The event is in the group because a PR run that starts after its PR merged
+  # has master as its ref, and would cancel the deploy.
+  group: images-${{ github.event_name }}-${{ github.ref }}
   # Cancel superseded PR runs, never a deploy halfway through.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
