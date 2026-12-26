@@ -24,7 +24,7 @@ Run from the repo root on Node 26 (`.nvmrc`; `nvm install` reads it). Exit codes
 - `npm start` starts the Vite dev server for the frontend only (http://localhost:5173). `npm run build` builds the frontend for production; `npm run preview` serves that build. `node backend/app.js` starts the API on port 8080; it needs `backend/.env` and a reachable Postgres.
 - `npm run test:int` runs the integration tests; start Postgres first with `npm run db:test:up` (Docker). `npm run test:e2e` runs the Playwright tests; it needs `npx playwright install chromium` once. Detail: [docs/testing.md](docs/testing.md).
 - `npm run slice:size [-- --base <ref>]` prints core lines and specs touched against `origin/master`. `npm run refactor:check -- --start|<tree>|--undo <tree>` checks or undoes a refactor. `npm run review:verdicts` says whether the branch needs /security-review; `--check` judges the review lines of the PR description in `PR_BODY`.
-- `npm run retro:collect -- --since YYYY-MM-DD` summarizes the PRs merged since that date (read-only). `node scripts/template-sync.mjs` lists unported template PRs.
+- `npm run retro:collect -- --since YYYY-MM-DD` summarizes PRs merged since then (read-only). `node scripts/template-sync.mjs [--open]` lists unported template PRs, or opens issues.
 - `npm run setup:check` compares GitHub's settings and secret names with what the repo expects (read-only); [docs/setup.md](docs/setup.md) says how to fix each `fail`.
 - `npm run pr:queue -- <n> [--live]` queues your own green PR, or another the human asked for (see Boundaries); `--live` records their agreement to change the live site.
 
