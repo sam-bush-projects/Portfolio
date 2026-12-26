@@ -4,7 +4,10 @@
 // .github/security-paths.txt: those of HEAD, of the merge base and of the merge base with
 // origin/master together, so a branch can't drop one to avoid its own review, whatever
 // --base is. Prints one line, exit 0; exit 2 with one stderr line when it can't tell.
+// With --check (no --base), judges the review lines of the PR description in PR_BODY instead:
+// exit 0 if they pass, exit 1 with one `review-verdicts:` line per problem, exit 2 as above.
 import { spawnSync } from "node:child_process";
+import { verdictProblems } from "./pr-verdicts.mjs";
 import { LIST, parsePatterns, sensitivePaths } from "./security-paths.mjs";
 
 /** @returns {never} */
@@ -32,9 +35,16 @@ function patternsAt(commit) {
 
 const MASTER = "origin/master";
 const args = process.argv.slice(2);
+const check = args.includes("--check");
+const body = process.env.PR_BODY;
 let base = MASTER;
-if (args.length === 2 && args[0] === "--base") base = args[1];
-else if (args.length > 0) fail("usage: review-verdicts [--base <ref>]");
+// The check judges the whole PR: a later base would hide sensitive paths.
+if (check && args.includes("--base")) fail("--check takes no --base");
+if (check && args.length === 1) {
+  if (body === undefined) fail("--check needs the PR description in PR_BODY");
+} else if (args.length === 2 && args[0] === "--base") base = args[1];
+else if (args.length > 0)
+  fail("usage: review-verdicts [--base <ref> | --check]");
 if (base === "" || base.startsWith("-"))
   fail(`bad base ref ${JSON.stringify(base)}`);
 
@@ -46,8 +56,18 @@ const changed = git(...diff, from, "HEAD").split("\0");
 const globs = [...own, ...patternsAt(from)];
 if (base !== MASTER)
   globs.push(...patternsAt(git("merge-base", MASTER, "HEAD").trim()));
-const paths = sensitivePaths(changed, globs);
-// A file name may hold a newline; the output stays one line.
-const names = paths.join(", ").replace(/\p{Cc}/gu, "?");
-const verdict = paths.length > 0 ? `required: ${names}` : "not needed";
-process.stdout.write(`review-verdicts: security review ${verdict}\n`);
+// A file name may hold a newline; each output line stays one line.
+const paths = sensitivePaths(changed, globs).map((path) =>
+  path.replace(/\p{Cc}/gu, "?"),
+);
+if (check) {
+  const problems = verdictProblems(body, changed.filter(Boolean), paths);
+  for (const problem of problems)
+    process.stdout.write(`review-verdicts: ${problem}\n`);
+  // Not process.exit(), which can cut off piped output.
+  process.exitCode = problems.length > 0 ? 1 : 0;
+} else {
+  const verdict =
+    paths.length > 0 ? `required: ${paths.join(", ")}` : "not needed";
+  process.stdout.write(`review-verdicts: security review ${verdict}\n`);
+}

@@ -21,6 +21,7 @@ Slice: <n> of <m>
 <!-- Each command with its result, including the last line of `npm run check`. -->
 
 - `npm run check` →
+- Reviewer (in session): <!-- pass, round <n> of 2. Only if every changed file is Markdown under docs/: not run: <reason> -->
 - Security review: <!-- pass, not needed, or accepted by <name>: <finding> -->
 
 ## Risks

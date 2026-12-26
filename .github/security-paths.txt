@@ -9,6 +9,10 @@
 .github/rulesets/**
 .github/security-paths.txt
 
+# Package files
+**/package.json
+**/.npmrc
+
 # Agent guardrails
 .claude/hooks/**
 .claude/settings*.json

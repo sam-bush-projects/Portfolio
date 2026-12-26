@@ -3,7 +3,8 @@
 // that, `ccr/auto_merge`. A merge that changes the live site needs `--live`: the human agreed to it.
 // Exit 0: queued, or already queued or set to queue. Exit 1: one `not queued:` line per failed
 // condition or for a changed head commit. Exit 2: bad arguments, a `gh` error or odd answer (one
-// line on stderr). Node built-ins only.
+// line on stderr). A red check run doesn't count once a newer run of it succeeded. Node built-ins
+// only.
 import { execFileSync, spawnSync } from "node:child_process";
 
 const PASSED = new Set(["success", "neutral", "skipped"]);
@@ -56,15 +57,16 @@ function list(path, field) {
 
 // Check runs and statuses that have not passed, and demanded checks that are missing.
 function checkReasons(rules, runs, statuses) {
-  // A cancelled run that a newer one of the same name and app replaced is fine.
+  // A red run doesn't block once a newer run of the same name and app succeeded, so an edited PR
+  // description can clear `review-verdicts`. A cancelled run needs only a newer passing one.
   const replaced = (run) =>
-    run.conclusion === "cancelled" &&
     runs.some(
       (other) =>
         other.id > run.id &&
         other.name === run.name &&
         other.app?.id === run.app?.id &&
-        PASSED.has(other.conclusion),
+        (other.conclusion === "success" ||
+          (run.conclusion === "cancelled" && PASSED.has(other.conclusion))),
     );
   const reasons = [];
   for (const run of runs) {

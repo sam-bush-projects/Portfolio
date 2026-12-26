@@ -433,3 +433,42 @@ describe("agent-queue", () => {
       assert.deepEqual(r.writes, [], r.detail);
     });
 });
+
+describe("review-verdicts", () => {
+  const red = check(2, "failure");
+  const failed = /"lint" finished as failure/;
+
+  for (const [name, edit] of [
+    ["a red run, then a success", runs(check(3, "success"), red)],
+    [
+      "a red run, a success, then a skipped run",
+      runs(check(4, "skipped"), check(3, "success"), red),
+    ],
+    [
+      "a cancelled run, then a skipped run",
+      runs(check(3, "skipped"), check(2, "cancelled")),
+    ],
+  ])
+    it(`AC-9: queues with ${name}`, () => assertQueued(run(edit)));
+
+  for (const [name, edit, ...reasons] of [
+    ["is skipped", runs(check(3, "skipped"), red), failed],
+    ["is neutral", runs(check(3, "neutral"), red), failed],
+    ["is red", runs(check(3, "failure"), red), failed, failed],
+    [
+      "has not finished",
+      runs(check(3, null), red),
+      failed,
+      /"lint" has not finished/,
+    ],
+    ["is from another app", runs(check(3, "success", "lint", 9), red), failed],
+    ["is another check", runs(check(3, "success", "docs"), red), failed],
+    [
+      "is red, after a success",
+      runs(check(3, "failure"), check(2, "success")),
+      failed,
+    ],
+  ])
+    it(`AC-9: refuses when the newer run ${name}`, () =>
+      assertRefused(run(edit), reasons));
+});

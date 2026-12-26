@@ -5,7 +5,14 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
-const { repoRoot, readText, readJson, section } = require("./helpers");
+const {
+  exists,
+  repoRoot,
+  readText,
+  readJson,
+  readYaml,
+  section,
+} = require("./helpers");
 const { cleanEnv } = require("../test-support/clean-env.cjs");
 
 const script = path.join(repoRoot, "scripts/review-verdicts.mjs");
@@ -123,6 +130,13 @@ const paths = {
   `),
 };
 
+// By the repo's own list.
+async function isSensitive(file) {
+  const url = pathToFileURL(path.join(repoRoot, "scripts/security-paths.mjs"));
+  const { parsePatterns, sensitivePaths } = await import(url.href);
+  return sensitivePaths([file], parsePatterns(readText(LIST))).length === 1;
+}
+
 const stepsOf = (file) => section(readText(file), "Steps") ?? "";
 // One numbered step, with its indented sub-bullets.
 const numbered = (text) => text.split(/^(?=\d+\. )/m);
@@ -131,6 +145,116 @@ const openPrStep = (n) =>
     s.startsWith(`${n}. `),
   ) ?? "";
 const sentences = (text) => text.split(/(?<=\.)\s+|\n/);
+
+// `--check` on a branch that changes `files`; without `text`, PR_BODY is unset.
+function check(text, files = ["src/a.ts"], args = []) {
+  const { dir, commit } = repo();
+  commit(Object.fromEntries(files.map((file) => [file, "x\n"])));
+  const env = cleanEnv();
+  delete env.PR_BODY;
+  if (text !== undefined) env.PR_BODY = text;
+  const options = { cwd: dir, env, encoding: "utf8" };
+  const argv = [script, "--check", ...args];
+  const r = spawnSync(process.execPath, argv, options);
+  const output = `${r.stdout}${r.stderr}`;
+  return { ...r, output, lines: output.split("\n").filter(Boolean) };
+}
+
+// Exit 1 with one line per problem, each naming its review.
+function assertProblems({ status, output, lines }, expected) {
+  assert.equal(status, 1, output);
+  assert.equal(lines.length, expected.length, output);
+  for (const line of lines) assert.match(line, /^review-verdicts: /);
+  for (const name of expected)
+    assert.ok(
+      lines.some((line) => name.test(line)),
+      `${name}\n${output}`,
+    );
+  assert.ok(!output.includes("MARKER"), `quotes the description: ${output}`);
+}
+
+const REVIEWER = "Reviewer (in session): ";
+const SECURITY = "Security review: ";
+const REV = /reviewer/i;
+const SEC = /security review/i;
+const BOTH = [REV, SEC];
+const PASS = [`- ${REVIEWER}pass, round 1 of 2`, `- ${SECURITY}pass`];
+const BLOCKED = `- ${REVIEWER}blocked MARKER`;
+// A description whose Commands run section holds these lines.
+const cmds = (...lines) =>
+  ["## Commands run", "", ...lines, "", "## Risks", "", "None"].join("\n");
+const body = (reviewer = "pass, round 1 of 2", security = "not needed") =>
+  cmds(`- ${REVIEWER}${reviewer}`, `- ${SECURITY}${security}`);
+const notRun = body("not run: only docs changed");
+const docsOnly = ["docs/a.md", "docs/specs/b.md"];
+
+const passing = {
+  "both lines pass": [body()],
+  "text follows the verdicts": [body("pass, round 2 of 2. More", "pass.")],
+  "the description has CRLF line ends": [body().replaceAll("\n", "\r\n")],
+  "only docs Markdown changed, review not run": [notRun, docsOnly],
+  "another section has a review line": [`${body()}\n${BLOCKED}`],
+  "a comment has a second line": [cmds(...PASS, "<!--", BLOCKED, "-->")],
+  "a code block has a # comment": [cmds("```sh", "# check", "```", ...PASS)],
+  "a ~~~ block has a second line": [
+    cmds("~~~", "```", BLOCKED, "~~~", ...PASS),
+  ],
+  "a longer fence has a second line": [
+    cmds("````", "```", BLOCKED, "````", ...PASS),
+  ],
+  "a fence after a bullet has a second line": [
+    cmds("- ```", `  ${BLOCKED}`, "  ```", ...PASS),
+  ],
+  "a code block has an unclosed <!--": [cmds("```", "<!--", "```", ...PASS)],
+  "a line opens with inline code": [cmds("```npm test``` passed", ...PASS)],
+  "inline code has a <!--": [cmds("- Strips `<!--`", ...PASS)],
+};
+
+const failing = {
+  "an empty description": ["", BOTH],
+  "the unfilled template": [readText(".github/pull_request_template.md"), BOTH],
+  "no Reviewer line": [cmds(PASS[1]), [REV]],
+  "no Security line": [cmds(PASS[0]), [SEC]],
+  "a second Security line": [cmds(...PASS, PASS[1]), [SEC]],
+  "lines only in a comment": [cmds("<!--", ...PASS, "-->"), BOTH],
+  "lines only in a code block": [cmds("```", ...PASS, "```"), BOTH],
+  "lines after an unclosed <!--": [cmds("<!--", ...PASS), BOTH],
+  "lines outside Commands run": [["## Risks", "", ...PASS].join("\n"), BOTH],
+  "a second line amid inline <!-- -->": [
+    cmds(...PASS, "- Strips `<!--`", BLOCKED, "- and `-->`"),
+    [REV],
+  ],
+  "blocked verdicts": [body("blocked MARKER", "blocked MARKER"), BOTH],
+  "words that only start with pass": [body("passed", "passing"), BOTH],
+  "an unfilled round": [body("pass, round <n> of 2"), [REV]],
+  "the template's choices, uncommented": [
+    body("pass", "pass, not needed, or accepted by <name>: <finding>"),
+    [SEC],
+  ],
+  "a security review not run": [body("pass", "not run: MARKER"), [SEC]],
+  "not run with no reason": [body("not run:"), [REV], docsOnly],
+  "not run with the placeholder": [body("not run: <reason>"), [REV], docsOnly],
+  "not run with code changed": [notRun, [REV], ["docs/a.md", "src/a.ts"]],
+  "not run with Markdown outside docs/": [notRun, [REV], ["README.md"]],
+  "not run with other files in docs/": [notRun, [REV], ["docs/a.json"]],
+};
+const bold = "- **Reviewer (in session):** ";
+const starts = ["- ", "* ", "+ ", "1. ", "1) ", "", "  - ", "    * "];
+for (const start of [...starts.map((s) => s + REVIEWER), bold])
+  failing[`a second line "${start}"`] = [
+    cmds(...PASS, `${start}blocked MARKER`),
+    [REV],
+  ];
+
+const WORKFLOW = ".github/workflows/review-verdicts.yml";
+function workflow() {
+  assert.ok(exists(WORKFLOW), `${WORKFLOW} is missing`);
+  const doc = readYaml(WORKFLOW);
+  const jobs = Object.values(doc.jobs);
+  // Without the file's comments.
+  const text = JSON.stringify(doc);
+  return { doc, jobs, text, steps: jobs.flatMap((job) => job.steps) };
+}
 
 describe("review-verdicts", () => {
   for (const [name, [change, expected]] of Object.entries(changes)) {
@@ -175,16 +299,8 @@ describe("review-verdicts", () => {
 
   for (const [sensitive, list] of Object.entries(paths)) {
     for (const file of list) {
-      it(`AC-3: ${file} is sensitive: ${sensitive}`, async () => {
-        const url = pathToFileURL(
-          path.join(repoRoot, "scripts/security-paths.mjs"),
-        );
-        const { parsePatterns, sensitivePaths } = await import(url.href);
-        assert.deepEqual(
-          sensitivePaths([file], parsePatterns(readText(LIST))),
-          sensitive === "true" ? [file] : [],
-        );
-      });
+      it(`AC-3: ${file} is sensitive: ${sensitive}`, async () =>
+        assert.equal(await isSensitive(file), sensitive === "true"));
     }
   }
 
@@ -257,6 +373,139 @@ describe("review-verdicts", () => {
     assert.equal(
       readJson("package.json").scripts["review:verdicts"],
       "node scripts/review-verdicts.mjs",
+    );
+  });
+
+  for (const [name, [text, files]] of Object.entries(passing)) {
+    it(`AC-6: exits 0 when ${name}`, () => {
+      const r = check(text, files);
+      assert.equal(r.status, 0, r.output);
+    });
+  }
+
+  for (const [name, [text, expected, files]] of Object.entries(failing)) {
+    it(`AC-6: exits 1 on ${name}`, () =>
+      assertProblems(check(text, files), expected));
+  }
+
+  for (const [name, text, args, named] of [
+    ["no PR_BODY", undefined, [], /PR_BODY/],
+    ["--base HEAD~1", "", ["--base", "HEAD~1"], /--check.*--base/],
+    ["its default base", "", ["--base", "origin/master"], /--check.*--base/],
+  ]) {
+    it(`AC-6: --check with ${name} gives one stderr line; exit 2`, () => {
+      const r = check(text, undefined, args);
+      assert.equal(r.status, 2, r.output);
+      assert.equal(r.stdout, "");
+      assert.match(r.stderr, /^review-verdicts: [^\n]+\n$/);
+      assert.match(r.stderr, named);
+    });
+  }
+
+  const sensitive = ["scripts/new.mjs", "src/auth/login.ts"];
+  it("AC-7: not needed on a sensitive change exits 1, naming the paths", () => {
+    const r = check(body("pass", "not needed"), sensitive);
+    assertProblems(r, [SEC]);
+    for (const file of sensitive) assert.ok(r.output.includes(file), r.output);
+  });
+
+  for (const [verdict, status] of [
+    ["pass", 0],
+    ["accepted by Sam: the token is read-only", 0],
+    ["accepted by", 1],
+    ["accepted by Sam", 1],
+    ["accepted by Sam:", 1],
+    ["accepted by : the token is read-only", 1],
+    ["accepted by <name>: the token is read-only", 1],
+    ["accepted by Sam: <finding>", 1],
+  ]) {
+    it(`AC-7: "${verdict}" on a sensitive change exits ${status}`, () => {
+      const r = check(body("pass", verdict), sensitive);
+      if (status === 1) assertProblems(r, [SEC]);
+      else assert.equal(r.status, 0, r.output);
+    });
+  }
+
+  for (const file of ["frontend/package.json", ".npmrc"]) {
+    it(`AC-7: ${file} is sensitive`, async () =>
+      assert.equal(await isSensitive(file), true));
+  }
+
+  it("AC-8: the workflow runs on the five PR events, read-only, no secret", () => {
+    const { doc, jobs, text } = workflow();
+    assert.deepEqual(Object.keys(doc.on), ["pull_request"]);
+    assert.deepEqual(Object.keys(doc.on.pull_request), ["types"]);
+    assert.deepEqual(
+      doc.on.pull_request.types.toSorted(),
+      words("edited opened ready_for_review reopened synchronize"),
+    );
+    for (const job of jobs)
+      assert.deepEqual(job.permissions ?? doc.permissions, {
+        contents: "read",
+      });
+    assert.doesNotMatch(text, /secrets\b|github\.token/);
+  });
+
+  it("AC-8: the workflow passes the description only through env", () => {
+    const { steps, text } = workflow();
+    const step = steps.find((s) => s.run?.includes("--check"));
+    assert.equal(step?.run.trim(), "node scripts/review-verdicts.mjs --check");
+    assert.equal(step.env?.PR_BODY, "${{ github.event.pull_request.body }}");
+    assert.equal(text.match(/pull_request\.body/g).length, 1);
+    for (const { run = "" } of steps) assert.ok(!run.includes("${{"), run);
+    const checkout = steps.find((s) => s.uses?.startsWith("actions/checkout@"));
+    assert.equal(checkout?.with?.["fetch-depth"], 0);
+    assert.equal(checkout.with["persist-credentials"], false);
+  });
+
+  it("AC-8: the workflow skips drafts, forks and Dependabot", () => {
+    for (const { if: condition = "" } of workflow().jobs) {
+      for (const part of [
+        /!\s*github\.event\.pull_request\.draft/,
+        /pull_request\.head\.repo\.full_name == github\.repository/,
+        /pull_request\.user\.login != 'dependabot\[bot\]'/,
+      ])
+        assert.match(condition, part);
+      assert.ok(!condition.includes("||"), "all three must hold");
+    }
+  });
+
+  it("AC-8: the PR template and open-pr have both review lines", () => {
+    const template = section(
+      readText(".github/pull_request_template.md"),
+      "Commands run",
+    );
+    const steps = stepsOf(".claude/skills/open-pr/SKILL.md");
+    for (const line of [REVIEWER.trim(), SECURITY.trim()]) {
+      assert.equal(template.split(`\n- ${line}`).length, 2, line);
+      assert.ok(steps.includes(line), `open-pr lacks "${line}"`);
+    }
+  });
+
+  it("AC-8: open-pr fixes a red check by editing the description", () => {
+    const steps = numbered(stepsOf(".claude/skills/open-pr/SKILL.md"));
+    assert.ok(
+      steps.some(
+        (s) =>
+          /\bred\b/i.test(s) &&
+          /review-verdicts`(?! *:)/.test(s) &&
+          /\b(edit|correct|fix|chang|updat)\w*\b[^.]*\b(description|PR body)\b/i.test(
+            s,
+          ),
+      ),
+    );
+  });
+
+  it("AC-8: open-pr never writes a verdict for a review that didn't happen", () => {
+    assert.ok(
+      sentences(readText(".claude/skills/open-pr/SKILL.md")).some(
+        (s) =>
+          /\b(never|don't|do not)\b/i.test(s) &&
+          /\b(verdict|pass|review line)\b/i.test(s) &&
+          /\breview\b.*\b(didn't|did not|hasn't|has not|wasn't|was not|never) (happen|r[ua]n|been)/i.test(
+            s,
+          ),
+      ),
     );
   });
 });
