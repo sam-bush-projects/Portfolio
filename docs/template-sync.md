@@ -37,7 +37,7 @@ Since: 2026-12-13
 | #48         | adapted | #267 | `template-sync` slice 1.                                                        |
 | #50         | skipped |      | Spec only (`conflict-autofix`): ported with its first code slice.               |
 | #53         | adapted | #201 |                                                                                 |
-| #56         | pending |      | `template-sync` slice 3.                                                        |
+| #56         | adapted | #269 | `template-sync` slice 3.                                                        |
 | #57         | skipped |      | Spec only (`context-budget`): ported with its first code slice.                 |
 | #58         | skipped |      | Spec only (`conflict-autofix`): ported with its first code slice.               |
 | #59         | skipped |      | Template-only docs: the bootstrap prompt.                                       |
