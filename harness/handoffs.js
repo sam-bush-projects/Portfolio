@@ -2,10 +2,39 @@
 // `handoffs: <file>: <problem>` message per problem; _template.md is skipped.
 const fs = require("node:fs");
 const path = require("node:path");
-const { frontmatter, section } = require("./helpers");
+const { frontmatter, section, table } = require("./helpers");
 
 const SPEC_PATH = /^docs\/specs\/[a-z0-9-]+\.md$/;
 const SECTIONS = ["Plan", "Slices", "Next session"];
+const STATES = ["not started", "in progress", "in review", "merged"];
+
+const numbers = (rows) =>
+  rows
+    .map((row) => row["#"])
+    .sort((a, b) => a - b)
+    .join(", ");
+
+/** Problems in the handoff's Slices table, checked against the spec's. */
+function checkSlices(rows, specText) {
+  const problems = [];
+  const specRows = table(section(specText, "Slices") ?? "");
+  if (specRows.length && numbers(rows) !== numbers(specRows)) {
+    problems.push(
+      `slice numbers (${numbers(rows)}) differ from the spec's (${numbers(specRows)})`,
+    );
+  }
+  for (const { "#": number, State: state, Branch: branch } of rows) {
+    if (!STATES.includes(state)) {
+      problems.push(`slice ${number} has unknown state \`${state}\``);
+    } else if (["in review", "merged"].includes(state) && !branch) {
+      problems.push(`slice ${number} is ${state} with no branch`);
+    }
+  }
+  if (rows.filter((row) => row.State === "in progress").length > 1) {
+    problems.push("more than one slice is in progress");
+  }
+  return problems;
+}
 
 function checkFile(root, text) {
   let data;
@@ -18,15 +47,22 @@ function checkFile(root, text) {
 
   const problems = [];
   const spec = String(data.spec ?? "");
+  let specText = "";
   if (!spec) {
     problems.push("frontmatter has no `spec:`");
   } else if (!SPEC_PATH.test(spec) || !fs.existsSync(path.join(root, spec))) {
     problems.push(`spec \`${spec}\` is not a file in docs/specs/`);
+  } else {
+    specText = fs.readFileSync(path.join(root, spec), "utf8");
   }
   for (const name of SECTIONS) {
     if (!section(text, name)?.trim()) {
       problems.push(`missing or empty \`## ${name}\``);
     }
+  }
+  const slices = section(text, "Slices");
+  if (slices?.trim()) {
+    problems.push(...checkSlices(table(slices), specText));
   }
   return problems;
 }

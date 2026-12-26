@@ -20,4 +20,4 @@ Detail behind the Pull requests section of `AGENTS.md`. Specs: `docs/specs/pr-lo
 - **CODEOWNERS:** `.github/CODEOWNERS` requests a review from @sbush92. Nothing requires it.
 - **Ruleset:** `.github/rulesets/master.json` is the `master` branch ruleset: PRs only, signed commits, no force-push or deletion, and `check`, `integration` and `e2e` must pass. A human applies it, then deletes any older ruleset.
 - **Merge queue:** `master` has one. Every workflow behind a required check also triggers on `merge_group`; without it, queued PRs wait until the queue drops them.
-- **CodeQL:** default setup, a repository setting (Settings → Code security → CodeQL analysis). A human changes it when a PR adds or removes a language.
+- **CodeQL:** default setup, a repository setting (Settings → Code security → CodeQL analysis). A human changes it when a PR adds or removes a language; the PR lists that step under Risks.
