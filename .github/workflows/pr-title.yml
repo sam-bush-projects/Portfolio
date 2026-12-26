@@ -1,0 +1,34 @@
+# Red when the PR title breaks the commit subject rule. Editing the title runs it again.
+# Not a required check: `npm run pr:queue` refuses a red one, and a human can still merge.
+# Read-only token, no AI model. Spec: docs/specs/commit-conventions.md
+name: PR title
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  pr-title:
+    # Skips Dependabot PRs: it writes its own titles.
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      # The title is untrusted text: it reaches the script only through env.
+      - name: Check the title
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: node scripts/commit-subject.mjs --title "$PR_TITLE"

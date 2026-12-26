@@ -30,19 +30,21 @@ AC-7 runs after the merge, with the commands in the spec.
 
 ## Slices
 
-| #   | State       | Branch                       | PR   |
-| --- | ----------- | ---------------------------- | ---- |
-| 1   | in review   | claude/project-thread-qb9c5g | #311 |
-| 2   | not started |                              |      |
+| #   | State     | Branch                       | PR   |
+| --- | --------- | ---------------------------- | ---- |
+| 1   | merged    | claude/project-thread-qb9c5g | #311 |
+| 2   | in review | claude/project-thread-eesdxn | #317 |
 
 ## Next session
 
-Start line: `Build slice 2 of docs/specs/commit-conventions.md`, in a new session from the latest `master`.
+No slice is left to build. Start line: `Record commit-conventions AC-7`, in a new session from the latest `master`, after slice 2 merges and the thread that opened its PR has run the live check.
 
-Read: the plan for slice 2 above, and issues 297 and 298.
+Read: AC-7 in the spec, and slice 2's PR with its scratch PR.
+
+Then: write the result in the spec's Results, and set the spec and its index row to `implemented`.
 
 Lessons:
 
-- The script exports nothing: slice 2 runs `--title`, it imports nothing.
-- `AGENTS.md` has about 20 free bytes and one free line. Slice 2 doesn't need to change it.
-- The `commit-msg` hook is live as soon as a checkout has this slice, for every commit made there.
+- The script exports nothing: a workflow or a test runs it as a command.
+- The `commit-msg` hook is live as soon as a checkout has slice 1, for every commit made there.
+- Re-running the `pr-title` job reuses the old title: edit the title instead.
