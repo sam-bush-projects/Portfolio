@@ -88,6 +88,94 @@ const PODS = {
   },
 };
 
+const POLICY_FILE = `${K8S}/networkpolicy.yaml`;
+
+/** Peers of the Network table in Behaviour. */
+const ANYONE = "anyone";
+const app = (name) => ({ podSelector: { matchLabels: { app: name } } });
+const DNS = {
+  namespaceSelector: {
+    matchLabels: { "kubernetes.io/metadata.name": "kube-system" },
+  },
+  podSelector: { matchLabels: { "k8s-app": "kube-dns" } },
+};
+const TRAEFIK = {
+  namespaceSelector: {},
+  podSelector: { matchLabels: { "app.kubernetes.io/name": "traefik" } },
+};
+const INTERNET = {
+  ipBlock: {
+    cidr: "0.0.0.0/0",
+    except: [
+      "10.0.0.0/8",
+      "172.16.0.0/12",
+      "192.168.0.0/16",
+      "100.64.0.0/10", // Tailscale
+      "169.254.0.0/16", // link-local
+    ],
+  },
+};
+const toDns = (name) => [
+  flow(name, "egress", DNS, "UDP/53"),
+  flow(name, "egress", DNS, "TCP/53"),
+];
+
+/** Every flow the allow policies may open, one per direction, peer and port. */
+const FLOWS = [
+  flow("frontend", "ingress", ANYONE, "TCP/80"),
+  flow("frontend", "egress", app("backend"), "TCP/8080"),
+  ...toDns("frontend"),
+  flow("backend", "ingress", app("frontend"), "TCP/8080"),
+  flow("backend", "egress", app("postgres"), "TCP/5432"),
+  ...toDns("backend"),
+  flow("postgres", "ingress", app("backend"), "TCP/5432"),
+  flow("cloudflared", "egress", TRAEFIK, "any port"),
+  flow("cloudflared", "egress", INTERNET, "TCP/7844"),
+  flow("cloudflared", "egress", INTERNET, "UDP/7844"),
+  ...toDns("cloudflared"),
+].sort();
+
+/** JSON with sorted keys and lists, so equal selectors give equal text. */
+function canonical(value) {
+  if (Array.isArray(value)) {
+    return `[${value.map(canonical).sort().join(",")}]`;
+  }
+  if (value && typeof value === "object") {
+    const entries = Object.keys(value)
+      .sort()
+      .map((key) => `${JSON.stringify(key)}:${canonical(value[key])}`);
+    return `{${entries.join(",")}}`;
+  }
+  return JSON.stringify(value);
+}
+
+function flow(name, direction, peer, port) {
+  const who = peer === ANYONE ? ANYONE : canonical(peer);
+  return `${name} ${direction} ${who} ${port}`;
+}
+
+/**
+ * Every flow of an allow policy, in the form of FLOWS. A rule without peers
+ * (or `{}`) allows anyone, and one without ports allows every port.
+ */
+function flattenPolicy(name, spec) {
+  return ["ingress", "egress"].flatMap((direction) =>
+    (spec[direction] ?? []).flatMap((rule) => {
+      const list = rule?.[direction === "ingress" ? "from" : "to"];
+      const peers = list?.length ? list : [ANYONE];
+      const ports = rule?.ports?.length
+        ? rule.ports.map(({ protocol = "TCP", port = "any", ...rest }) => {
+            const extra = Object.keys(rest).length ? canonical(rest) : "";
+            return `${protocol}/${port}${extra}`;
+          })
+        : ["any port"];
+      return peers.flatMap((peer) =>
+        ports.map((port) => flow(name, direction, peer, port)),
+      );
+    }),
+  );
+}
+
 /** The smoke-test services and the `user:` each must run as. */
 const SERVICES = { db: "70:70", backend: "1000:1000", frontend: "101:101" };
 
@@ -367,5 +455,81 @@ describe("k8s-hardening", () => {
       );
       assert.deepEqual(ipv6, [], `${file} holds an IPv6 address`);
     }
+  });
+
+  it("AC-8: k8s/networkpolicy.yaml denies both directions by default and allows exactly the listed flows", () => {
+    assert.ok(
+      fs.existsSync(path.join(repoRoot, POLICY_FILE)),
+      `no ${POLICY_FILE}`,
+    );
+    const policies = YAML.parseAllDocuments(readText(POLICY_FILE))
+      .map((doc) => doc.toJS())
+      .filter(Boolean);
+    const allowed = Object.keys(PODS).map((name) => `allow-${name}`);
+    const names = policies.map((p) => p.metadata?.name).sort();
+    // kustomize applies objects of one kind in name order, so default-deny
+    // must sort last: the allow rules then exist before the block.
+    assert.deepEqual(names, [...allowed, "default-deny"], "policy names");
+    for (const policy of policies) {
+      assert.equal(policy.kind, "NetworkPolicy", policy.metadata.name);
+      assert.equal(
+        policy.apiVersion,
+        "networking.k8s.io/v1",
+        policy.metadata.name,
+      );
+    }
+    assert.equal(
+      manifests().filter((m) => /NetworkPolicy/.test(m.kind)).length,
+      policies.length,
+      `a NetworkPolicy in ${K8S}/ outside ${POLICY_FILE}`,
+    );
+    const spec = (name) =>
+      policies.find((p) => p.metadata.name === name).spec ?? {};
+
+    const deny = spec("default-deny");
+    assert.deepEqual(deny.podSelector, {}, "default-deny: podSelector");
+    assert.deepEqual(
+      [...(deny.policyTypes ?? [])].sort(),
+      ["Egress", "Ingress"],
+      "default-deny: policyTypes",
+    );
+    assert.deepEqual(deny.ingress ?? [], [], "default-deny: ingress rules");
+    assert.deepEqual(deny.egress ?? [], [], "default-deny: egress rules");
+
+    const deployments = manifests().filter((m) => m.kind === "Deployment");
+    const flows = Object.keys(PODS).flatMap((name) => {
+      const own = spec(`allow-${name}`);
+      assert.deepEqual(
+        own.podSelector,
+        { matchLabels: { app: name } },
+        `allow-${name}: podSelector`,
+      );
+      const deployment = deployments.find((d) => d.metadata.name === name);
+      assert.equal(
+        deployment?.spec.template.metadata.labels?.app,
+        name,
+        `Deployment ${name}: pod label app`,
+      );
+      // Kubernetes ignores the rules of a direction missing from policyTypes.
+      for (const [direction, type] of [
+        ["ingress", "Ingress"],
+        ["egress", "Egress"],
+      ]) {
+        if (own[direction]?.length && own.policyTypes) {
+          assert.ok(
+            own.policyTypes.includes(type),
+            `allow-${name}: policyTypes lacks ${type}`,
+          );
+        }
+      }
+      return flattenPolicy(name, own);
+    });
+    assert.deepEqual([...new Set(flows)].sort(), FLOWS, "allowed flows");
+
+    const { resources = [] } = readYaml(`${K8S}/kustomization.yaml`);
+    assert.ok(
+      resources.includes("networkpolicy.yaml"),
+      `${K8S}/kustomization.yaml doesn't list networkpolicy.yaml`,
+    );
   });
 });
