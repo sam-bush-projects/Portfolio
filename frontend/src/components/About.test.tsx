@@ -109,3 +109,46 @@ describe("desktop-look", () => {
     expect(textOf(experience())).not.toMatch(/Master|M\.S\.|Bachelor/);
   });
 });
+
+describe("about-bio", () => {
+  afterEach(() => {
+    cleanup();
+  });
+
+  const tagline = "I automate infrastructure and build software.";
+
+  const paragraphs = [
+    "I'm a senior IT engineer at SecurityMetrics, where I build applications, APIs and CI/CD pipelines that automate IT work, and manage network security as code. Before that, I was a site reliability engineer at Utah Valley University, where I also earned my master's in computer science.",
+    "Outside work, I run my own Kubernetes cluster, which hosts this site. My current projects are Job Alerts, which emails you when a company posts a job that matches your keywords, and AI Bootstrap, a template that lets AI agents plan, build and test code while a human decides what merges.",
+    "I started coding as a teenager and turned the hobby into a career after a deployment with the Army.",
+  ];
+
+  // Source line breaks don't show on the page.
+  const shown = (element: Element) =>
+    element.textContent?.replace(/\s+/g, " ").trim();
+
+  it("AC-1: the line under the title and the three bio paragraphs read as specified", () => {
+    render(<About />);
+    const title = screen.getByRole("heading", { level: 1, name: "About me" });
+    const line = title.nextElementSibling!;
+    const bio = screen.getByRole("heading", { name: "BIO" }).parentElement!;
+
+    expect(line.tagName).toBe("H2");
+    expect(shown(line)).toBe(tagline);
+    expect(Array.from(bio.querySelectorAll("p"), shown)).toEqual(paragraphs);
+  });
+
+  it("AC-2: the outdated phrases appear nowhere on the page", () => {
+    const { container } = render(<About />);
+    const text = textOf(container).replace(/\s+/g, " ");
+
+    for (const phrase of [
+      /proud graduate/i,
+      /jQuery/i,
+      /AngularJS/i,
+      /avid traveler/i,
+    ]) {
+      expect(text).not.toMatch(phrase);
+    }
+  });
+});

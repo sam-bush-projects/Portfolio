@@ -64,6 +64,7 @@ Put a spec's tests in `describe("<spec-slug>")`, with each test named `it("AC-n:
 <!-- prettier-ignore -->
 | Spec | Phase | Packages | Status |
 | --- | --- | --- | --- |
+| [about-bio](about-bio.md) | feature | frontend | implemented |
 | [agent-commits](agent-commits.md) | harness | root | implemented |
 | [agent-queue](agent-queue.md) | harness | root | implemented |
 | [api-rate-limit](api-rate-limit.md) | feature | backend | implemented |
