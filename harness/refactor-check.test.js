@@ -52,7 +52,9 @@ function makeRepo() {
     fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
     fs.writeFileSync(path.join(dir, file), text);
   };
-  const remove = (file) => fs.rmSync(path.join(dir, file));
+  const read = (file) => fs.readFileSync(path.join(dir, file), "utf8");
+  const has = (file) => fs.existsSync(path.join(dir, file));
+  const remove = (file) => fs.rmSync(path.join(dir, file), { recursive: true });
 
   git(["init", "-q"]);
   for (const [file] of PROTECTED) write(file, `${file}\n`);
@@ -78,7 +80,12 @@ function makeRepo() {
     staged: git(["diff", "--cached"]),
     index: git(["ls-files", "-s"]),
   });
-  return { dir, git, write, remove, treeNow, state };
+  /** Deletes the loose object of `file` in `tree`, so git can't write it back. */
+  const loseBlob = (tree, file) => {
+    const blob = git(["rev-parse", `${tree}:${file}`]);
+    remove(`.git/objects/${blob.slice(0, 2)}/${blob.slice(2)}`);
+  };
+  return { dir, git, write, read, has, remove, loseBlob, treeNow, state };
 }
 
 function run(cwd, ...args) {
@@ -101,6 +108,27 @@ function assertProtected(repo, tree, files) {
     r.stderr,
   );
   assert.equal(r.status, 1);
+}
+
+/** `--undo` must have restored `count` files (any number when left out). */
+function assertRestored(r, count = "\\d+") {
+  assert.equal(r.stderr, "");
+  assert.match(
+    r.stdout,
+    new RegExp(`^refactor-check: restored ${count} files\n$`),
+  );
+  assert.equal(r.status, 0);
+}
+
+/** Exit 2 with one line that names `file` and why it could not be restored. */
+function assertNotRestored(r, file, reason = ".+") {
+  assert.equal(r.status, 2, r.stderr);
+  assert.equal(r.stdout, "");
+  const named = `${file.replaceAll(".", "\\.")} \\(${reason}\\)`;
+  assert.match(
+    r.stderr,
+    new RegExp(`^refactor-check: could not restore [^\n]*${named}[^\n]*\n$`),
+  );
 }
 
 describe("refactor-step", () => {
@@ -173,5 +201,110 @@ describe("refactor-step", () => {
       const call = toolCall("Edit", { file_path: file }, by);
       assert.equal(runHook("agent-scope", call).status, 2, file);
     }
+  });
+
+  it("AC-9: --undo puts the files back to the snapshot and keeps earlier, staged and ignored work", () => {
+    const repo = makeRepo();
+    repo.write(".gitignore", "ignored/\n");
+    repo.write("ignored/kept.txt", "kept\n");
+    const tree = start(repo.dir);
+    const before = repo.state();
+
+    repo.write("src/a.js", "refactored\n");
+    repo.remove("src/a.test.js");
+    repo.remove("src/new dir/un tracked.js");
+    repo.write("src/helper.js", "helper\n");
+    repo.write("src/brand new/in er/helper.js", "helper\n");
+    repo.write("ignored/later.txt", "later\n");
+    assertRestored(run(path.join(repo.dir, "src"), "--undo", tree), 5);
+
+    assert.equal(start(repo.dir), tree);
+    assert.equal(repo.read("src/new dir/un tracked.js"), "u1\n");
+    assert.equal(repo.read("ignored/later.txt"), "later\n");
+    assert.equal(repo.has("src/gone.js"), false);
+    assert.equal(repo.has("src/brand new"), false, "emptied folders go");
+    assert.deepEqual(repo.state(), before);
+  });
+
+  it("AC-9: --undo restores a file that a folder of the same name replaced", () => {
+    const repo = makeRepo();
+    const tree = start(repo.dir);
+    repo.remove("src/a.js");
+    repo.write("src/a.js/index.js", "split up\n");
+    assertRestored(run(repo.dir, "--undo", tree));
+    assert.equal(start(repo.dir), tree);
+  });
+
+  for (const [how, rules, atStart, later] of [
+    ["emptied", ".gitignore", "ignored/\n", ""],
+    ["deleted", ".gitignore", "ignored/\n", null],
+    ["added to un-ignore it", "ignored/.gitignore", null, "!kept.txt\n"],
+  ]) {
+    it(`AC-9: a .gitignore ${how} after --start gets no ignored file deleted`, () => {
+      const repo = makeRepo();
+      // Added case: the parent rule ignores files, not the folder, so a child can undo it.
+      if (atStart === null) repo.write(".gitignore", "ignored/*.txt\n");
+      else repo.write(rules, atStart);
+      repo.write("ignored/kept.txt", "kept\n");
+      const tree = start(repo.dir);
+      if (later === null) repo.remove(rules);
+      else repo.write(rules, later);
+      assertRestored(run(repo.dir, "--undo", tree), 1);
+      assert.equal(repo.read("ignored/kept.txt"), "kept\n");
+      assert.equal(start(repo.dir), tree);
+    });
+  }
+
+  it("AC-9: a file that can't be restored exits 2, is named, and nothing is removed", () => {
+    const repo = makeRepo();
+    const tree = start(repo.dir);
+    repo.write("src/a.js", "refactored\n");
+    repo.write("src/added.js", "added\n");
+    repo.loseBlob(tree, "src/a.js");
+    assertNotRestored(run(repo.dir, "--undo", tree), "src/a.js");
+    assert.equal(repo.read("src/added.js"), "added\n");
+  });
+
+  it("AC-9: an ignored file in the way is kept, and the line says so", () => {
+    const repo = makeRepo();
+    repo.write(".gitignore", "*.log\n");
+    const tree = start(repo.dir);
+    repo.remove("src/a.js");
+    repo.write("src/a.js/kept.log", "kept\n");
+    const r = run(repo.dir, "--undo", tree);
+    assertNotRestored(r, "src/a.js", "an ignored file is in the way");
+    assert.equal(repo.read("src/a.js/kept.log"), "kept\n");
+  });
+
+  it("AC-9: when .gitignore can't be restored, the ignored file it covered is kept", () => {
+    const repo = makeRepo();
+    repo.write(".gitignore", "ignored/\n");
+    repo.write("ignored/kept.txt", "kept\n");
+    const tree = start(repo.dir);
+    repo.write(".gitignore", "");
+    repo.loseBlob(tree, ".gitignore");
+    assertNotRestored(run(repo.dir, "--undo", tree), ".gitignore");
+    assert.equal(repo.read("ignored/kept.txt"), "kept\n");
+  });
+
+  it("AC-9: --undo with a bad hash, wrong arguments or no git repo changes nothing", () => {
+    const repo = makeRepo();
+    const tree = start(repo.dir);
+    repo.write("src/a.js", "refactored\n");
+    repo.write("src/added.js", "added\n");
+    const now = repo.treeNow();
+    for (const [cwd, ...args] of [
+      [repo.dir, "0123456789".repeat(4)],
+      [repo.dir],
+      [repo.dir, tree, tree],
+      [tmp(), tree],
+    ]) {
+      const r = run(cwd, "--undo", ...args);
+      assert.equal(r.status, 2, `${args.join(" ")}: ${r.stderr}`);
+      assert.match(r.stderr, /^refactor-check: [^\n]+\n$/);
+    }
+    assert.equal(repo.treeNow(), now);
+    // The same repo accepts its real snapshot, so the arguments were refused.
+    assertRestored(run(repo.dir, "--undo", tree), 2);
   });
 });

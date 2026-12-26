@@ -15,9 +15,14 @@ function git(cwd, args, extraEnv = {}) {
     cwd,
     env: { ...env, ...extraEnv },
     encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
   });
+  if (result.error) {
+    throw new Error(`git ${args[0]}: ${result.error.message}`);
+  }
   if (result.status !== 0) {
-    throw new Error(`git ${args[0]}: ${(result.stderr ?? "").trim()}`);
+    const reason = (result.stderr ?? "").trim() || `exit ${result.status}`;
+    throw new Error(`git ${args[0]}: ${reason}`);
   }
   return result.stdout.trim();
 }
@@ -25,7 +30,7 @@ function git(cwd, args, extraEnv = {}) {
 /** The hash of the working tree, built in a temporary index. */
 function snapshotTree(cwd) {
   const top = git(cwd, ["rev-parse", "--show-toplevel"]);
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "review-index-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "snapshot-index-"));
   try {
     const env = { GIT_INDEX_FILE: path.join(dir, "index") };
     git(top, ["read-tree", "HEAD"], env);
