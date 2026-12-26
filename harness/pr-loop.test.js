@@ -340,6 +340,49 @@ describe("pr-hygiene", () => {
       fs.rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  it("AC-6: the agent ticks what it has checked, and the last item only once the PR is queued", () => {
+    const checklist = section(readText(PR_TEMPLATE), "Reviewer checklist");
+    const comment = checklist.split("\n").find((l) => l.startsWith("<!--"));
+    assert.ok(comment, "the template's checklist has no comment");
+    assert.match(comment, /agent ticks each item it has checked itself/);
+    assert.match(comment, /leaves the rest empty with a short reason/);
+    assert.match(comment, /last one stays empty until the PR is queued/);
+
+    const skill = readText(".claude/skills/open-pr/SKILL.md");
+    const steps = section(skill, "Steps").split(/^(?=\d+\. )/m);
+    const step = (n) => steps.find((s) => s.startsWith(`${n}. `)) ?? "";
+    const inOrder = (text, first, second, message) => {
+      const [a, b] = [text.search(first), text.search(second)];
+      assert.ok(a !== -1 && b > a, message);
+    };
+
+    assert.match(step(8), /Tick[^.]*each item[^.]*checked yourself/);
+    assert.match(step(8), /Leave an item empty, with a short reason/);
+    assert.match(step(8), /Leave the last item[^.]*empty/);
+
+    assert.match(step(12), /always untick the last item/);
+    inOrder(
+      step(12),
+      /go through[^.]*checklist again/,
+      /mark it ready/,
+      "step 12 goes through the list before marking the PR ready",
+    );
+
+    assert.match(step(13), /go through the checklist as in step 12/);
+
+    inOrder(
+      step(16),
+      /npm run pr:queue -- <n>/,
+      /Once it exits 0 and reports the PR queued[^.]*tick the last item/,
+      "step 16 ticks the last item after queueing",
+    );
+
+    assert.match(
+      section(skill, "Never"),
+      /^- Tick a checklist item you have not checked yourself/m,
+    );
+  });
 });
 
 describe("pre-push-review", () => {

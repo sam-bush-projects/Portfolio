@@ -33,6 +33,8 @@ None
 
 ## Reviewer checklist
 
+<!-- The agent ticks each item it has checked itself, and leaves the rest empty with a short reason after the item. The last one stays empty until the PR is queued. -->
+
 - [ ] The spec is approved and linked above.
 - [ ] Every AC has a test or a recorded live procedure.
 - [ ] No test was weakened, skipped or edited to pass.
