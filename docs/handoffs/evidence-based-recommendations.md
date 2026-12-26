@@ -74,7 +74,7 @@ The planner asked nothing that changes the spec. "Where set" for the new Limits 
 | #   | State       | Branch                                   | PR   |
 | --- | ----------- | ---------------------------------------- | ---- |
 | 1   | merged      | `claude/evidence-slice-1-17983153966457` | #310 |
-| 2   | in review   | `claude/project-thread-nj8mh1`           |      |
+| 2   | in review   | `claude/project-thread-nj8mh1`           | #312 |
 | 3   | not started |                                          |      |
 
 ## Next session

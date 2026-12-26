@@ -30,7 +30,7 @@ description: Use when a feature, fix or harness layer needs a spec before any co
 
 4. Group the criteria into slices and fill the `## Slices` table: one slice per PR. Slice 1 is the walking skeleton, the thinnest path that touches every part the spec needs. Keep each slice within the `AGENTS.md` Limits (core lines and criteria), and list each AC by name (`AC-1, AC-2`), never as a range. Check each slice for the size signs; split or merge one that shows a sign, or say under the table why it stays. See Slice rules in `docs/specs/README.md`.
 5. Add a row to the index table in `docs/specs/README.md`, in slug order, on one line with no padding: spec link, phase, packages, `draft`.
-6. Run `npm run check`. The harness tests check the frontmatter, the index row, the criteria format and the Slices table.
+6. Run `npm run check`. The harness tests check the frontmatter, the index row, the criteria format, the Slices table and the options tables (`docs/evidence.md`).
 7. Ask the human to approve. Show the criteria, the Slices table and each open question with its options table and default. When the recommended option is `judgment` only, say `No data, guide or survey behind this; it is judgment.` On approval, set `status: approved` in the frontmatter and the index, and add a dated line to Decisions saying who approved it.
 
 ## Never

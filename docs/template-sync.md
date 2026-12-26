@@ -90,5 +90,5 @@ Since: 2026-12-13
 | #106        | adapted | #306 | `retro-collect-accuracy`.                                                       |
 | #107        | skipped |      | Template-only record: the `retro-collect-accuracy` live check.                  |
 | #115        | adapted | #310 | `evidence-based-recommendations` slice 1.                                       |
-| #116        | pending |      | `evidence-based-recommendations` slice 2.                                       |
+| #116        | adapted | #312 | `evidence-based-recommendations` slice 2.                                       |
 | #118        | adapted | #307 | `review-verdicts` fix: the whole parser, with its AC-6 and AC-7 tests.          |
