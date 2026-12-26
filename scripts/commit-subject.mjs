@@ -18,7 +18,7 @@ const LIMITS = { "--file": 72, "--title": 100 };
 function problem(subject, limit) {
   if (!subject) return "no subject";
   const match = /^([A-Za-z]+)(?:\(([^)]*)\))?!?:(.*)$/s.exec(subject);
-  if (!match) return "no type, expected <type>(<scope>): <summary>";
+  if (!match) return "doesn't start with <type>: or <type>(<scope>):";
   const [, type, scope, rest] = match;
   if (!TYPES.includes(type)) {
     return `unknown type, expected one of ${TYPES.join(", ")}`;

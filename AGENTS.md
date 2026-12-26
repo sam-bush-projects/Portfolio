@@ -18,7 +18,7 @@ Everything in this file exists and works; an item marked "planned" doesn't exist
 
 Run from the repo root on Node 26 (`.nvmrc`; `nvm install` reads it). Exit codes of a script are in its header comment.
 
-- `npm install` installs all workspaces and the pre-commit hook, which runs the check. `npm ci` is a clean install from the lockfile. A change to any `package.json` commits the matching `package-lock.json` (run `npm install` from the root), and `npm ci` must succeed with it.
+- `npm install` installs all workspaces and the git hooks (pre-commit runs the check). `npm ci` is a clean install from the lockfile. A change to any `package.json` commits the matching `package-lock.json` (run `npm install` from the root), and `npm ci` must succeed with it.
 - `npm run check` is **the one check**: format → lint → typecheck → test, stopping at the first failure (~19s warm). It needs `jq` on the PATH.
 - `npm run format` fixes formatting (Prettier defaults); `npm run lint` and `npm test` run one step for the root and every workspace.
 - `npm start` starts the Vite dev server for the frontend only (http://localhost:5173). `npm run build` builds the frontend for production; `npm run preview` serves that build. `node backend/app.js` starts the API on port 8080; it needs `backend/.env` and a reachable Postgres.

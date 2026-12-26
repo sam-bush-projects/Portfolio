@@ -16,6 +16,8 @@ Reviewed 2026-12-26 by the main session. The planner had no questions.
 4. `AGENTS.md`, two lines in place (Commits in Conventions, `.githooks/` in Architecture), and `open-pr` steps 4 and 10. The comment in `.claude/hooks/run.sh` names the new file.
 5. `docs/template-sync.md`: the #108 row.
 
+It touches 5 source files, over the size sign of 4, and stays one slice: they are one concern, and two of them only move the Node lookup.
+
 ### Slice 2 (AC-6; AC-7 after merge), template PR 109, issue 297
 
 1. `harness/pr-title-workflow.test.js`, AC-6: triggers and permissions; the job's timeout and Dependabot skip; the title only through `env`; `open-pr` step 11.
