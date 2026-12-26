@@ -1,6 +1,7 @@
 # Builds and smoke-tests both production images on every PR; on master, pushes
 # them to GHCR and deploys them to the home Kubernetes cluster over Tailscale.
-# Specs: docs/specs/image-pipeline.md, docs/specs/k8s-deploy.md
+# Specs: docs/specs/image-pipeline.md, docs/specs/k8s-deploy.md,
+# docs/specs/tailscale-oidc.md
 name: Images
 
 on:
@@ -119,6 +120,7 @@ jobs:
     environment: production
     permissions:
       contents: read
+      id-token: write # GitHub signs the token that Tailscale checks
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
@@ -126,8 +128,9 @@ jobs:
       - name: Join the tailnet
         uses: tailscale/github-action@v4
         with:
-          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
-          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          # Not secrets: a login also needs the token GitHub signs for this job.
+          oauth-client-id: Th6ijHCct221CNTRL-k6VGGg4uA921CNTRL
+          audience: api.tailscale.com/Th6ijHCct221CNTRL-k6VGGg4uA921CNTRL
           tags: tag:ci
           # The action already runs `tailscale up --accept-routes`, which
           # reaches the API server through the subnet router; repeating the
