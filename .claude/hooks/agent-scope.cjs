@@ -3,10 +3,12 @@
 //   planner, reviewer: no edits.
 //   test-writer: tests and fixtures only.
 //   implementer: anything but tests, fixtures and specs.
+//   refactorer: as the implementer, and no package.json, package-lock.json or
+//     backend/db/.
 // The main session and other agents are left to the other guards.
 // Fails closed: any internal error blocks the call (exit 2).
 // Shell writes (Bash) are not covered; the reviewer's diff check is.
-// Spec: docs/specs/guardrails.md
+// Spec: docs/specs/guardrails.md, docs/specs/refactor-step.md
 "use strict";
 
 const path = require("node:path");
@@ -24,6 +26,9 @@ const TEST_PATHS = [
 ];
 const SPECS = /^docs\/specs\//;
 
+/** Also closed to the refactorer: manifests, and SQL the check doesn't test. */
+const REFACTOR_PATHS = [/(^|\/)package(-lock)?\.json$/, /^backend\/db\//];
+
 const isTest = (rel) => TEST_PATHS.some((re) => re.test(rel));
 
 const RULES = {
@@ -34,6 +39,10 @@ const RULES = {
   implementer: (rel) =>
     isTest(rel) || SPECS.test(rel)
       ? "implementer may not edit tests, fixtures or specs"
+      : null,
+  refactorer: (rel) =>
+    isTest(rel) || SPECS.test(rel) || REFACTOR_PATHS.some((re) => re.test(rel))
+      ? "refactorer may not edit tests, fixtures, specs, package manifests or backend/db/"
       : null,
 };
 

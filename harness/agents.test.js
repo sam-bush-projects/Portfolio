@@ -12,7 +12,13 @@ const {
 } = require("./helpers");
 
 const AGENTS_DIR = ".claude/agents";
-const EXPECTED = ["implementer", "planner", "reviewer", "test-writer"];
+const EXPECTED = [
+  "implementer",
+  "planner",
+  "refactorer",
+  "reviewer",
+  "test-writer",
+];
 const READ_ONLY = ["planner", "reviewer"];
 const WRITE_TOOLS = ["Edit", "Write", "NotebookEdit"];
 const SPAWN_TOOLS = ["Agent", "Task"];
@@ -55,7 +61,7 @@ function agent(name) {
 }
 
 describe("subagents", () => {
-  it("AC-1: exactly four agent files, each with valid frontmatter", () => {
+  it("AC-1: exactly five agent files, each with valid frontmatter", () => {
     assert.deepEqual(
       agentFiles(),
       EXPECTED.map((name) => `${name}.md`),
