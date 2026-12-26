@@ -10,8 +10,6 @@ const ACCEPTED = /^accepted by\s+(?!NAME:)[^:\s<][^:]*:\s*[^\s<]/;
 
 // A code fence, also after a bullet. Backticks later on the line make it inline code.
 const FENCE = /^\s*(?:(?:[-*+]|\d+[.)])\s+)?(`{3,}(?!.*`)|~{3,})/;
-// What may stand before a review's name; bold marks are dropped first.
-const START = /^\s*(?:(?:[-*+]|\d+[.)])\s+)*/;
 
 // The line without the comments that open and close on it.
 function withoutComments(line) {
@@ -24,6 +22,19 @@ function withoutComments(line) {
     kept += line.slice(at, start);
     at = end + 3;
   }
+}
+
+// The line as a reader sees it, in lower case: no HTML tags and no `*`, `_` or backtick marks. It
+// finds every line for a review, however it is dressed. The verdict is judged on the raw line.
+function plain(line) {
+  const [first, ...rest] = line.split("<");
+  let kept = first;
+  for (const part of rest) {
+    const end = part.indexOf(">");
+    const tag = end >= 0 && /^\/?[a-z]/i.test(part);
+    kept += tag ? part.slice(end + 1) : `<${part}`;
+  }
+  return kept.replace(/[*_`]/g, "").toLowerCase();
 }
 
 // The visible lines of the Commands run section: no HTML comments, no code blocks.
@@ -66,9 +77,8 @@ export function verdictProblems(body, changed, sensitive) {
 
   // The problem with the one line for `name`, if any. `judge` gets the text after the name.
   const problem = (name, judge) => {
-    const found = lines.filter((line) =>
-      line.replaceAll("**", "").replace(START, "").startsWith(name),
-    );
+    const wanted = name.toLowerCase();
+    const found = lines.filter((line) => plain(line).includes(wanted));
     if (found.length === 0) return `Commands run has no "${name}" line`;
     if (found.length > 1)
       return `Commands run has more than one "${name}" line`;

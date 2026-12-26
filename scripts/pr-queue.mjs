@@ -3,13 +3,16 @@
 // that, `ccr/auto_merge`. A merge that changes the live site needs `--live`: the human agreed to it.
 // Exit 0: queued, or already queued or set to queue. Exit 1: one `not queued:` line per failed
 // condition or for a changed head commit. Exit 2: bad arguments, a `gh` error or odd answer (one
-// line on stderr). A red check run doesn't count once a newer run of it succeeded. Node built-ins
-// only.
+// line on stderr). A red check run doesn't count once a newer run of it succeeded. Except on
+// Dependabot's PRs, `review-verdicts` must have succeeded on the head commit: skipped is not enough.
+// Node built-ins only.
 import { execFileSync, spawnSync } from "node:child_process";
 
 const PASSED = new Set(["success", "neutral", "skipped"]);
 // Not a required check, so the queue would not wait for the image build.
 const BUILD = { context: "build", integration_id: 15368 };
+// The review lines check (review-verdicts.yml), from GitHub Actions. It always skips Dependabot.
+const VERDICTS = { name: "review-verdicts", app: 15368 };
 // Paths whose change leaves what the site serves alone. Anything else counts as live.
 const NOT_LIVE =
   /^(?:(?:docs|harness|scripts|playwright|test-support|\.claude|\.githooks)\/|\.github\/(?!workflows\/images\.yml$)|[^/]*\.md$|(?:frontend|backend)\/AGENTS\.md$)/;
@@ -144,7 +147,22 @@ function notReadyReasons({ pr, rules, runs, statuses }) {
   const approves = (r) => r.parameters.required_approving_review_count !== 0;
   if (rules.some((r) => r.type === "pull_request" && approves(r)))
     reasons.push("approving reviews are required: a human must queue it");
-  return [...reasons, ...checkReasons(rules, runs, statuses)];
+  const checks = checkReasons(rules, runs, statuses);
+  const reviewed =
+    pr.user?.login === "dependabot[bot]" ||
+    runs.some(
+      (r) =>
+        r.name === VERDICTS.name &&
+        r.app?.id === VERDICTS.app &&
+        r.conclusion === "success",
+    ) ||
+    // A red or unfinished run already has its own line.
+    checks.some((reason) => reason.includes(`"${VERDICTS.name}"`));
+  if (!reviewed)
+    checks.push(
+      `check "${VERDICTS.name}" has not succeeded on the head commit: edit the PR description to run it`,
+    );
+  return [...reasons, ...checks];
 }
 
 // The repository: --repo, then the origin remote.
