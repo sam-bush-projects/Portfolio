@@ -1,6 +1,6 @@
 # Evidence for recommendations
 
-What a recommendation rests on, so the owner can tell a measured or documented choice from the agent's judgment. It applies to the open questions of a spec.
+What a recommendation rests on, so the owner can tell a measured or documented choice from the agent's judgment. It applies to the open questions of a spec and of a plan. A review finding also names its basis.
 
 Spec: [evidence-based-recommendations](specs/evidence-based-recommendations.md).
 
@@ -44,4 +44,5 @@ A spec with no open questions writes `None open.`, with or without a bullet.
 `npm run check` runs `harness/spec-evidence.js` on each spec's open questions: the table and its columns, one `(recommended)` row, known labels, the source each label needs, and the age of trend sources. Questions in another form (numbered, or only plain text) fail. Text above the first bullet is not checked.
 
 - It reaches no live service, so it can't tell that a link loads or says what the row claims.
+- The reviewer checks each new option: it reads repo sources and compares the default with the `(recommended)` row. It can't open links.
 - Older specs are exempt by name (`LEGACY_NO_EVIDENCE`) until next changed.

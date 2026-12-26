@@ -45,6 +45,7 @@ Files, in order: the tests, `write-spec` (Read first, steps 2, 3 and 7, Report),
 
 - `implement-spec` step 5: add a sentence after "Ask the human only if …" and leave that one whole. Name no other agent there, because a test reads the agent order from first mentions.
 - `reviewer`: `Basis:` goes on the finding's own line. A separate line under `- None` would count as a blocking finding in `review-record`. The new step goes last, as step 11: other text refers to steps 7, 8 and 9 by number.
+- Added in slice 2, from slice 1's review: in `harness/spec-evidence.js`, below the section's first line only `None open` means no questions. Its test is a row in `cases`, named with AC-1.
 - No sentence may say "read" before a bare `AGENTS.md` (`harness/context-budget.js`).
 
 | AC   | Tests                                                                                                                                  |
@@ -72,18 +73,18 @@ The planner asked nothing that changes the spec. "Where set" for the new Limits 
 
 | #   | State       | Branch                                   | PR   |
 | --- | ----------- | ---------------------------------------- | ---- |
-| 1   | in review   | `claude/evidence-slice-1-17983153966457` | #310 |
-| 2   | not started |                                          |      |
+| 1   | merged      | `claude/evidence-slice-1-17983153966457` | #310 |
+| 2   | in review   | `claude/project-thread-nj8mh1`           |      |
 | 3   | not started |                                          |      |
 
 ## Next session
 
-Start line: `Build slice 2 of docs/specs/evidence-based-recommendations.md`, in a new session from the latest `master`.
+Start line: `Build slice 3 of docs/specs/evidence-based-recommendations.md`, in a new session from the latest `master`.
 
-Read: this plan's Slice 2, `harness/evidence.test.js`, `docs/evidence.md` and the four files it edits. The template's version is ai-bootstrap PR 116.
+Read: this plan's Slice 3, `harness/evidence.test.js`, `harness/retro.test.js`, and the three retro files it edits. The template's version is ai-bootstrap PR 117. This is the last slice.
 
 Lessons:
 
 - `harness/specs.test.js` looks for the text `AC-n:` in the test file, so write test names out in full, never as a template string.
-- `AGENTS.md` has 24 free bytes and no free line. Slices 2 and 3 don't need to change it.
+- `AGENTS.md` has 24 free bytes and no free line. Slice 3 doesn't need to change it.
 - Follow-up, not planned: `spec-evidence.js` and `spec-slices.js` list the spec files the same way, and `spec-index.js` splits table cells with the regex `table()` now uses.

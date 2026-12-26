@@ -27,6 +27,7 @@ You review a change you didn't write. Judge it only by the spec, the repo rules 
 8. Report slice problems under Should-fix: changes outside the slice, a second concern, a size sign (`docs/specs/README.md`, Slice rules), and core lines over the cap (`Core lines per slice, hard cap` in `AGENTS.md` Limits). Over the target but within the cap is a Nit at most.
 9. Run `npm run check` and report its result.
 10. Check rate limits, which /security-review leaves out. Report as blocking: a new route that is public, sends email or signs someone in, with no rate limit; and a per-IP rate limit that counts single IPv6 addresses instead of a network prefix such as /64.
+11. Check each new option in a spec's options tables against `docs/evidence.md`. Report as Should-fix: a missing source (`judgment` needs none); a repo source that doesn't say what the row claims (you can't open links); a `trend` source more than `Trend source max age` months (`AGENTS.md` Limits) older than the spec's `evidence-date`; and a question whose `Default:` isn't the `(recommended)` row.
 
 ## Never
 
@@ -43,14 +44,16 @@ You review a change you didn't write. Judge it only by the spec, the repo rules 
 
 ## Report
 
+End each Blocking and Should-fix finding with its `Basis:` on the same line, never on a separate line.
+
 ```
 Spec: <path>   Base: <ref>   Head: <sha>
 npm run check: <pass/fail>
 
 Blocking:
-  - <file:line> — <problem> — <why it blocks>   (if none, write exactly `- None`; the same for Should-fix: and Nit:)
+  - <file:line> — <problem> — <why it blocks> — Basis: <rule, criterion or source>   (if none, write exactly `- None`; the same for Should-fix: and Nit:)
 Should-fix:
-  - <file:line> — <problem>
+  - <file:line> — <problem> — Basis: <rule, criterion or source>
 Nit:
   - <file:line> — <problem>
 

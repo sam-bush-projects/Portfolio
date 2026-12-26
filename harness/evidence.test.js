@@ -15,6 +15,10 @@ const limits = `## Limits
 | ${limitName} | 12 | x |
 `;
 
+const flat = (text) => text.replace(/\s+/g, " ");
+const tableHeader = /\| Option \| Basis \| Evidence \| Source \|/;
+const reviewer = () => readText(".claude/agents/reviewer.md");
+
 const temps = [];
 after(() =>
   temps.forEach((dir) => fs.rmSync(dir, { recursive: true, force: true })),
@@ -70,6 +74,7 @@ const cases = [
   ["AC-1: a numbered question", all, dated("1. Which cap?"), missing],
   ["AC-1: a starred question", all, dated("* Which cap?"), missing],
   ["AC-1: a plain-text question", all, dated("Which cap?"), missing],
+  ["AC-1: a question above a line that starts with None", all, dated("Which cap?\n\nNone of these is decided."), missing],
   ["AC-2: no recommended row", "Measured (recommended)", "Measured", recommended(0)],
   ["AC-2: two recommended rows", "Vendor default", "Vendor default (recommended)", recommended(2)],
   ["AC-2: an unknown basis", basisCell, "$1opinion", badBasis("opinion")],
@@ -137,5 +142,55 @@ describe("evidence-based-recommendations", () => {
     const agents = readText("AGENTS.md");
     assert.match(section(agents, "Conventions"), /\]\(docs\/evidence\.md\)/);
     assert.equal(readLimit(agents, limitName), 12);
+  });
+
+  // prettier-ignore
+  const asks = [
+    ["AC-5: write-spec shows the options table, in its report too", ".claude/skills/write-spec/SKILL.md", ["Steps", "Report"]],
+    ["AC-5: implement-spec shows the options table", ".claude/skills/implement-spec/SKILL.md", ["Steps"]],
+    ["AC-5: planner shows the options table", ".claude/agents/planner.md", ["Steps"]],
+  ];
+  for (const [name, file, headings] of asks) {
+    it(name, () => {
+      const parts = headings.map((h) => flat(section(readText(file), h)));
+      assert.match(parts[0], /docs\/evidence\.md/);
+      for (const part of parts) {
+        assert.match(part, /\b(options|the) table\b/);
+        assert.match(part, /it is judgment/);
+      }
+    });
+  }
+
+  it("AC-5: the planner's report has the table under its questions", () => {
+    const report = section(readText(".claude/agents/planner.md"), "Report");
+    const [, after] = report.split("Questions for the main session:");
+    assert.match(flat(after.split("```")[0]), tableHeader);
+  });
+
+  it("AC-6: the reviewer's blocking and should-fix lines name a Basis", () => {
+    const lines = section(reviewer(), "Report").split("\n");
+    const at = (heading) => {
+      const i = lines.findIndex((line) => line.startsWith(heading));
+      assert.notEqual(i, -1, `no line starts with ${heading}`);
+      return i;
+    };
+    at("Nit:");
+    for (const heading of ["Blocking:", "Should-fix:"])
+      assert.match(lines[at(heading) + 1], /^\s*- .*Basis:/, heading);
+  });
+
+  it("AC-6: one reviewer step makes a new option's bad source Should-fix", () => {
+    const steps = section(reviewer(), "Steps").split(/^(?=\d+\. )/m);
+    const named = steps.filter((step) => step.includes("docs/evidence.md"));
+    assert.equal(named.length, 1, "one step names docs/evidence.md");
+    const step = flat(named[0]);
+    assert.match(step, /\bnew\b[^.]*\boptions?\b/i);
+    assert.match(
+      step,
+      /\b(missing|no|without)\b[^.]*\bsource|\bsource\b[^.]*\bmissing\b/i,
+    );
+    assert.match(step, /Trend source max age/);
+    assert.match(step, /default[^.]*\(recommended\)/i);
+    assert.match(step, /Should-fix/i);
   });
 });
