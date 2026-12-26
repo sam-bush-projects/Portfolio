@@ -1,5 +1,5 @@
 ---
-status: approved
+status: implemented
 phase: harness
 packages: [root]
 ---
@@ -75,4 +75,9 @@ One slice, because a brief that `write-spec` ignores is no use on its own. It sh
 
 ## Results
 
-Live-procedure results, recorded after merge, with the date and environment.
+| AC           | Result                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AC-1 to AC-4 | ✅ 2026-12-25: `harness/skills.test.js` and `harness/grill-me.test.js` pass; the 8 new and changed tests failed before the skill existed.                                                                                                                                                                                                                                                                                                                                       |
+| AC-5         | ✅ 2026-12-25, Sam's local Claude Code session (Node 26.15.0), planning a real idea, an RSS feed for the blog. It asked two rounds of numbered questions with recommended answers (3, then 10) before it wrote any file. It wrote `docs/briefs/blog-rss-feed.md` as a draft, and said it is an uncommitted file that exists only in that checkout. It did not take an unrelated command as a yes and asked again. Sam confirmed that the brief became `agreed` after their yes. |
+
+Found in the live run: `/grill-me` with no idea still works. The agent looks at the repo, then suggests ideas in round 1.
