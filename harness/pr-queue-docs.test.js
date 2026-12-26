@@ -19,7 +19,7 @@ const queueStep = () => {
 const ONLY_ASKED = /only (if|when) the human asked/i;
 
 describe("agent-queue", () => {
-  it("AC-7: AGENTS.md allows queueing only by the command, when asked", () => {
+  it("AC-7: AGENTS.md allows queueing only by the command", () => {
     const agents = readText("AGENTS.md");
     must(
       section(agents, "Boundaries"),
@@ -54,7 +54,7 @@ describe("agent-queue", () => {
     must(
       queueStep(),
       "queue step",
-      /`--live`.*deploy.*go(ing)? live/i,
+      /`--live`.{0,60}\bagreed after you told them in this thread\b[^.]*\bchanges the live site\b[^.]*\bwhat changes\b/i,
       /what changes/i,
       /ask once more/i,
       /never add it on your own/i,
@@ -74,7 +74,7 @@ describe("agent-queue", () => {
     must(
       section(skill(), "Never"),
       "open-pr Never",
-      /merge, approve.*queue a PR, except with `npm run pr:queue` when the human asked/i,
+      /merge, approve.*queue a PR, except with `npm run pr:queue`.*\bown\b.*every check.*green.*any other only when the human asked/i,
       /push to `master`/i,
     );
     const template = readText(".github/pull_request_template.md");
