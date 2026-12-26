@@ -1,5 +1,5 @@
 ---
-status: approved
+status: implemented
 phase: feature
 packages: [root]
 ---
@@ -115,3 +115,6 @@ One slice: the workflow and the ledger have to change together, and the live pro
 ## Results
 
 Live-procedure results, recorded after merge.
+
+- **AC-4** (2026-12-26, `master` at `3652d047`, PR 257, `Images` run 51887188837): pass. **Join the tailnet** succeeded with the client ID and audience and no stored secret, on the subject with the owner and repository IDs. All four Deployments rolled out, and `deploy` logged `ok: /` and `ok: /api/blog`.
+- **AC-5** (2026-12-26, `master` at `d9a9a5de`, `Images` run 51896392279 attempt 2): pass. Sam reported the two `TS_OAUTH_*` secrets deleted and the old OAuth client revoked. The `deploy` job, re-run after that, was green with `ok: /` and `ok: /api/blog`. The secret lists were not read again from the agent's session, which can't see them.

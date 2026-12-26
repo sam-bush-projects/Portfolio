@@ -98,7 +98,7 @@ Put a spec's tests in `describe("<spec-slug>")`, with each test named `it("AC-n:
 | [skills](skills.md) | harness | root | implemented |
 | [specs-first](specs-first.md) | harness | root | implemented |
 | [subagents](subagents.md) | harness | root | implemented |
-| [tailscale-oidc](tailscale-oidc.md) | feature | root | approved (AC-4, AC-5 pending after merge) |
+| [tailscale-oidc](tailscale-oidc.md) | feature | root | implemented |
 | [template-sync](template-sync.md) | harness | root | approved (AC-2, AC-5, AC-8, AC-10, AC-11 pending, slice 3) |
 | [test-pyramid](test-pyramid.md) | harness | root, frontend, backend | implemented |
 | [vertical-slices](vertical-slices.md) | harness | root | implemented |
