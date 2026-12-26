@@ -31,9 +31,9 @@ Answers: the stale reason in `open-pr` step 6 (a local merge "would count as a h
 
 ## Slices
 
-| #   | State     | Branch                         | PR  |
-| --- | --------- | ------------------------------ | --- |
-| 1   | in review | `claude/project-thread-00hznm` |     |
+| #   | State     | Branch                         | PR   |
+| --- | --------- | ------------------------------ | ---- |
+| 1   | in review | `claude/project-thread-00hznm` | #306 |
 
 ## Next session
 

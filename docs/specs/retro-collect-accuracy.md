@@ -56,7 +56,7 @@ Out:
 
 - 2026-12-26: drafted from the template's `retro-collect-accuracy` spec (PR 106).
 - 2026-12-26: approved by Sam with every default: an agent's merge commits still count as agent commits, and bot commits get no column of their own.
-- 2026-12-26: this replaces two lines of `learning-loop` Behaviour: "by a human (the rest)" no longer includes merge and bot commits, and `cancelled` is no longer a red run. The draft promised a pointer there. It is recorded only here, because a PR may touch only one spec (main session).
+- 2026-12-26: this replaces two lines of `learning-loop` Behaviour: "by a human (the rest)" no longer includes merge and bot commits, and `cancelled` is no longer a red run. It also narrows "Everything else is a human commit" in `agent-commits` Behaviour the same way. The draft promised a pointer there. It is recorded only here, because a PR may touch only one spec (main session).
 
 ## Dependencies
 
