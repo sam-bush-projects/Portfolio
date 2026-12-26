@@ -25,18 +25,18 @@ Risk: `npm run pr:queue` refuses a PR with an unfinished check, so a waiting run
 
 ## Slices
 
-| #   | State     | Branch                       | PR   |
-| --- | --------- | ---------------------------- | ---- |
-| 1   | merged    | claude/project-thread-bh6bur | #283 |
-| 2   | in review | claude/project-thread-ekkngv | #286 |
+| #   | State  | Branch                       | PR   |
+| --- | ------ | ---------------------------- | ---- |
+| 1   | merged | claude/project-thread-bh6bur | #283 |
+| 2   | merged | claude/project-thread-ekkngv | #286 |
 
 ## Next session
 
-Start line: `Run AC-6 of docs/specs/cross-pr-conflicts.md`, in the slice 2 thread or a new session from the latest `master`. No slice is left to build.
+Start line: none. Both slices are merged and AC-6 passed, so nothing is left to build.
 
-Read: AC-6 in the spec. Record its result under Results there, then set the spec and its index row to `implemented`.
+Read: the Results in the spec.
 
 Lessons:
 
 - `git merge-tree` is always clean for a stacked pair, because the merge base is the parent PR's head. `--all` needs no ancestor check.
-- The guard step in the workflow is dead code once slice 2 is on `master`.
+- The guard step in the workflow is dead code now that slice 2 is on `master`. Removing it is a follow-up.

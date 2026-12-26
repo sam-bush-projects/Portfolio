@@ -1,5 +1,5 @@
 ---
-status: approved
+status: implemented
 phase: harness
 packages: [root]
 ---
@@ -107,4 +107,8 @@ Slice 1 includes this spec, about 110 lines. The helper ships with it because it
 
 ## Results
 
-AC-6: pending.
+- **AC-6, 2026-12-26: passed**, right after #286 merged, with scratch PRs #287, #288 (different text in the same new file) and #289 (another file).
+  - The three runs started within three seconds, waited in line and all finished green: [51925881770](https://github.com/sam-bush-projects/Portfolio/actions/runs/51925881770), [51925884310](https://github.com/sam-bush-projects/Portfolio/actions/runs/51925884310) and [51925887069](https://github.com/sam-bush-projects/Portfolio/actions/runs/51925887069).
+  - #287 and #288 each got one comment, naming the other PR and `docs/scratch/conflict-check.md`. #289 got none.
+  - After #287 was closed, the comment on #288 changed to `No conflicts with other open PRs.`
+  - All three PRs are closed. The cloud session was refused (HTTP 403) when it deleted their branches, so the maintainer deletes `scratch/pr-conflicts-1` to `-3`.
