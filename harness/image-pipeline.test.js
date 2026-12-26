@@ -33,6 +33,18 @@ describe("image-pipeline", () => {
     assert.equal(deploy()?.needs, "build");
   });
 
+  it("AC-13: a PR run never shares a concurrency group with a deploy", () => {
+    const { group, "cancel-in-progress": cancel } = workflow().concurrency;
+    // After a merge, a late PR run has github.ref refs/heads/master too.
+    const groupFor = (event) =>
+      group
+        .replace("${{ github.event_name }}", event)
+        .replace("${{ github.ref }}", "refs/heads/master");
+    assert.equal(groupFor("push"), "images-push-refs/heads/master");
+    assert.notEqual(groupFor("pull_request"), groupFor("push"));
+    assert.equal(cancel, "${{ github.event_name == 'pull_request' }}");
+  });
+
   it("AC-2: build has one build-push step per Dockerfile, root context, no push", () => {
     const builds = steps(build()).filter((s) =>
       /^docker\/build-push-action@/.test(s.uses ?? ""),

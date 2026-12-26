@@ -34,7 +34,7 @@ Out:
 
 ### `.github/workflows/images.yml` (name `Images`)
 
-Triggers: `pull_request` and `push` for `master`, and `workflow_dispatch`. Top-level `permissions: contents: read`. `concurrency: images-${{ github.ref }}`, cancelling in progress only for pull requests (a deploy is never cancelled halfway).
+Triggers: `pull_request` and `push` for `master`, and `workflow_dispatch`. Top-level `permissions: contents: read`. `concurrency: images-${{ github.event_name }}-${{ github.ref }}`, cancelling in progress only for pull requests (a deploy is never cancelled halfway). The event is part of the group because a pull request run that starts after its PR merged has `refs/heads/master` as its ref, and would cancel the deploy.
 
 **Job `build`** (`ubuntu-latest`, 20 min, `contents: read`, plus `packages: write`):
 
@@ -110,6 +110,7 @@ After the first green deploy: disable the Jenkins job, then delete the Jenkins c
 - **AC-10:** Given this PR, when the `Images` workflow runs on it, then `build` is green with three passing smoke checks, no step logs in to GHCR, and `deploy` is skipped. Live procedure: `gh pr checks <n>` and the job log.
 - **AC-11:** Given a PR whose frontend fails to build (a type error in `frontend/src`), when `Images` runs, then `build` fails. Live procedure: a throwaway draft PR, closed afterwards.
 - **AC-12:** Given the human setup is done and this PR is merged, when `Images` runs on `master`, then `docker manifest inspect ghcr.io/sam-bush-projects/portfolio:<merge sha>` and the backend equivalent succeed, `deploy` is green, and `curl -s -o /dev/null -w '%{http_code}' https://samuelbush.me/api/blog` prints `200`. Live procedure, after merge.
+- **AC-13:** Given `images.yml`, when the harness test reads its `concurrency`, then a `pull_request` run and a `push` run that both have the ref `refs/heads/master` get different groups, and only `pull_request` runs cancel a run in progress. Proof: `harness/image-pipeline.test.js`
 
 ## Open questions
 
@@ -125,6 +126,7 @@ After the first green deploy: disable the Jenkins job, then delete the Jenkins c
 - 2026-12-10: Spec approved as drafted, with the default answers to the open questions, by the repo owner.
 - 2026-12-23: Images move from `ghcr.io/sbush92` to `ghcr.io/sam-bush-projects` (see [k8s-deploy](k8s-deploy.md), Decisions). Chosen by the repo owner. AC-12 names the new path; the repo owner confirms that wording by merging the PR.
 - 2026-12-25: The `deploy` job logs in to Tailscale with a token GitHub signs, not the `TS_OAUTH_*` secrets ([tailscale-oidc](tailscale-oidc.md)). By the repo owner (Sam).
+- 2026-12-26: The concurrency group includes the event (AC-13), after late PR runs cancelled the deploys of PR 263 and PR 269 (`Images` runs 51916692719 and 51918165484). The repo owner confirms the new criterion by merging the PR.
 
 ## Dependencies
 
