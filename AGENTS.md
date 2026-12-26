@@ -10,8 +10,7 @@ Samuel Bush's personal portfolio site (samuelbush.me). It's a single-page React 
 
 Everything in this file exists and works; an item marked "planned" doesn't exist yet. The state of each spec is in the index in [docs/specs/README.md](docs/specs/README.md). Human-only steps and their state are in [docs/setup.md](docs/setup.md).
 
-- `frontend`: React 19, Vite 8, MUI 9, TypeScript 6.
-- `backend`: Express 5, CommonJS, `pg`.
+- `frontend`: React 19, Vite 8, MUI 9, TypeScript 6. `backend`: Express 5, CommonJS, `pg`.
 - Test tiers (unit, fixture, integration, end-to-end): [docs/testing.md](docs/testing.md).
 
 ## Commands
@@ -59,6 +58,7 @@ docker-compose.yml, compose.test.yml, compose.smoke.yml  local images; test Post
 
 - **Packages:** read `frontend/AGENTS.md` or `backend/AGENTS.md` before you edit that package.
 - **Markdown output:** text a script writes into a Markdown table escapes `\` first, then `|`.
+- **Evidence:** options shown to a human carry a basis and a source ([docs/evidence.md](docs/evidence.md)).
 - **Tests:** pick the lowest tier that proves the criterion ([docs/testing.md](docs/testing.md)). Tests never reach live services. Each spec's tests are named `describe("<spec-slug>")` with `it("AC-n: …")`, so `grep "AC-3:"` finds the proof.
 - **Slices:** One slice per PR. See Slice rules in [docs/specs/README.md](docs/specs/README.md).
 - **Branches:** start every task from the latest `master` (`git fetch origin master`, then branch from `origin/master`).
@@ -90,7 +90,7 @@ Every cap on an agent run, and where it is set:
 <!-- prettier-ignore -->
 | Limit | Value | Where set |
 | --- | --- | --- |
-| CI `check`, `integration` and `review-verdicts` job timeouts | 10 min | `.github/workflows/check.yml`, `.github/workflows/integration.yml`, `.github/workflows/review-verdicts.yml` |
+| CI `check`, `integration` and `review-verdicts` job timeouts, AI review job timeout, Retro job timeout | 10 min | `.github/workflows/check.yml`, `.github/workflows/integration.yml`, `.github/workflows/review-verdicts.yml`, `.github/workflows/ai-review.yml`, `.github/workflows/retro.yml` |
 | CI `e2e` job timeout, conflict autofix job timeout | 15 min | `.github/workflows/e2e.yml`, `.github/workflows/conflict-autofix.yml` |
 | CI `images` job timeouts | build 20 min, deploy 10 min | `.github/workflows/images.yml` |
 | `test-writer` maxTurns | 40 | `.claude/agents/test-writer.md` |
@@ -103,13 +103,13 @@ Every cap on an agent run, and where it is set:
 | `after-edit` hook timeout | 120 s | `.claude/settings.json` |
 | `stop-check` hook timeout | 300 s | `.claude/settings.json` |
 | AI reviewer `--max-turns` | 30 | `.github/workflows/ai-review.yml` |
-| AI review job timeout, Retro job timeout | 10 min | `.github/workflows/ai-review.yml`, `.github/workflows/retro.yml` |
 | Core lines per slice | 400 | `AGENTS.md` |
 | Core lines per slice, hard cap | 600 | `scripts/slice-size.mjs` |
 | Acceptance criteria per slice | 5 | `AGENTS.md` |
 | Conflict autofix `--max-turns` | 20 | `.github/workflows/conflict-autofix.yml` |
 | Conflict autofix PRs per run | 5 | `scripts/conflict-autofix.mjs` |
 | AGENTS.md size | 18000 | `AGENTS.md` (bytes) |
+| Trend source max age | 12 | `AGENTS.md` (months) |
 
 ## Subagents
 
