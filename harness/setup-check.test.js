@@ -4,7 +4,7 @@ const { spawnSync } = require("node:child_process");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { repoRoot, readJson } = require("./helpers");
+const { repoRoot, readJson, section, table } = require("./helpers");
 const { cleanEnv } = require("../test-support/clean-env.cjs");
 
 const gh = path.join(repoRoot, "test-support/fixtures/setup-check/gh.js");
@@ -298,9 +298,16 @@ describe("setup-check", () => {
     assertFails(r, { codeql: [/not-configured/] });
   });
 
-  const five = ["check", "integration", "e2e", "images", "retro"];
+  const six = [
+    "check",
+    "integration",
+    "e2e",
+    "images",
+    "retro",
+    "template-sync",
+  ];
   for (const [name, broken, edits] of [
-    ...five.map((file) => [
+    ...six.map((file) => [
       `${file} is disabled`,
       [file],
       [e.workflow(file, "disabled_manually")],
@@ -322,7 +329,7 @@ describe("setup-check", () => {
       const named = (file) => new RegExp(`\\b${file}\\b`);
       assertFails(r, { workflows: broken.map(named) });
       const line = r.lines.find((l) => l.startsWith("fail workflows: "));
-      for (const file of five.filter((f) => !broken.includes(f)))
+      for (const file of six.filter((f) => !broken.includes(f)))
         assert.doesNotMatch(line, named(file), r.detail);
     });
 
@@ -502,5 +509,30 @@ describe("setup-check", () => {
     const steps = section(".claude/skills/retro/SKILL.md", "Steps");
     assert.ok(steps.includes("npm run setup:check"));
     assert.match(steps, /\bfail\b.*finding/i);
+  });
+});
+
+describe("template-sync", () => {
+  for (const [name, state] of [
+    ["is disabled", "disabled_manually"],
+    ["is off for inactivity", "disabled_inactivity"],
+    ["is missing", undefined],
+  ])
+    it(`AC-11: fails the workflows when template-sync ${name}`, () => {
+      const r = run(e.workflow("template-sync", state));
+      assertFails(r, { workflows: [/\btemplate-sync\b/] });
+    });
+
+  it("AC-11: docs/setup.md has the label and workflow rows", () => {
+    const text = read("docs/setup.md");
+    const rows = table(section(text, "Repository settings") ?? "");
+    assert.ok(
+      rows.some((row) =>
+        row["Command (human)"].includes("gh label create template-sync"),
+      ),
+      "no row creates the template-sync label",
+    );
+    const workflows = rows.find((row) => row.Step.startsWith("Workflows"));
+    assert.match(workflows?.Step ?? "", /`template-sync`/);
   });
 });

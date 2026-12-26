@@ -1,0 +1,35 @@
+# Template sync: open a `template-sync` issue for each template PR not ported here
+# (docs/template-sync.md). No AI model runs here; an agent ports one with the port-template skill.
+# Spec: docs/specs/template-sync.md
+name: Template sync
+
+on:
+  schedule:
+    - cron: "17 14 * * *" # 14:17 UTC, daily
+  workflow_dispatch:
+
+# Two runs at once could open the same issue twice.
+concurrency:
+  group: template-sync
+  cancel-in-progress: false
+
+jobs:
+  template-sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Open issues for unported template PRs
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/template-sync.mjs --open

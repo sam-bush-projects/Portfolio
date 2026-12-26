@@ -10,7 +10,14 @@ import { readFileSync } from "node:fs";
 const RULESET = new URL("../.github/rulesets/master.json", import.meta.url);
 const IMAGES = new URL("../.github/workflows/images.yml", import.meta.url);
 const INDEX = new URL("../docs/specs/README.md", import.meta.url);
-const WORKFLOWS = ["check", "integration", "e2e", "images", "retro"];
+const WORKFLOWS = [
+  "check",
+  "integration",
+  "e2e",
+  "images",
+  "retro",
+  "template-sync",
+];
 function die(reason) {
   process.stderr.write(`setup-check: ${reason.replace(/\s+/g, " ").trim()}\n`);
   process.exit(2);
