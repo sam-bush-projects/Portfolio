@@ -34,7 +34,7 @@ Out:
 3. `Acceptance criteria`: a table with columns `AC`, `Proved by`, `Status`.
 4. `Commands run`: each command with its result, including the last line of `npm run check`.
 5. `Risks`: skipped checks and manual steps; reviewer should-fix findings not fixed here, each with a reason or follow-up; human-only steps with exact commands. "None" where empty.
-6. `Reviewer checklist`: spec approved and linked; every AC has a test or a recorded live procedure; no test weakened, skipped or edited to pass; docs updated (`AGENTS.md`, spec index); no secrets; every check finished and green before merging.
+6. `Reviewer checklist`: spec approved and linked; every AC has a test or a recorded live procedure; no test weakened, skipped or edited to pass; docs updated (`AGENTS.md`, spec index); no secrets; every check finished and green before merging. The agent ticks it (added 2026-12-26, see Ticking the checklist).
 
 It ends with: "A human merges this PR. Agents never merge, approve or enable auto-merge."
 
@@ -46,6 +46,15 @@ It ends with: "A human merges this PR. Agents never merge, approve or enable aut
 - Reviewer should-fix findings are fixed or listed under Risks with a reason or a follow-up.
 - Before pushing a fix to an open PR: mark it draft (`gh api -X POST repos/{owner}/{repo}/pulls/{n}/ccr/convert_to_draft` where `gh pr` is unavailable, else `gh pr ready <n> --undo`), tell the human, and mark it ready once the fix's checks are green.
 
+**Ticking the checklist** (added 2026-12-26, AC-6). A tick is a claim that the item is true for the commit on the PR.
+
+- The agent that opens the PR ticks each of the first five items that it has checked itself against the diff.
+- An item that isn't true, that it couldn't check, or that only a human can confirm stays empty, with a short reason after the item, on the same line.
+- "Every check has finished and is green before merging" stays empty, with no reason, when the PR opens. The agent ticks it only after `npm run pr:queue` reports the PR queued, or already queued. An earlier edit of the description starts the `review-verdicts` check again, and `pr:queue` refuses a PR with a running check.
+- After a fix, or a merge of `master` by hand, the agent goes through the list again while the PR is still a draft: it unticks what no longer holds, and always unticks the last item.
+- When a human queues or merges the PR, the last item stays empty for them. This includes a PR that changes the live site while the agent has no yes for `--live`.
+- Ticks replace no verdict, check or rule. No script checks the boxes.
+
 ## Acceptance criteria
 
 - **AC-1:** Given `.github/pull_request_template.md`, when the test reads it, then its `##` headings are exactly the six above, in order, the Spec section has a `Spec: docs/specs/` line, and the Acceptance criteria section has a table with `AC`, `Proved by` and `Status` columns. Proof: `harness/pr-loop.test.js`
@@ -53,6 +62,7 @@ It ends with: "A human merges this PR. Agents never merge, approve or enable aut
 - **AC-3:** Given `open-pr`, when the test reads its Steps, then one step runs `git fetch origin master` and `git switch --no-track -c`, a later step runs `git show --stat HEAD`, a step names `.github/pull_request_template.md`, and a step says to mark the PR draft before pushing a fix. Proof: `harness/skills.test.js`
 - **AC-4:** Given `open-pr`, when the test reads it, then it says reviewer should-fix findings that are not fixed go under Risks. Given `AGENTS.md` Conventions, then it says to start every task from the latest `master`. Proof: `harness/skills.test.js`
 - **AC-5:** The next PR opened after merge uses the new template, with every heading filled in or "None", and `ai-review` (when it runs) finds its spec. Live procedure.
+- **AC-6 (2026-12-26):** Given the PR template and the `open-pr` skill, when the test reads them, then the template's Reviewer checklist has a comment that says the agent ticks what it has checked and leaves the rest empty with a reason; `open-pr` step 8 says the same and leaves the last item empty; its fix step (12) says to go through the list again before marking the PR ready and to untick the last item; its queue step (16) ticks the last item only after `npm run pr:queue` reports the PR queued; and its Never list forbids ticking an item the agent has not checked. Proof: `harness/pr-loop.test.js`
 
 ## Open questions
 
@@ -62,6 +72,7 @@ It ends with: "A human merges this PR. Agents never merge, approve or enable aut
 
 - 2026-12-17: drafted from the template's `open-pr` skill and PR template, as item 2 of the Portfolio sync proposal.
 - 2026-12-17: approved by Sam.
+- 2026-12-26: Sam asked for agents to tick the PR checklist, and approved AC-6. Ported from `sam-bush-projects/ai-bootstrap` PR 101. `AGENTS.md` doesn't change, because it is near its size limit and the skill holds the rule.
 
 ## Dependencies
 
@@ -74,3 +85,4 @@ It ends with: "A human merges this PR. Agents never merge, approve or enable aut
 - AC-3: pass. `harness/skills.test.js`, `pr-hygiene`.
 - AC-4: pass. `harness/skills.test.js`, `pr-hygiene`.
 - AC-5: pending after merge. Live procedure, on the next PR.
+- AC-6: pass. `harness/pr-loop.test.js`, `pr-hygiene`.
