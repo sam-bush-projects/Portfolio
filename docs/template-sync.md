@@ -92,5 +92,5 @@ Since: 2026-12-13
 | #108        | adapted | #311 | `commit-conventions` slice 1. The retro flag it changes already works here.     |
 | #115        | adapted | #310 | `evidence-based-recommendations` slice 1.                                       |
 | #116        | adapted | #312 | `evidence-based-recommendations` slice 2.                                       |
-| #117        | pending |      | `evidence-based-recommendations` slice 3.                                       |
+| #117        | adapted | #314 | `evidence-based-recommendations` slice 3.                                       |
 | #118        | adapted | #307 | `review-verdicts` fix: the whole parser, with its AC-6 and AC-7 tests.          |

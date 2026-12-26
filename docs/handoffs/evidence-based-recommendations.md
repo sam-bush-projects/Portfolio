@@ -75,7 +75,7 @@ The planner asked nothing that changes the spec. "Where set" for the new Limits 
 | --- | --------- | ---------------------------------------- | ---- |
 | 1   | merged    | `claude/evidence-slice-1-17983153966457` | #310 |
 | 2   | merged    | `claude/project-thread-nj8mh1`           | #312 |
-| 3   | in review | `claude/project-thread-k1uoex`           |      |
+| 3   | in review | `claude/project-thread-k1uoex`           | #314 |
 
 ## Next session
 
@@ -86,5 +86,5 @@ Read: nothing more. The next retro has no measures to compare: it writes "None" 
 Lessons:
 
 - `harness/specs.test.js` looks for the text `AC-n:` in the test file, so write test names out in full, never as a template string.
-- `AGENTS.md` has 24 free bytes and no free line. Slice 3 didn't change it.
+- `AGENTS.md` has 17 free bytes and no free line. Slice 3 didn't change it.
 - Follow-up, not planned: `spec-evidence.js` and `spec-slices.js` list the spec files the same way, and `spec-index.js` splits table cells with the regex `table()` now uses.
