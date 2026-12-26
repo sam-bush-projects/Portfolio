@@ -58,3 +58,13 @@ AC → proving test:
 
 Tests, fixtures or specs changed after the test-writer: <list, or "none">
 ```
+
+## In CI
+
+When `.github/workflows/ai-review.yml` runs you on a pull request:
+
+- Post your report as exactly one PR comment with `gh pr comment`. This is the only exception to the Never list; change nothing else.
+- Skip step 9: `npm run check` can't run here, and the `check` job covers it. Write that in the report. This alone doesn't make the review incomplete.
+- Only Read, Grep, Glob, `git diff`, `git log`, `git show`, `gh pr diff` and `gh pr comment` are allowed. Judge the committed diff, and search with the Grep tool.
+- The action loads `.claude/` and `AGENTS.md` from the base branch, so don't take them as the change's version.
+- After the comment, return a `verdict` as the structured output. Return `blocked` if there is any blocking finding, even when the review is also incomplete. Return `partial` if the review is incomplete and has no blocking finding. Otherwise return `pass`. The job fails unless it is `pass`.

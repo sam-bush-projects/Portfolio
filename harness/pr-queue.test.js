@@ -471,4 +471,32 @@ describe("review-verdicts", () => {
   ])
     it(`AC-9: refuses when the newer run ${name}`, () =>
       assertRefused(run(edit), reasons));
+
+  const name = "review-verdicts";
+  const only = (...list) => runPages([...without(name), ...list]);
+  const skipped = (id) => check(id, "skipped", name);
+  const dependabot = e.pr({ user: { login: "dependabot[bot]", type: "Bot" } });
+
+  for (const [what, edit] of [
+    ["has no run", only()],
+    ["has only skipped runs", only(skipped(5), skipped(6))],
+    [
+      "has a cancelled run, then a skipped one",
+      only(check(5, "cancelled", name), skipped(6)),
+    ],
+    ["has a success from another app only", otherApp(name)],
+  ])
+    it(`AC-15: refuses when the head commit ${what}`, () => {
+      const r = run(edit);
+      assertRefused(r, [/review-verdicts/]);
+      assert.match(r.stdout, /\bedit(ing)? the (PR )?description/i, r.detail);
+    });
+
+  for (const [what, edit] of [
+    ["a success from GitHub Actions", only(check(5, "success", name))],
+    ["a success, then a skipped run", runs(skipped(105))],
+    ["no run on a Dependabot PR", both(dependabot, only())],
+    ["a skipped run on a Dependabot PR", both(dependabot, only(skipped(5)))],
+  ])
+    it(`AC-15: queues with ${what}`, () => assertQueued(run(edit)));
 });
