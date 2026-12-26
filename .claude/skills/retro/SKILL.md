@@ -14,10 +14,10 @@ description: 'Use when the monthly "Retro: YYYY-MM" issue is open, or a human as
 
 ## Steps
 
-1. Read the issue's table, or collect the data for the window yourself: `npm run retro:collect -- --since <YYYY-MM-DD> --until <YYYY-MM-DD>`. Also run `npm run setup:check` and record each `fail` as a finding. In a local sandboxed session it exits 2, so ask the human to run it and paste the output.
+1. Read the issue's table, or collect the data for the window yourself: `npm run retro:collect -- --since <YYYY-MM-DD> --until <YYYY-MM-DD>`. Also run `npm run setup:check` and record each `fail` as a finding. In a local sandboxed session it exits 2, so ask the human to run it and paste the output. Then compare each measure named by the previous retro (the latest `docs/retros/<YYYY-MM>.md` before this one) with its value in this data. It goes in the table under Data. With none, write "None". A measure that did not improve, unless it is already at its best, is a finding for step 3.
 2. **Ask the human which tasks they fixed or steered by hand**: hook lockouts, rejected plans, chat corrections, commits they made on an agent's branch. Nothing else records these, so wait for the answer.
-3. For each PR under "Needs a look" and each answer, find the **root cause**: the missing `AGENTS.md` rule, skill step, hook case or test that would have prevented it, not the symptom. Read the PR, its CI logs and its review comments before deciding.
-4. Write `docs/retros/<YYYY-MM>.md` from `docs/retros/_template.md`.
+3. For each PR under "Needs a look", each answer and each measure that did not improve, find the **root cause**: the missing `AGENTS.md` rule, skill step, hook case or test that would have prevented it, not the symptom. Read the PR, its CI logs and its review comments before deciding.
+4. Write `docs/retros/<YYYY-MM>.md` from `docs/retros/_template.md`. In the table under Lessons, name the `npm run retro:collect` column each lesson should move and its value this month, from the collected table or its totals line, with the number of PRs. If no column covers a lesson, write `no column measures this`.
 5. Make the small fixes (an `AGENTS.md` line, a skill step) in the retro's own branch. Send anything that changes behaviour or needs a new test through `write-spec`.
 6. Add each lesson to the lessons log in `docs/retros/README.md`: date, lesson, where it was encoded, link.
 7. Run `npm run check`, then show the human the retro and the changes. Commit and open the PR only when they ask (use `open-pr`): no approved spec covers a retro.
@@ -33,7 +33,8 @@ description: 'Use when the monthly "Retro: YYYY-MM" issue is open, or a human as
 
 ## Stop and report if
 
-- The collector fails (exit 1) or the window has no merged PRs and the human reports nothing steered by hand: say so and stop.
+- The collector fails (exit 1): say so and stop.
+- The window has no merged PRs, the human reports nothing steered by hand, and step 1 left no measure for step 3: say so, with any comparison from step 1, and stop.
 - A root cause needs a change to a guardrail or an approved spec: propose it and wait for the human.
 - A fix would be larger than a line or a skill step: draft a spec with `write-spec` instead.
 
@@ -42,6 +43,7 @@ description: 'Use when the monthly "Retro: YYYY-MM" issue is open, or a human as
 ```
 Retro: docs/retros/<YYYY-MM>.md   Window: <since> to <until>
 PRs: <n>, needing a look: <n>   Steered by hand: <what the human named>
+Previous measures: <measure: then → now, improved or not, or "None">
 Root causes: <cause → where encoded>
 Lessons logged: <n>   Specs drafted: <slugs or none>
 Commands run: <command> → <result>
