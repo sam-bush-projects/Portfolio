@@ -534,6 +534,8 @@ describe("review-verdicts", () => {
     "- Security re<b>view</b>: blocked",
     "- Security  review : blocked",
     "- Security review\\: blocked",
+    "- if a <b, Security review: blocked, c> d",
+    "- `<T` Security review: blocked `>`",
   ]) {
     it(`AC-6: exits 1 on a second line written as "${second}"`, () =>
       assertProblems(check(cmds(...PASS, second)), [
