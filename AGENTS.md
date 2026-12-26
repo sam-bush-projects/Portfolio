@@ -183,7 +183,7 @@ Project MCP servers in `.mcp.json`, both read-only (spec: [connected-tools](docs
 
 ## Pull requests
 
-Use the template in `.github/pull_request_template.md` and name the spec path (`docs/specs/<slug>.md`) in the body. Spec: [pr-loop](docs/specs/pr-loop.md). Read `.claude/rules/pr.md` before changing a workflow, a label or a repository setting, or when a PR check behaves oddly. Agents never change repository settings.
+Use the template in `.github/pull_request_template.md` and name the spec path (`docs/specs/<slug>.md`) in the body. Spec: [pr-loop](docs/specs/pr-loop.md). Read `.claude/rules/pr.md` before changing a workflow, a label or a repository setting, adding or removing a language, or when a PR check behaves oddly. Agents never change repository settings.
 
 - **CI:** `check`, `integration`, `e2e`, `images` (build and smoke test) and CodeQL run on every PR.
 - **Review in session (default):** `open-pr` runs the `reviewer` before every push. If a sensitive path changed, it also runs /security-review before the push; only the human accepts a finding. The CI reviewer (`ai-review.yml`) is opt-in: it runs only when a human adds the `ai-review` label.

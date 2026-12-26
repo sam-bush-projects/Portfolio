@@ -219,7 +219,11 @@ describe("session-per-slice", () => {
 
     // Step 4 commits, so step 3 is before the commit.
     assert.match(step(4), /git commit/);
-    for (const fact of [/handoff/i, /\bNext session\b/, /\brow\b/i]) {
+    for (const fact of [
+      /handoff/i,
+      /\bNext session\b/,
+      /\brow\b[^.]*`in review`[^.]*\bbranch\b/i,
+    ]) {
       assert.match(step(3), fact, "step 3 updates the handoff");
     }
 

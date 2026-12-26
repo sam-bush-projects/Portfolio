@@ -40,7 +40,7 @@ Risk: `port-template` step 7 commits the PR number after the PR opens. Do that c
 | #   | State     | Branch                       | PR   |
 | --- | --------- | ---------------------------- | ---- |
 | 1   | merged    | claude/project-thread-ytrr8b | #284 |
-| 2   | in review | claude/project-thread-od00yy |      |
+| 2   | in review | claude/project-thread-od00yy | #291 |
 
 ## Next session
 
