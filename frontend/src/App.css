@@ -347,6 +347,11 @@ main#about {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
   gap: 1.5rem;
 }
+/* A section's heading takes a whole row; the grid's gap spaces it. */
+.projects h2.sm-heading {
+  grid-column: 1 / -1;
+  margin-bottom: 0;
+}
 .projects + .projects {
   margin-top: 3.5rem;
 }
