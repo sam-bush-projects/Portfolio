@@ -167,4 +167,24 @@ describe("refactor-step", () => {
     const turns = stop.split("\n").find((l) => l.includes("maxTurns"));
     assert.match(turns ?? "", /refactorer/, "maxTurns stop must except it");
   });
+
+  it("AC-8: implement-spec runs refactor:check around the refactorer, and undoes on a non-zero exit", () => {
+    const skill = h.readText(".claude/skills/implement-spec/SKILL.md");
+    const block = numbered(h.section(skill, "Steps") ?? "").find((s) =>
+      /\brun `refactorer`/i.test(s),
+    );
+    matchAll(
+      block ?? "",
+      [
+        /^ +- Before it,.*`npm run refactor:check -- --start`/m,
+        /^ +- After it,.*`npm run refactor:check -- <tree>`/m,
+        /^ +- If .*(non-zero|not 0\b).*\bundo the refactor\b/im,
+      ],
+      "the refactorer step",
+    );
+    assert.equal(
+      h.readJson("package.json").scripts["refactor:check"],
+      "node scripts/refactor-check.mjs",
+    );
+  });
 });
