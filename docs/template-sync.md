@@ -34,7 +34,7 @@ Since: 2026-12-13
 | #45         | skipped |      | Template-only record: the agent-setup live results.                             |
 | #46         | adapted | #202 |                                                                                 |
 | #47         | skipped |      | Spec only (`cross-pr-conflicts`): ported with its first code slice.             |
-| #48         | pending |      | `template-sync` slice 1.                                                        |
+| #48         | adapted | #267 | `template-sync` slice 1.                                                        |
 | #50         | skipped |      | Spec only (`conflict-autofix`): ported with its first code slice.               |
 | #53         | adapted | #201 |                                                                                 |
 | #56         | pending |      | `template-sync` slice 3.                                                        |
