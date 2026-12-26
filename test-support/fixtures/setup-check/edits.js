@@ -15,6 +15,7 @@ const workflows = Object.entries({
   e2e: "Browser tier",
   images: "Build and deploy",
   retro: "Monthly summary",
+  "template-sync": "Daily port issues",
   "ai-review": "Review bot",
 }).map(([file, name]) => ({
   name,

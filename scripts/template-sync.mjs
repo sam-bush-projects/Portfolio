@@ -1,13 +1,17 @@
-// Lists the template PRs not ported here: `node scripts/template-sync.mjs [--repo owner/name] [--ledger <path>]`.
+// Lists the template PRs not ported here:
+// `node scripts/template-sync.mjs [--open] [--repo owner/name] [--ledger <path>]`.
 // Reads the ledger (default docs/template-sync.md) and prints the template's PRs merged on or after
 // its `Since:` date that have no ledger row and no `template-sync` issue here, oldest first.
-// Read-only (GET calls); `--open` is not built yet. Exit 0: the list, or up to date. Exit 1: any
-// error, as one line on stderr. Spec: docs/specs/template-sync.md. Node built-ins only.
+// Read-only (GET calls), unless `--open`: then it opens one `template-sync` issue here for each of
+// those PRs, printing each line once its issue exists. It needs that label, and stops without it.
+// Exit 0: the list, or up to date. Exit 1: any error, as one line on stderr.
+// Spec: docs/specs/template-sync.md. Node built-ins only.
 import { execFileSync, spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
 const STATUSES = ["ported", "adapted", "skipped", "pending"];
 const NAME = /^[\w.-]+\/[\w.-]+$/;
+const LABEL = "template-sync";
 
 function die(reason) {
   process.stderr.write(
@@ -78,10 +82,16 @@ function resolveRepo(flag) {
     : die("cannot find the repository: pass --repo owner/name");
 }
 
-function get(path) {
+// A GET, or a POST when `fields` are given. -f sends each value as written: no shell, and no
+// reading of files or types, as -F would. `missing` is the error for a 404.
+function api(path, { fields, missing } = {}) {
+  const post = fields
+    ? ["-X", "POST", ...fields.flatMap((field) => ["-f", field])]
+    : [];
   const options = { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 };
-  const r = spawnSync("gh", ["api", path], options);
+  const r = spawnSync("gh", ["api", path, ...post], options);
   if (r.error?.code === "ENOENT") die(`gh not found, cannot call ${path}`);
+  if (missing && r.status !== 0 && r.stderr?.includes("HTTP 404")) die(missing);
   if (r.status !== 0)
     die(`gh api ${path} failed: ${r.error?.message ?? r.stderr}`);
   try {
@@ -94,34 +104,49 @@ const expect = (ok, path) =>
   ok || die(`gh api ${path} returned an unexpected shape`);
 
 // Page by page, until a short page or one that `done` says is the last needed.
-function list(path, done = () => false) {
+// Every item must have the field `required`.
+function list(path, { done = () => false, required = "title" } = {}) {
   const items = [];
+  const join = path.includes("?") ? "&" : "?";
   for (let page = 1; ; page++) {
-    const url = `${path}&per_page=100&page=${page}`;
-    const batch = get(url);
-    expect(Array.isArray(batch) && batch.every((x) => x?.title != null), url);
+    const url = `${path}${join}per_page=100&page=${page}`;
+    const batch = api(url);
+    expect(
+      Array.isArray(batch) && batch.every((x) => x?.[required] != null),
+      url,
+    );
     items.push(...batch);
     if (batch.length < 100 || done(batch)) return items;
   }
 }
 
 const args = parseArgs(process.argv.slice(2));
-if (args.open) die("--open is not built yet");
 const { upstream, since, rows } = readLedger(args.ledger);
 const repo = resolveRepo(args.repo);
+// Without the label the next run could not find its own issues, so check before anything else.
+if (args.open)
+  api(`repos/${repo}/labels/${LABEL}`, {
+    missing: `no ${LABEL} label in ${repo}: run gh label create ${LABEL} --repo ${repo} --description "A template PR to port here"`,
+  });
 
 const template = `repos/${upstream}`;
-const branch = get(template)?.default_branch;
+const branch = api(template)?.default_branch;
 expect(typeof branch === "string", template);
 // Newest update first, and a merge is an update: after a page last updated wholly before
 // Since, no later page has a PR merged since.
 const pulls = list(
   `${template}/pulls?state=closed&base=${encodeURIComponent(branch)}&sort=updated&direction=desc`,
-  (batch) => batch.every((pr) => pr.updated_at?.slice(0, 10) < since),
+  {
+    done: (batch) => batch.every((pr) => pr.updated_at?.slice(0, 10) < since),
+  },
 );
-const issues = list(`repos/${repo}/issues?labels=template-sync&state=all`);
+// The issues endpoint also returns pull requests.
+const issues = list(`repos/${repo}/issues?labels=${LABEL}&state=all`).filter(
+  (i) => !i.pull_request,
+);
 
-const todo = pulls
+// A PR updated while the pages are read can be listed twice.
+const todo = [...new Map(pulls.map((pr) => [pr.number, pr])).values()]
   .filter((pr) => pr.merged_at?.slice(0, 10) >= since && !rows.has(pr.number))
   .filter(
     (pr) => !issues.some((i) => i.title.endsWith(`(${upstream}#${pr.number})`)),
@@ -130,9 +155,37 @@ const todo = pulls
     (a, b) => a.merged_at.localeCompare(b.merged_at) || a.number - b.number,
   );
 
-for (const pr of todo)
+const date = (pr) => pr.merged_at.slice(0, 10);
+const body = (pr, files) =>
+  [
+    `Template PR: ${pr.html_url}`,
+    `Merged: ${date(pr)}`,
+    "",
+    "Changed files:",
+    "",
+    ...files.map((file) => `- \`${file.filename}\``),
+    "",
+    "Port it with the port-template skill.",
+  ].join("\n");
+
+// Every PR's files are read before the first issue, so a failed read creates none.
+const files = args.open
+  ? todo.map((pr) =>
+      list(`${template}/pulls/${pr.number}/files`, { required: "filename" }),
+    )
+  : [];
+todo.forEach((pr, i) => {
+  if (args.open)
+    api(`repos/${repo}/issues`, {
+      fields: [
+        `title=Template sync: ${pr.title} (${upstream}#${pr.number})`,
+        `labels[]=${LABEL}`,
+        `body=${body(pr, files[i])}`,
+      ],
+    });
   process.stdout.write(
-    `- #${pr.number} ${pr.title} (merged ${pr.merged_at.slice(0, 10)}): ${pr.html_url}\n`,
+    `- #${pr.number} ${pr.title} (merged ${date(pr)}): ${pr.html_url}\n`,
   );
+});
 if (!todo.length)
   process.stdout.write(`template-sync: up to date with ${upstream}\n`);

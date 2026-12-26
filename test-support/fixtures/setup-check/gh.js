@@ -32,7 +32,19 @@ const params = new URLSearchParams(query);
 for (const arg of args)
   if (/^(page|per_page)=/.test(arg)) params.set(...arg.split("="));
 
-const body = JSON.parse(readFileSync(fixture, "utf8"))[path];
+// As gh does: -X or --method, else POST when a field or a body is given, else GET.
+let method;
+let hasBody = false;
+args.forEach((arg, i) => {
+  const given = /^(?:-X|--method(?==|$))=?(.*)$/.exec(arg);
+  if (given) method = (given[1] || args[i + 1])?.toUpperCase();
+  if (/^(-f|-F|--field|--raw-field|--input)/.test(arg)) hasBody = true;
+});
+method ??= hasBody ? "POST" : "GET";
+// A write has its own key, so it never gets the answer to a read.
+const key = method === "GET" ? path : `${method} ${path}`;
+
+const body = JSON.parse(readFileSync(fixture, "utf8"))[key];
 if (body === undefined) fail("gh: Not Found (HTTP 404)");
 if (body.http) fail(`gh: request failed (HTTP ${body.http})`);
 // A list is served like GitHub does: 30 a page unless asked, 100 at most.

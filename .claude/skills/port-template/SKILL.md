@@ -38,7 +38,7 @@ description: Use when a template-sync issue is open, or a human asks to port a c
    - `pending`: the port isn't finished, for example this PR ships only its spec.
 5. Keep to one template PR per port PR. A skip's row may ride along with a port, or have its own PR.
 6. Open the PR with `open-pr`. Its body has the lines `Template: <upstream>#<n>` and `Closes #<issue>`, and one more `Closes #<issue>` for each skip riding along. A PR that leaves the row `pending` has no `Closes #` line for it, so the issue stays open.
-7. As soon as the PR has a number, and before `open-pr` queues it, set the row's final status and `Port` in a second commit on the same branch. That is new content: follow `open-pr` again for the check, the review and the push. A row left `pending` by mistake is never listed again.
+7. For the PR that finishes the port: as soon as it has a number, and before `open-pr` queues it, set the row's final status and `Port` in a second commit on the same branch. That is new content: follow `open-pr` again for the check, the review and the push. A row left `pending` by mistake is never listed again.
 
 ## Never
 
