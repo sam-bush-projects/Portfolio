@@ -177,3 +177,75 @@ It must print `blocked` after `wget: download timed out`; any other error means 
 ```bash
 kubectl delete namespace netpol-check
 ```
+
+## Network policies
+
+`k8s/networkpolicy.yaml` denies all traffic in `portfolio` except the flows the site needs.
+
+### Before you merge
+
+These checks only read. Stop if a result differs:
+
+```bash
+kubectl auth can-i create networkpolicies -n portfolio --as=system:serviceaccount:portfolio:github-deploy
+kubectl -n portfolio get pods --show-labels
+kubectl -n portfolio get networkpolicy
+kubectl -n traefik get pods -o wide --show-labels
+kubectl get nodes -o wide
+kubectl -n kube-system get pods -l k8s-app=kube-dns
+kubectl -n kube-system get daemonsets
+```
+
+- The first prints `yes`. If not, the deploy fails: do "Apply" above first.
+- Every pod in `portfolio` has `app=frontend`, `backend`, `postgres` or `cloudflared`.
+- `portfolio` has no policy yet.
+- The Traefik pods have the label `app.kubernetes.io/name=traefik`, and their addresses are pod-network addresses, not a node's.
+- The DNS pods are listed.
+- No DaemonSet is a node-local DNS cache, such as `node-local-dns`.
+
+### After the merge
+
+Merging puts the policies live at once. The deploy checks the frontend, backend and database, but not the tunnel.
+
+Once the deploy is green, list the policies. There are five: four `allow-` ones and `default-deny`.
+
+```bash
+kubectl -n portfolio get networkpolicy
+```
+
+The first command is the control and must print `reachable`. The second must print `blocked`:
+
+```bash
+kubectl -n portfolio exec deploy/frontend -- nc -z -w 3 backend 8080 && echo reachable || echo blocked
+kubectl -n portfolio exec deploy/frontend -- nc -z -w 3 postgres 5432 && echo reachable || echo blocked
+```
+
+Check both sites and the LAN address. The blog requests return the 11 posts:
+
+```bash
+lan=$(kubectl -n portfolio get service frontend-lan -o jsonpath='{.status.loadBalancer.ingress[0].ip}')
+curl -s https://samuelbush.me/api/blog
+curl -fsS https://jobs.samuelbush.me/healthz
+curl -s "http://$lan/api/blog"
+```
+
+Open tunnel connections can outlast a new policy. Restart `cloudflared` to prove that new ones work, then check both sites again:
+
+```bash
+kubectl -n portfolio rollout restart deployment/cloudflared
+kubectl -n portfolio rollout status deployment/cloudflared --timeout=180s
+curl -s https://samuelbush.me/api/blog
+curl -fsS https://jobs.samuelbush.me/healthz
+```
+
+### Undo
+
+**Only if a site is down. This is not part of the steps above.**
+
+It needs your admin login, because the deploy Role can't delete:
+
+```bash
+kubectl -n portfolio delete networkpolicy --all
+```
+
+Then revert the PR, or the next deploy applies the policies again.

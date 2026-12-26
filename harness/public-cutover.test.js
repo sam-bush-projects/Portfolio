@@ -68,13 +68,14 @@ describe("public-cutover", () => {
     }
   });
 
-  it("AC-3: the kustomization lists the five manifest files", () => {
+  it("AC-3: the kustomization lists the six manifest files", () => {
     const kustomization = readYaml("k8s/kustomization.yaml");
     assert.deepEqual([...(kustomization.resources ?? [])].sort(), [
       "backend.yaml",
       "cloudflared.yaml",
       "frontend.yaml",
       "ingress.yaml",
+      "networkpolicy.yaml",
       "postgres.yaml",
     ]);
   });
