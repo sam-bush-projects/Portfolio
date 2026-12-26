@@ -57,7 +57,10 @@ function section(markdown, heading) {
   return (end === -1 ? rest : rest.slice(0, end)).join("\n");
 }
 
-/** Rows of the first Markdown table in `text`, as objects keyed by header. */
+/**
+ * Rows of the first Markdown table in `text`, as objects keyed by header. `\|`
+ * is a pipe inside a cell, not a cell border.
+ */
 function table(text) {
   const rows = text
     .split("\n")
@@ -65,9 +68,9 @@ function table(text) {
     .map((line) =>
       line
         .trim()
-        .replace(/^\||\|$/g, "")
-        .split("|")
-        .map((cell) => cell.trim()),
+        .replace(/^\||(?<!\\)\|$/g, "")
+        .split(/(?<!\\)\|/)
+        .map((cell) => cell.replaceAll("\\|", "|").trim()),
     );
   if (rows.length < 2) return [];
   const [header, , ...body] = rows;

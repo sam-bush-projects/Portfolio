@@ -5,7 +5,7 @@ Every feature and harness layer starts as a spec. Its acceptance criteria become
 ## Workflow
 
 1. Copy [\_template.md](_template.md) to `docs/specs/<slug>.md` (lowercase, hyphenated), with `status: draft`.
-2. Draft it. Every open question gets a default answer.
+2. Draft it. Every open question gets a default answer and an options table ([evidence.md](../evidence.md)); `checkSpecEvidence()` in `harness/spec-evidence.js` checks it in `npm run check`.
 3. A human approves it. Set `status: approved` and add a dated line under Decisions. Add the spec to the index below in slug order, on one line with no padding, so that two PRs that each add a spec rarely conflict.
 4. Write failing tests, one per criterion (see Test naming), and show that they fail.
 5. Implement until `npm run check` passes.
@@ -77,7 +77,7 @@ Put a spec's tests in `describe("<spec-slug>")`, with each test named `it("AC-n:
 | [context-budget](context-budget.md) | harness | root | implemented |
 | [cross-pr-conflicts](cross-pr-conflicts.md) | harness | root | implemented |
 | [desktop-look](desktop-look.md) | feature | root, frontend | implemented |
-| [evidence-based-recommendations](evidence-based-recommendations.md) | harness | root | approved (AC-1 to AC-7 pending) |
+| [evidence-based-recommendations](evidence-based-recommendations.md) | harness | root | approved (AC-5 to AC-7 pending) |
 | [fast-feedback](fast-feedback.md) | harness | root, frontend, backend | implemented |
 | [frontend-image](frontend-image.md) | feature | root, frontend | implemented |
 | [grill-me](grill-me.md) | harness | root | implemented |
