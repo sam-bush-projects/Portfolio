@@ -134,7 +134,7 @@ describe("evidence-based-recommendations", () => {
     assert.ok("evidence-date" in helpers.frontmatter(template));
     assert.match(
       section(template, "Open questions").replace(/ +/g, " "),
-      /\| Option \| Basis \| Evidence \| Source \|/,
+      tableHeader,
     );
   });
 
@@ -144,6 +144,7 @@ describe("evidence-based-recommendations", () => {
     assert.equal(readLimit(agents, limitName), 12);
   });
 
+  const judgmentOnly = /recommended option is `judgment` only/;
   // prettier-ignore
   const asks = [
     ["AC-5: write-spec shows the options table, in its report too", ".claude/skills/write-spec/SKILL.md", ["Steps", "Report"]],
@@ -152,19 +153,26 @@ describe("evidence-based-recommendations", () => {
   ];
   for (const [name, file, headings] of asks) {
     it(name, () => {
-      const parts = headings.map((h) => flat(section(readText(file), h)));
-      assert.match(parts[0], /docs\/evidence\.md/);
-      for (const part of parts) {
-        assert.match(part, /\b(options|the) table\b/);
+      const [steps, ...report] = headings.map((h) =>
+        flat(section(readText(file), h)),
+      );
+      assert.match(steps, /options (in )?the table from `docs\/evidence\.md`/);
+      assert.match(
+        steps,
+        new RegExp(`${judgmentOnly.source}, say \`[^\`]*it is judgment`),
+      );
+      for (const part of report) {
+        assert.match(part, /\boptions table\b/);
         assert.match(part, /it is judgment/);
+        assert.match(part, judgmentOnly);
       }
     });
   }
 
   it("AC-5: the planner's report has the table under its questions", () => {
     const report = section(readText(".claude/agents/planner.md"), "Report");
-    const [, after] = report.split("Questions for the main session:");
-    assert.match(flat(after.split("```")[0]), tableHeader);
+    const [, questions] = report.split("Questions for the main session:");
+    assert.match(flat(questions.split("```")[0]), tableHeader);
   });
 
   it("AC-6: the reviewer's blocking and should-fix lines name a Basis", () => {
