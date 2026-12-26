@@ -40,7 +40,7 @@ test-support/    network guard, cleanEnv(), shared fixtures
 scripts/         check runner, hook installer, conflict autofix, the commands above
 docs/            specs/ (one per feature or harness layer), briefs/ (from grill-me), handoffs/ (one per spec being built), testing.md, setup.md (human-only steps), cluster-access.md, template-sync.md (template ledger)
 docs/retros/     monthly retros and the lessons log
-.githooks/       tracked git hooks (pre-commit runs npm run check)
+.githooks/       tracked git hooks (pre-commit runs npm run check; commit-msg checks the subject)
 .claude/         agents, skills, hooks, and rules/ (detail that loads with matching files)
 .github/         CI workflows, CODEOWNERS, rulesets/, dependabot, Copilot pointer files
 nginx/, k8s/     frontend image's config; Kustomize manifests for namespace portfolio
@@ -62,7 +62,7 @@ docker-compose.yml, compose.test.yml, compose.smoke.yml  local images; test Post
 - **Tests:** pick the lowest tier that proves the criterion ([docs/testing.md](docs/testing.md)). Tests never reach live services. Each spec's tests are named `describe("<spec-slug>")` with `it("AC-n: …")`, so `grep "AC-3:"` finds the proof.
 - **Slices:** One slice per PR. See Slice rules in [docs/specs/README.md](docs/specs/README.md).
 - **Branches:** start every task from the latest `master` (`git fetch origin master`, then branch from `origin/master`).
-- **Commits:** a short prefix such as `feat:`, `fix:`, `chore(deps):` or `docs:`. See Guardrails for how to commit.
+- **Commits:** `<type>(<scope>): <summary>`, such as `fix: typo`; PR titles too. Rule: `scripts/commit-subject.mjs`. See Guardrails for how to commit.
 
 ## Definition of done
 
