@@ -1,5 +1,5 @@
 ---
-status: approved
+status: implemented
 phase: harness
 packages: [root]
 evidence-date: 2026-12-26
@@ -134,4 +134,6 @@ One slice per template PR, as `port-template` asks. This spec and its build plan
 
 ## Results
 
-None yet.
+- AC-1 to AC-4: pass. `harness/evidence.test.js` ([#310](https://github.com/sam-bush-projects/Portfolio/pull/310)).
+- AC-5, AC-6: pass. `harness/evidence.test.js` ([#312](https://github.com/sam-bush-projects/Portfolio/pull/312)).
+- AC-7: pass. `harness/evidence.test.js` (slice 3). No retro so far names a measure, so the next one writes "None" under Data and names the first ones.

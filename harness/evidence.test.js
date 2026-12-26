@@ -201,4 +201,58 @@ describe("evidence-based-recommendations", () => {
     assert.match(step, /default[^.]*\(recommended\)/i);
     assert.match(step, /Should-fix/i);
   });
+
+  const retroTemplate = (heading) =>
+    section(readText("docs/retros/_template.md"), heading);
+  const previousRetro = /\b(previous|last)\b[^.]*\bretro\b/i;
+
+  it("AC-7: the retro template tables each lesson's measure and this month's value", () => {
+    const lessons = flat(retroTemplate("Lessons"));
+    assert.match(lessons, /\| Lesson \| Measure \| This month \|/);
+    assert.match(lessons, /retro:collect/, "the measure is a collector column");
+    assert.match(lessons, /no column measures this/);
+  });
+
+  it("AC-7: the retro template's Data compares each measure with the previous retro", () => {
+    const data = retroTemplate("Data");
+    assert.match(
+      flat(data),
+      /\| Lesson \| Measure \| Value then \| Value now \|/,
+    );
+    const prose = data.split("\n").filter((line) => !/^\s*\|/.test(line));
+    const found = flat(prose.join("\n"))
+      .split(/(?<=\.) /)
+      .some(
+        (sentence) =>
+          /\bcompare/i.test(sentence) &&
+          /\bmeasure/i.test(sentence) &&
+          previousRetro.test(sentence),
+      );
+    assert.ok(found, "a Data sentence compares each measure with the last one");
+  });
+
+  const retroStep = (wanted) => {
+    const skill = readText(".claude/skills/retro/SKILL.md");
+    const steps = section(skill, "Steps")
+      .split(/^(?=\d+\. )/m)
+      .map(flat);
+    return steps.some((step) => wanted.every((part) => part.test(step)));
+  };
+
+  it("AC-7: a retro step names each lesson's column and its value this month", () => {
+    const wanted = [
+      /\blesson/i,
+      /retro:collect/,
+      /\bcolumn\b/i,
+      /\bvalue\b/i,
+      /\bthis month\b/i,
+      /no column measures this/,
+    ];
+    assert.ok(retroStep(wanted), "one Steps item names the measure");
+  });
+
+  it("AC-7: a retro step compares the measures with the previous retro's values", () => {
+    const wanted = [/\bcompare/i, previousRetro, /\bmeasure/i, /\bvalue/i];
+    assert.ok(retroStep(wanted), "one Steps item compares the measures");
+  });
 });
