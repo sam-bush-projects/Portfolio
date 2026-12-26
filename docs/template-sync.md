@@ -85,3 +85,4 @@ Since: 2026-12-13
 | #101        | adapted | #265 |                                                                                 |
 | #102        | skipped |      | The gaps were found in PR 254 here, which already closes them.                  |
 | #103        | adapted | #262 |                                                                                 |
+| #104        | pending |      | Its retro and the `retro-collect-accuracy` spec are the template's own.         |

@@ -17,6 +17,7 @@ Spec: [test-pyramid](specs/test-pyramid.md).
 
 - **No live services.** Unit tests load the network guard (`test-support/network-guard.cjs`): a connection to any host other than loopback throws `network-guard: blocked connection to <host>:<port>`. E2E tests import `test` and `expect` from `playwright/fixtures.ts`, which aborts every non-loopback request and fails the test. No test reads `backend/.env`.
 - **Name tests after criteria:** `describe("<spec-slug>")` with `it("AC-n: …")`.
+- **Test what a guard lets through.** Code that refuses or filters (a hook, the network guard, an input check) needs a test for what it must let through, as well as for what it must refuse. A guard that refuses everything passes every refusal test. Use an ordinary, real-world value in the "lets through" test.
 - **Mock at the edge.** Frontend unit tests stub `fetch`. E2E tests answer `/api/blog` from the fixture. Backend unit tests pass a fake `db` to `createApp(db)`. Integration tests pass a real `pg` client.
 - **Shared fixtures** live in `test-support/fixtures/`. `blog-posts.json` (13 posts, so 3 pages at 6 per page) is used by Vitest, Playwright and the integration seed. Its integrity test runs in the check.
 - **Spawning git or repo scripts?** Pass `env: cleanEnv()` (`test-support/clean-env.cjs`). Git exports `GIT_DIR` and `GIT_INDEX_FILE` to hooks, and CI sets `GITHUB_*` event variables. Inherited, they make a test's temporary repo act on the real one.
