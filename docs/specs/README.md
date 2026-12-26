@@ -87,6 +87,7 @@ Put a spec's tests in `describe("<spec-slug>")`, with each test named `it("AC-n:
 | [lan-address](lan-address.md) | feature | root | implemented |
 | [learning-loop](learning-loop.md) | harness | root | implemented |
 | [merge-master-before-push](merge-master-before-push.md) | harness | root | approved (AC-5 pending after merge) |
+| [model-selection](model-selection.md) | harness | root | implemented |
 | [pr-hygiene](pr-hygiene.md) | harness | root | approved (AC-5 pending after merge) |
 | [pr-loop](pr-loop.md) | harness | root | implemented |
 | [pre-push-review](pre-push-review.md) | harness | root | approved (AC-10 pending after merge) |
@@ -99,7 +100,7 @@ Put a spec's tests in `describe("<spec-slug>")`, with each test named `it("AC-n:
 | [skills](skills.md) | harness | root | implemented |
 | [specs-first](specs-first.md) | harness | root | implemented |
 | [subagents](subagents.md) | harness | root | implemented |
-| [tailscale-oidc](tailscale-oidc.md) | feature | root | approved (AC-4, AC-5 pending after merge) |
+| [tailscale-oidc](tailscale-oidc.md) | feature | root | implemented |
 | [template-sync](template-sync.md) | harness | root | approved |
 | [test-pyramid](test-pyramid.md) | harness | root, frontend, backend | implemented |
 | [vertical-slices](vertical-slices.md) | harness | root | implemented |
