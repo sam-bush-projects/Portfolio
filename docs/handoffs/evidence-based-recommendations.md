@@ -70,11 +70,11 @@ The planner asked nothing that changes the spec. "Where set" for the new Limits 
 
 ## Slices
 
-| #   | State       | Branch                                   | PR  |
-| --- | ----------- | ---------------------------------------- | --- |
-| 1   | in review   | `claude/evidence-slice-1-17983153966457` |     |
-| 2   | not started |                                          |     |
-| 3   | not started |                                          |     |
+| #   | State       | Branch                                   | PR   |
+| --- | ----------- | ---------------------------------------- | ---- |
+| 1   | in review   | `claude/evidence-slice-1-17983153966457` | #310 |
+| 2   | not started |                                          |      |
+| 3   | not started |                                          |      |
 
 ## Next session
 

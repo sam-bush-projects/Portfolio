@@ -41,7 +41,7 @@ A spec with no open questions writes `None open.`, with or without a bullet.
 
 ## What the check covers
 
-`npm run check` runs `harness/spec-evidence.js` on each spec's open questions: the table and its columns, one `(recommended)` row, known labels, the source each label needs, and the age of trend sources. Questions in another form (numbered, or plain text that doesn't start with "None") fail.
+`npm run check` runs `harness/spec-evidence.js` on each spec's open questions: the table and its columns, one `(recommended)` row, known labels, the source each label needs, and the age of trend sources. Questions in another form (numbered, or only plain text) fail. Text above the first bullet is not checked.
 
 - It reaches no live service, so it can't tell that a link loads or says what the row claims.
 - Older specs are exempt by name (`LEGACY_NO_EVIDENCE`) until next changed.

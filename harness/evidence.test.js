@@ -66,6 +66,7 @@ const cases = [
   ["AC-1: another table header", "| Basis ", "| Why ", missing],
   ["AC-1: None open. needs no date", all, asked("None open."), []],
   ["AC-1: - None open. needs no date", all, asked("- None open."), []],
+  ["AC-1: None open. below the guide text", all, asked("Say what it rests on.\n\nNone open."), []],
   ["AC-1: a numbered question", all, dated("1. Which cap?"), missing],
   ["AC-1: a starred question", all, dated("* Which cap?"), missing],
   ["AC-1: a plain-text question", all, dated("Which cap?"), missing],

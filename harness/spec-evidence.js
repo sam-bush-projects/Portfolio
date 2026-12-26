@@ -56,11 +56,11 @@ const ITEM = /^(?:[-*+]|\d+\.) /;
  */
 function openQuestions(text) {
   const lines = (section(text, "Open questions") ?? "").trim().split("\n");
-  const items = lines.filter((line) => ITEM.test(line)).length;
-  const none = /^(?:- )?None\b/.test(lines[0]);
-  // "- None" is itself an item; a bare "None" is not.
-  if (none && items === (ITEM.test(lines[0]) ? 1 : 0)) return [];
-  if (items === 0) return lines[0] === "" ? [] : [lines];
+  const isNone = (line) => /^(?:- )?None\b/.test(line);
+  const items = lines.filter((line) => ITEM.test(line) && !isNone(line));
+  // The template's guide text may still stand above "None open."
+  if (items.length === 0 && lines.some(isNone)) return [];
+  if (items.length === 0) return lines[0] === "" ? [] : [lines];
   const questions = [];
   for (const line of lines) {
     if (ITEM.test(line)) questions.push([line]);
