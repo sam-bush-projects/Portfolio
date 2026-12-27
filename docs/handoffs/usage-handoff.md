@@ -51,7 +51,7 @@ Reviewed 2026-12-26 by the main session. A port of ai-bootstrap's `usage-handoff
 | 2   | merged    | claude/project-thread-f26dn4 | #326 |
 | 3   | merged    | claude/project-thread-jp0r5d | #327 |
 | 4   | merged    | claude/project-thread-isyh0i | #328 |
-| 5   | in review | claude/project-thread-5px9nl |      |
+| 5   | in review | claude/project-thread-5px9nl | #330 |
 
 ## Next session
 
@@ -67,5 +67,5 @@ Lessons:
 
 - The PR that records AC-6 sets the spec to `implemented`, updates the index row and deletes this handoff, all together.
 - `AGENTS.md` is at 17,983 of 18,000 bytes and 198 lines (the limit is under 200), so an addition has to make its room first.
-- `session-per-slice` stays open for its own AC-6, which needs a spec whose slices were each built from only the start line; the slices of this spec may serve as that evidence. Its text on finished handoffs is corrected in a PR of its own, because a PR may touch one spec.
+- `session-per-slice` stays open for its own AC-6, which needs a spec whose slices were each built from only the start line; the slices of this spec may serve as that evidence. Its spec still says a finished handoff stays as the record, and its AC-1 still names its own handoff. Both need correcting in a PR of their own, because a PR may touch one spec.
 - The guard step in `.github/workflows/pr-conflicts.yml` is dead code since `cross-pr-conflicts` slice 2 merged. `harness/spec-evidence.js` and `harness/spec-slices.js` list the spec files the same way. Both are follow-ups from deleted handoffs, not part of this spec.

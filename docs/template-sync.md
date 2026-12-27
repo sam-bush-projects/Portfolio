@@ -103,7 +103,7 @@ Since: 2026-12-13
 | #119        | adapted | #328 | `usage-handoff` slice 4.                                                        |
 | #120        | adapted | #320 | `review-verdicts` fix: the parser again, with its AC-6 and AC-7 tests.          |
 | #121        | adapted | #328 | `usage-handoff` slice 4: the workflow step.                                     |
-| #124        | pending |      | `usage-handoff`: the check is in slice 4, the rest comes with slice 5.          |
+| #124        | adapted | #330 | `usage-handoff` slice 5; the check on finished handoffs is in slice 4 (#328).   |
 | #126        | adapted | #321 | `approval-rules` fix: `open-pr` step 16 reads the comments on the PR.           |
 | #127        | skipped |      | The harness tests here use `node:test`, which has no time limit by default.     |
 | #128        | adapted | #323 | `evidence-based-recommendations` fix: what may stand above `None open.`         |
