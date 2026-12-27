@@ -48,7 +48,8 @@ const HTML_BLOCKS = [
     /^ {0,3}<(?:script|pre|style|textarea)(?:[ \v\f>]|$)/i,
     /<\/(?:script|pre|style|textarea)>/i,
   ],
-  [/^ {0,3}<!--/, /-->/],
+  // Only `-->` ends the block, although `--!>` ends the comment itself (`commentEnd`).
+  [/^ {0,3}<!--/, { test: (text) => text.includes("-->") }],
   [/^ {0,3}<\?/, /\?>/],
   [/^ {0,3}<![A-Z]/, />/],
   [/^ {0,3}<!\[CDATA\[/i, /\]\]>/],
@@ -74,6 +75,15 @@ const expandTabs = (line) =>
     )
     .join("");
 
+// Where the text after a comment starts, or -1 if the comment goes on. `start`: where its content
+// starts. The HTML standard ends a comment at `--!>` too, and reads `<!-->` as a whole comment.
+function commentEnd(text, start) {
+  const plain = text.indexOf("-->", Math.max(start - 2, 0));
+  const bang = text.indexOf("--!>", start);
+  if (bang >= 0 && (plain < 0 || bang < plain)) return bang + 4;
+  return plain < 0 ? -1 : plain + 3;
+}
+
 // The Markdown text without its comments. Comment marks in inline code are text, and so is a
 // comment that does not end on its line.
 function withoutComments(text) {
@@ -81,11 +91,10 @@ function withoutComments(text) {
   let from = 0;
   for (const { 0: mark, index } of text.matchAll(INLINE_CODE_OR_COMMENT)) {
     if (mark !== "<!--" || index < from) continue;
-    // From the first `-`: `<!-->` is a whole comment.
-    const end = text.indexOf("-->", index + 2);
-    if (end < 0) break;
+    // Markdown itself needs a `-->`.
+    if (!text.includes("-->", index + 2)) break;
     shown += text.slice(from, index);
-    from = end + 3;
+    from = commentEnd(text, index + 4);
   }
   return shown + text.slice(from);
 }
@@ -121,7 +130,7 @@ function placeAfter(place, char) {
 
 // The tags that GitHub shows as text.
 const TAG_AS_TEXT =
-  /^<\/?(?:iframe|noembed|noframes|plaintext|script|style|textarea|title|xmp)(?:[ \v\f>]|\/>|$)/i;
+  /^<\/?(?:iframe|noembed|noframes|plaintext|script|style|textarea|title|xmp)(?:[ \t\v\f>]|\/>|$)/i;
 
 // The text a line of HTML shows, without tags and comments, whether its last comment is still open,
 // and where the line leaves the reader. In a tag, `<!--` is not a comment.
@@ -132,10 +141,9 @@ function readHtml(text, place) {
     const char = text.charAt(i);
     const start = place === "text" && char === "<" ? text.slice(i, i + 13) : "";
     if (start.startsWith("<!--")) {
-      // From the first `-`: `<!-->` is a whole comment.
-      const end = text.indexOf("-->", i + 2);
+      const end = commentEnd(text, i + 4);
       if (end < 0) return { shown, open: true, place };
-      i = end + 2;
+      i = end - 1;
       continue;
     }
     if (place !== "text") place = placeAfter(place, char);
@@ -268,13 +276,13 @@ function commandsRun(body) {
         containers = [...containers.slice(0, depth), ...start.containers];
     }
     if (comment) {
-      const end = line.indexOf("-->");
+      const end = commentEnd(line, 0);
       if (end >= 0)
         ({
           shown: line,
           open: comment,
           place,
-        } = readHtml(line.slice(end + 3), place));
+        } = readHtml(line.slice(end), place));
       else line = "";
     } else if (code) {
       line = "";

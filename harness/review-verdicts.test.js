@@ -231,6 +231,7 @@ const passing = {
   "a comment in a list item's quote hides a second line": [
     cmds(...PASS, "", "- > <!--", BLOCKED, "-->"),
   ],
+  "a --!> ends a comment before the verdicts": [cmds("<!-- a --!>", ...PASS)],
   "a comment in <div align> hides a second line": [
     cmds(...PASS, "", '<div align="center">', "<!--", BLOCKED, "-->", "</div>"),
   ],
@@ -299,6 +300,10 @@ const failing = {
   ],
   "lines after a > in a comment in <div>": [
     cmds("<div>", "<!-- >", ...PASS),
+    BOTH,
+  ],
+  "lines in a comment that starts with !>": [
+    cmds("<!--!>", ...PASS, "-->"),
     BOTH,
   ],
   "lines in <!X": [cmds("<!X", "", ...PASS), BOTH],
@@ -461,6 +466,10 @@ const notHiding = {
   "<!-- in <? ?>": ["<? <!-- ?>", ""],
   "<div and a no-break space": ["", "<div\u00a0>", "x <!--"],
   "<!x in lower case": ["", "<!x", "x <!--"],
+  "a comment that --!> ends": ["<!-- a --!>", ""],
+  "a comment that --!> ends in <div>": ["<div>", "<!-- a", "--!>", ""],
+  "a comment that --!> ends, then a fence": ["<!-- a --!>", "```"],
+  "a comment mark and --!> with no -->": ["", "x <!-- a --!>"],
   "text like a heading right under <details>": ["<details>", "## Risks"],
   "a fence under a list item's unindented line": ["- x", "y", "  ```", "z"],
 };
@@ -655,6 +664,7 @@ describe("review-verdicts", () => {
     "- Security  review : blocked",
     "- Security review\\: blocked",
     "- <Security review: 2 blocked>",
+    "x <!-- a --!> Security review: blocked -->",
     "- if a <b, Security review: blocked, c> d",
     "- `<T` Security review: blocked `>`",
   ]) {
