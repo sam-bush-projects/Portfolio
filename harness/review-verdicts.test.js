@@ -232,6 +232,9 @@ const passing = {
     cmds(...PASS, "", "- > <!--", BLOCKED, "-->"),
   ],
   "a --!> ends a comment before the verdicts": [cmds("<!-- a --!>", ...PASS)],
+  "a tag's title is left open below the verdicts": [
+    cmds(...PASS, "", '<div title="', "", "x"),
+  ],
   "a comment in <div align> hides a second line": [
     cmds(...PASS, "", '<div align="center">', "<!--", BLOCKED, "-->", "</div>"),
   ],
@@ -304,6 +307,24 @@ const failing = {
   ],
   "lines in a comment that starts with !>": [
     cmds("<!--!>", ...PASS, "-->"),
+    BOTH,
+  ],
+  "lines after a --> that is text, as the comment outlived <details>": [
+    cmds("<details>", "<!--", "", "x -->", "", ...PASS),
+    BOTH,
+  ],
+  "lines after a tag and a --> that is text, as the comment outlived <details>":
+    [cmds("<details>", "<!--", "", "<b>x</b> y -->", "", ...PASS), BOTH],
+  "lines after a --> that is text, as the comment outlived its bullet": [
+    cmds("- <!--", "", "x --!>", "", ...PASS),
+    BOTH,
+  ],
+  "lines after a --> in code, as the comment outlived <details>": [
+    cmds("<details>", "<!--", "", "```", "<b> -->", "```", ...PASS),
+    BOTH,
+  ],
+  "lines in a comment after a title left open": [
+    cmds('<div title="', "", "x", "", "<!--", ...PASS, "-->"),
     BOTH,
   ],
   "lines in <!X": [cmds("<!X", "", ...PASS), BOTH],
@@ -470,6 +491,35 @@ const notHiding = {
   "a comment that --!> ends in <div>": ["<div>", "<!-- a", "--!>", ""],
   "a comment that --!> ends, then a fence": ["<!-- a --!>", "```"],
   "a comment mark and --!> with no -->": ["", "x <!-- a --!>"],
+  "a comment that outlived <details>, then <div>": [
+    "<details>",
+    "<!--",
+    "",
+    "<div>",
+    "-->",
+  ],
+  "a comment that outlived <details>, then --> in a tag": [
+    "<details>",
+    "<!--",
+    "",
+    'x <b title="-->">',
+    "",
+  ],
+  "a comment that outlived <details>, then --> in a tag that spans lines": [
+    "<details>",
+    "<!--",
+    "",
+    'x <b title="',
+    '-->">',
+    "",
+  ],
+  "a comment that outlived <details>, then a second mark": [
+    "<details>",
+    "<!--",
+    "",
+    "x <!-- a --> <!--",
+    "",
+  ],
   "text like a heading right under <details>": ["<details>", "## Risks"],
   "a fence under a list item's unindented line": ["- x", "y", "  ```", "z"],
 };
@@ -664,6 +714,16 @@ describe("review-verdicts", () => {
     "- Security  review : blocked",
     "- Security review\\: blocked",
     "- <Security review: 2 blocked>",
+    "- Security <?x?>review: blocked",
+    "- Security <![CDATA[x]]>review: blocked",
+    "- Security <!X y>review: blocked",
+    "- Security <b a=x'>review</b>: blocked",
+    "x \\<!-- Security review: blocked -->",
+    'x <b title="<!--">Security review: blocked</b> -->',
+    "- a <b && `c > <!-- d` Security review: blocked -->",
+    "- if a <b, ` > <!-- ` Security review: blocked -->",
+    'x <!-- <b a="--> ` "> <!-- ` Security review: blocked -->',
+    "x <!-- ` --> `<!-- Security review: blocked -->`",
     "x <!-- a --!> Security review: blocked -->",
     "- if a <b, Security review: blocked, c> d",
     "- `<T` Security review: blocked `>`",
