@@ -92,8 +92,8 @@ Since: 2026-12-13
 | #108        | adapted | #311 | `commit-conventions` slice 1. The retro flag it changes already works here.     |
 | #109        | adapted | #317 | `commit-conventions` slice 2. The check is not required here.                   |
 | #110        | skipped |      | It names `pr-title` as a required check; here it is not required.               |
-| #111        | pending |      | `usage-handoff` slice 1.                                                        |
-| #114        | pending |      | `usage-handoff` slice 1.                                                        |
+| #111        | adapted | #324 | `usage-handoff` slice 1.                                                        |
+| #114        | adapted | #324 | `usage-handoff` slice 1. A wording fix to the same hook.                        |
 | #115        | adapted | #310 | `evidence-based-recommendations` slice 1.                                       |
 | #116        | adapted | #312 | `evidence-based-recommendations` slice 2.                                       |
 | #117        | adapted | #314 | `evidence-based-recommendations` slice 3.                                       |

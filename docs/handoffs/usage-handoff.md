@@ -32,7 +32,7 @@ Reviewed 2026-12-26 by the main session. A port of ai-bootstrap's `usage-handoff
 ### Slice 4 (AC-9; template 119, 121, part of 124)
 
 - `harness/handoffs.js`: a finished spec returns only `spec is <status>; delete this handoff`.
-- Read the five finished handoffs in full, delete them, and move open follow-ups to the PR's Risks: the dead guard step in `pr-conflicts.yml`, and the file listing that `spec-evidence.js` and `spec-slices.js` repeat.
+- List the finished handoffs again: the spec names five, but `about-bio.md` and `projects-in-progress.md` have finished since (seven, about 350 lines, so watch the 600 cap). Read them in full, delete them, and move open follow-ups to the PR's Risks: the dead guard step in `pr-conflicts.yml`, and the file listing that `spec-evidence.js` and `spec-slices.js` repeat.
 - `docs/specs/README.md`, workflow step 6: the same PR deletes the handoff.
 - `harness/session-per-slice.test.js` AC-1: drop the check that this spec's own handoff exists. Sam agreed on 2026-12-26 (Decisions in the spec); it clashes with AC-9 once `session-per-slice` is `implemented`.
 
@@ -43,13 +43,13 @@ Reviewed 2026-12-26 by the main session. A port of ai-bootstrap's `usage-handoff
 
 ## Slices
 
-| #   | State       | Branch                       | PR  |
-| --- | ----------- | ---------------------------- | --- |
-| 1   | in review   | claude/project-thread-ikuobu |     |
-| 2   | not started |                              |     |
-| 3   | not started |                              |     |
-| 4   | not started |                              |     |
-| 5   | not started |                              |     |
+| #   | State       | Branch                       | PR   |
+| --- | ----------- | ---------------------------- | ---- |
+| 1   | in review   | claude/project-thread-ikuobu | #324 |
+| 2   | not started |                              |      |
+| 3   | not started |                              |      |
+| 4   | not started |                              |      |
+| 5   | not started |                              |      |
 
 ## Next session
 
