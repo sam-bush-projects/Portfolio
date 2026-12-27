@@ -720,6 +720,8 @@ describe("review-verdicts", () => {
     "- Security <b a=x'>review</b>: blocked",
     "x \\<!-- Security review: blocked -->",
     'x <b title="<!--">Security review: blocked</b> -->',
+    "- a <b && `c > <!-- d` Security review: blocked -->",
+    "- if a <b, ` > <!-- ` Security review: blocked -->",
     "x <!-- a --!> Security review: blocked -->",
     "- if a <b, Security review: blocked, c> d",
     "- `<T` Security review: blocked `>`",

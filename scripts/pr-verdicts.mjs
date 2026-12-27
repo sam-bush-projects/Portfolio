@@ -56,17 +56,21 @@ const HTML_BLOCKS = [
   [/^ {0,3}<!\[CDATA\[/i, "]]>"],
   [new RegExp(`^ {0,3}</?(?:${TAG_NAMES})(?:[ \\v\\f]|/?>|$)`, "i"), BLANK],
 ];
+// A whole tag, as Markdown reads one: `<b, c>` is text.
+const TAG =
+  /<(?:\/[a-z][a-z\d-]*[ \v\f]*|[a-z][a-z\d-]*(?:[ \v\f]+[a-z_:][\w:.-]*(?:[ \v\f]*=[ \v\f]*(?:[^ \v\f"'=<>`]+|'[^']*'|"[^"]*"))?)*[ \v\f]*\/?)>/i;
 // Any other tag alone on its line starts one too, up to a blank line, but not in a paragraph.
-const LONE_TAG =
-  /^ {0,3}<(?:\/[a-z][a-z\d-]*[ \v\f]*|[a-z][a-z\d-]*(?:[ \v\f]+[a-z_:][\w:.-]*(?:[ \v\f]*=[ \v\f]*(?:[^ \v\f"'=<>`]+|'[^']*'|"[^"]*"))?)*[ \v\f]*\/?)>[ \v\f]*$/i;
+const LONE_TAG = new RegExp(`^ {0,3}${TAG.source}[ \\v\\f]*$`, "i");
 // `---`, `* * *`: a line across the page, not list items.
 const RULE = /^ {0,3}([-*_])(?: *\1){2,} *$/;
 const HEADING = /^ {0,3}#{1,6}(?: |$)/;
 // Right under a paragraph, this makes it a heading.
 const UNDERLINE = /^ {0,3}(?:=+|-+) *$/;
 // A comment mark, or what can hold one as text: an escape, inline code or a tag.
-const INLINE =
-  /\\.|(?<!`)(?<ticks>`+)(?!`).*?(?<!`)\k<ticks>(?!`)|<\/?[a-z](?:[^<>"']|"[^"]*"|'[^']*')*>|<!--/gi;
+const INLINE = new RegExp(
+  `\\\\.|(?<!\`)(?<ticks>\`+)(?!\`).*?(?<!\`)\\k<ticks>(?!\`)|${TAG.source}|<!--`,
+  "gi",
+);
 
 // The line with each tab as the spaces up to the next tab stop.
 const expandTabs = (line) =>
