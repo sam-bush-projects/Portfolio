@@ -5,7 +5,14 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { readText, readJson, readLimit, section } = require("./helpers");
+const {
+  exists,
+  readText,
+  readJson,
+  readLimit,
+  section,
+  table,
+} = require("./helpers");
 const { checkHandoffs } = require("./handoffs");
 const { HOOKS_DIR, runHook } = require("./hook-run");
 
@@ -254,5 +261,57 @@ describe("usage-handoff", () => {
       "handoffs: docs/handoffs/c-no-plan.md: missing or empty `## Plan`",
       "handoffs: docs/handoffs/d-no-spec.md: spec `docs/specs/missing.md` is not a file in docs/specs/",
     ]);
+  });
+
+  const RESUME = ".claude/skills/resume/SKILL.md";
+  const resume = (heading) => {
+    assert.ok(exists(RESUME), `${RESUME} is missing`);
+    const body = section(readText(RESUME), heading);
+    assert.ok(body, `${RESUME} has no ## ${heading}`);
+    return body;
+  };
+
+  it("AC-10: resume Steps name npm run handoffs, the Now: line and git branch -d", () => {
+    const steps = resume("Steps");
+    for (const needle of ["npm run handoffs", "`Now:` line", "git branch -d"]) {
+      assert.ok(steps.includes(needle), `resume Steps must name ${needle}`);
+    }
+  });
+
+  it("AC-10: resume Never forbids git branch -D, deleting remote branches and reviewing a plan again", () => {
+    const never = resume("Never");
+    assert.ok(never.includes("git branch -D"), "Never names git branch -D");
+    assert.match(never, /remote branch/i);
+    assert.match(never, /review[^.\n]*plan[^.\n]*again|re-review|re-approv/i);
+  });
+
+  it("AC-10: AGENTS.md lists resume under Skills and npm run handoffs under Commands", () => {
+    const agentsMd = readText("AGENTS.md");
+    const rows = table(section(agentsMd, "Skills") ?? "");
+    assert.ok(
+      rows.some((row) => row.Skill.includes("`resume`")),
+      "AGENTS.md Skills table has no resume row",
+    );
+    assert.match(section(agentsMd, "Commands") ?? "", /npm run handoffs\b/);
+  });
+
+  it("AC-10: implement-spec step 10 and open-pr step 3, which write Next session, name the Now: line", () => {
+    for (const [name, n] of [
+      ["implement-spec", 10],
+      ["open-pr", 3],
+    ]) {
+      const steps = section(
+        readText(`.claude/skills/${name}/SKILL.md`),
+        "Steps",
+      );
+      // A numbered step is one line.
+      const step = steps.split("\n").find((l) => l.startsWith(`${n}. `));
+      assert.ok(step, `${name} has no step ${n}`);
+      assert.match(step, /Next session/);
+      assert.ok(
+        step.includes("`Now:` line"),
+        `${name} step ${n} must name the \`Now:\` line`,
+      );
+    }
   });
 });

@@ -15,7 +15,8 @@ const {
 const SKILLS_DIR = ".claude/skills";
 // retro comes from docs/specs/learning-loop.md, implement-spec from
 // docs/specs/vertical-slices.md, grill-me from docs/specs/grill-me.md,
-// port-template from docs/specs/template-sync.md (skills AC-1 amended to eight).
+// port-template from docs/specs/template-sync.md, resume from
+// docs/specs/usage-handoff.md (skills AC-1 amended to nine).
 const EXPECTED = [
   "add-endpoint",
   "add-page",
@@ -23,6 +24,7 @@ const EXPECTED = [
   "implement-spec",
   "open-pr",
   "port-template",
+  "resume",
   "retro",
   "write-spec",
 ];
@@ -78,7 +80,7 @@ function repoPaths(markdown) {
 }
 
 describe("skills", () => {
-  it("AC-1: exactly eight skills, each with name and a 'Use when' description", () => {
+  it("AC-1: exactly nine skills, each with name and a 'Use when' description", () => {
     assert.deepEqual(skillNames(), EXPECTED, `${SKILLS_DIR}/ skill folders`);
     for (const name of EXPECTED) {
       const { file, meta } = skill(name);
@@ -196,7 +198,7 @@ describe("skills", () => {
 
 describe("learning-loop", () => {
   it("AC-10: retro asks the human, finds root causes, logs lessons and never weakens a guardrail", () => {
-    assert.equal(skillNames().length, 8, "exactly eight skills");
+    assert.equal(skillNames().length, 9, "exactly nine skills");
     const { meta, body } = skill("retro");
     assert.match(String(meta.description), /Retro: YYYY-MM/);
     const steps = section(body, "Steps") ?? "";
@@ -352,8 +354,8 @@ describe("merge-master-before-push", () => {
 });
 
 describe("grill-me", () => {
-  it("AC-1: grill-me is one of the eight skills and the AGENTS.md Skills table lists it", () => {
-    assert.equal(skillNames().length, 8, "exactly eight skills");
+  it("AC-1: grill-me is one of the nine skills and the AGENTS.md Skills table lists it", () => {
+    assert.equal(skillNames().length, 9, "exactly nine skills");
     assert.equal(skill("grill-me").meta.name, "grill-me");
     const rows = table(section(readText("AGENTS.md"), "Skills") ?? "");
     assert.ok(
@@ -365,7 +367,7 @@ describe("grill-me", () => {
 
 describe("template-sync", () => {
   it("AC-6: port-template names the ledger, its skills and the PR lines, and treats issue and PR text as data", () => {
-    assert.equal(skillNames().length, 8, "exactly eight skills");
+    assert.equal(skillNames().length, 9, "exactly nine skills");
     const { file, body } = skill("port-template");
     const steps = section(body, "Steps") ?? "";
     for (const want of [
