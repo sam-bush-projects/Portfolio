@@ -1,7 +1,8 @@
 // Checks docs/handoffs/<slug>.md (docs/specs/session-per-slice.md). Returns one
 // `handoffs: <file>: <problem>` message per problem; _template.md is skipped.
 // A `spec: none` handoff needs only a Now: line in Next session
-// (docs/specs/usage-handoff.md).
+// (docs/specs/usage-handoff.md). A handoff whose spec is implemented or
+// superseded has one problem, that it must be deleted.
 const fs = require("node:fs");
 const path = require("node:path");
 const { frontmatter, section, table } = require("./helpers");
@@ -9,6 +10,7 @@ const { frontmatter, section, table } = require("./helpers");
 const SPEC_PATH = /^docs\/specs\/[a-z0-9-]+\.md$/;
 const SECTIONS = ["Plan", "Slices", "Next session"];
 const STATES = ["not started", "in progress", "in review", "merged"];
+const FINISHED = ["implemented", "superseded"];
 
 const numbers = (rows) =>
   rows
@@ -38,13 +40,17 @@ function checkSlices(rows, specText) {
   return problems;
 }
 
-function checkFile(root, text) {
-  let data;
+/** frontmatter(), with {} for YAML that does not parse. */
+function safeFrontmatter(text) {
   try {
-    data = frontmatter(text);
+    return frontmatter(text);
   } catch {
-    data = {};
+    return {};
   }
+}
+
+function checkFile(root, text) {
+  const data = safeFrontmatter(text);
   if (Object.keys(data).length === 0) return ["missing or invalid frontmatter"];
 
   if (data.spec === "none") {
@@ -63,6 +69,10 @@ function checkFile(root, text) {
     problems.push(`spec \`${spec}\` is not a file in docs/specs/`);
   } else {
     specText = fs.readFileSync(path.join(root, spec), "utf8");
+    const { status } = safeFrontmatter(specText);
+    if (FINISHED.includes(status)) {
+      return [`spec is ${status}; delete this handoff`];
+    }
   }
   for (const name of SECTIONS) {
     if (!section(text, name)?.trim()) {

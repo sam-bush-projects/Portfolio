@@ -9,7 +9,7 @@ Every feature and harness layer starts as a spec. Its acceptance criteria become
 3. A human approves it. Set `status: approved` and add a dated line under Decisions. Add the spec to the index below in slug order, on one line with no padding, so that two PRs that each add a spec rarely conflict.
 4. Write failing tests, one per criterion (see Test naming), and show that they fail.
 5. Implement until `npm run check` passes.
-6. Set `status: implemented` and record live-procedure results in the spec's Results section. If a live procedure can only run after merge, keep `approved` and mark the index row "approved (AC-n pending after merge)" until the result is in.
+6. Set `status: implemented`, record live-procedure results in the spec's Results section, and delete its handoff in the same PR (also for `superseded`); git history keeps it. If a live procedure can only run after merge, keep `approved` and mark the index row "approved (AC-n pending after merge)" until the result is in.
 7. A spec built in slices keeps `approved` and marks the criteria of slices not built yet in its index row, for example "approved (AC-6 to AC-10 pending, slice 2)". `harness/specs.test.js` skips the proof check for criteria marked pending.
 
 ## Acceptance criteria
@@ -109,6 +109,6 @@ Put a spec's tests in `describe("<spec-slug>")`, with each test named `it("AC-n:
 | [tailscale-oidc](tailscale-oidc.md) | feature | root | implemented |
 | [template-sync](template-sync.md) | harness | root | approved |
 | [test-pyramid](test-pyramid.md) | harness | root, frontend, backend | implemented |
-| [usage-handoff](usage-handoff.md) | harness | root | approved (AC-8 and AC-9 pending, slices 4 and 5; AC-6 pending after merge) |
+| [usage-handoff](usage-handoff.md) | harness | root | approved (AC-8 pending, slice 5; AC-6 pending after merge) |
 | [vertical-slices](vertical-slices.md) | harness | root | implemented |
 | [work-projects](work-projects.md) | feature | root, frontend | implemented |

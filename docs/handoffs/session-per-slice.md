@@ -37,10 +37,10 @@ Risk: `port-template` step 7 commits the PR number after the PR opens. Do that c
 
 ## Slices
 
-| #   | State     | Branch                       | PR   |
-| --- | --------- | ---------------------------- | ---- |
-| 1   | merged    | claude/project-thread-ytrr8b | #284 |
-| 2   | in review | claude/project-thread-od00yy | #291 |
+| #   | State  | Branch                       | PR   |
+| --- | ------ | ---------------------------- | ---- |
+| 1   | merged | claude/project-thread-ytrr8b | #284 |
+| 2   | merged | claude/project-thread-od00yy | #291 |
 
 ## Next session
 
