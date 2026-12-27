@@ -6,6 +6,8 @@ test-results/
 .claude/worktrees/
 .claude/settings.local.json
 .claude/reviews/
+.claude/usage.json
+.claude/usage-warned.json
 
 # Copied in by the deploy job (docs/specs/k8s-deploy.md); the source is backend/db/.
 /k8s/backend/

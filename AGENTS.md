@@ -11,7 +11,6 @@ Samuel Bush's personal portfolio site (samuelbush.me). It's a single-page React 
 Everything in this file exists and works; an item marked "planned" doesn't exist yet. The state of each spec is in the index in [docs/specs/README.md](docs/specs/README.md). Human-only steps and their state are in [docs/setup.md](docs/setup.md).
 
 - `frontend`: React 19, Vite 8, MUI 9, TypeScript 6. `backend`: Express 5, CommonJS, `pg`.
-- Test tiers (unit, fixture, integration, end-to-end): [docs/testing.md](docs/testing.md).
 
 ## Commands
 
@@ -85,8 +84,6 @@ docker-compose.yml, compose.test.yml, compose.smoke.yml  local images; test Post
 
 ## Limits
 
-Every cap on an agent run, and where it is set:
-
 <!-- prettier-ignore -->
 | Limit | Value | Where set |
 | --- | --- | --- |
@@ -98,7 +95,7 @@ Every cap on an agent run, and where it is set:
 | `planner`, `refactorer` and `reviewer` maxTurns | 30 | `.claude/agents/planner.md`, `.claude/agents/refactorer.md`, `.claude/agents/reviewer.md` |
 | Review rounds with blocking findings, and CI fix rounds, before asking a human | 2 | `AGENTS.md` (Subagents), `.claude/skills/open-pr/SKILL.md` |
 | `stop-check` blocks when the check fails | 1 block per stop | `.claude/hooks/stop-check.cjs` |
-| `secrets-guard`, `merge-guard` and `agent-scope` hook timeout, `review-gate` hook timeout | 10 s | `.claude/settings.json` |
+| `secrets-guard`, `merge-guard`, `usage-watch` and `agent-scope` hook timeout, `review-gate` hook timeout | 10 s | `.claude/settings.json` |
 | `review-record` hook timeout | 30 s | `.claude/settings.json` |
 | `after-edit` hook timeout | 120 s | `.claude/settings.json` |
 | `stop-check` hook timeout | 300 s | `.claude/settings.json` |
@@ -109,6 +106,7 @@ Every cap on an agent run, and where it is set:
 | Conflict autofix `--max-turns` | 20 | `.github/workflows/conflict-autofix.yml` |
 | Conflict autofix PRs per run | 5 | `scripts/conflict-autofix.mjs` |
 | AGENTS.md size | 18000 | `AGENTS.md` (bytes) |
+| Usage handoff threshold | 85 | `AGENTS.md` (percent) |
 | Trend source max age | 12 | `AGENTS.md` (months) |
 
 ## Subagents
@@ -148,7 +146,7 @@ In `.claude/skills/<name>/SKILL.md` (spec: [skills](docs/specs/skills.md)). Use 
 
 ## Hooks
 
-Seven Claude Code hooks, run by `.claude/hooks/run.sh`. Read `.claude/rules/hooks.md` before changing a hook, or when one blocks something wrongly: it has the events, the exact forms denied and the known gaps.
+Eight Claude Code hooks, run by `.claude/hooks/run.sh`. Read `.claude/rules/hooks.md` before changing a hook, or when one blocks something wrongly: it has the events, the exact forms denied and the known gaps.
 
 <!-- prettier-ignore -->
 | Hook | Does |
@@ -160,6 +158,7 @@ Seven Claude Code hooks, run by `.claude/hooks/run.sh`. Read `.claude/rules/hook
 | `review-gate` | Denies a push of a branch behind the local `origin/master`, or without a passing review of that tree. Unlock (human only): `PORTFOLIO_REVIEW_GATE=off`. |
 | `review-record` | Records a passing `reviewer` report. |
 | `stop-check` | With uncommitted changes, runs `npm run check`; blocks the stop once. |
+| `usage-watch` | Near a usage limit, tells the model to hand off. |
 
 If no Node 22+ is found, the four guards (`secrets-guard`, `merge-guard`, `agent-scope`, `review-gate`) block **every** tool call they check. Install Node (`nvm install`), or unlock with `mv .claude/settings.json .claude/settings.json.off`. Hooks prevent accidents; they are not a security boundary.
 
