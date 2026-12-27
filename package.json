@@ -24,6 +24,7 @@
     "test:e2e": "playwright test",
     "db:test:up": "docker compose -f compose.test.yml up -d --wait",
     "db:test:down": "docker compose -f compose.test.yml down",
+    "handoffs": "node scripts/handoffs.mjs",
     "retro:collect": "node scripts/retro-collect.mjs",
     "slice:size": "node scripts/slice-size.mjs",
     "refactor:check": "node scripts/refactor-check.mjs",

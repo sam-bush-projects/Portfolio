@@ -26,6 +26,8 @@ Reviewed 2026-12-26 by the main session. A port of ai-bootstrap's `usage-handoff
 
 - `scripts/handoffs.mjs`: only the `open:` lines, with its own small frontmatter and section reader. Here `git` in `scripts/merge-tree.mjs` takes `git(...args)`, not an array.
 - `.claude/skills/resume/SKILL.md`: the description starts with `Use when`; Report has Risks and `exact commands`; write origin/master without backticks.
+- The script works from a subfolder (`git rev-parse --show-toplevel`). A handoff whose spec is `implemented` or `superseded` is not open; one whose spec file is missing is. A status may have a trailing `# comment`, and only a `Now:` line in Next session counts.
+- `implement-spec` step 10 and `open-pr` step 3 also name the `Now:` line where they write Next session (from slice 2's review).
 - `harness/skills.test.js`: `resume` in `EXPECTED`, and eight becomes nine in five places. `package.json`: the `handoffs` script.
 - `AGENTS.md`: a Skills row and the command. Make room in Commands (the second `docs/testing.md` link), Sessions (`claude --worktree`, kept in Guardrails) and the Architecture intro.
 
@@ -46,22 +48,23 @@ Reviewed 2026-12-26 by the main session. A port of ai-bootstrap's `usage-handoff
 | #   | State       | Branch                       | PR   |
 | --- | ----------- | ---------------------------- | ---- |
 | 1   | merged      | claude/project-thread-ikuobu | #324 |
-| 2   | in review   | claude/project-thread-f26dn4 | #326 |
-| 3   | not started |                              |      |
+| 2   | merged      | claude/project-thread-f26dn4 | #326 |
+| 3   | in review   | claude/project-thread-jp0r5d | #327 |
 | 4   | not started |                              |      |
 | 5   | not started |                              |      |
 
 ## Next session
 
-Start line: `Build slice 3 of docs/specs/usage-handoff.md`, in a new session from the latest `master`, after slice 2's PR has merged.
+Start line: `Build slice 4 of docs/specs/usage-handoff.md`, in a new session from the latest `master`, after slice 3's PR has merged.
 
-Now: branch: a new one from origin/master once slice 2 has merged, uncommitted none, last `npm run check` passed, next action: set slice 2's row to merged, then write slice 3's failing tests (AC-7, AC-10).
+Now: branch: a new one from origin/master once slice 3 has merged, uncommitted none, last `npm run check` passed, next action: set slice 3's row to merged, then write slice 4's failing test (AC-9).
 
-Read: slice 3 in the plan, and template PR 113. AC-6 is a live check on a local Pro or Max session; it doesn't block slice 3.
+Read: slice 4 in the plan, `harness/handoffs.js`, and template PRs 119, 121 and 124. AC-6 is a live check on a local Pro or Max session; it doesn't block slice 4.
 
 Lessons:
 
-- `AGENTS.md` is at 17,976 of 18,000 bytes and 198 lines (the limit is under 200), so slice 3 has to make its room first.
-- `checkHandoffs()` requires a `Now:` line only with `spec: none`, so `npm run handoffs` must cope with a handoff that has none (`Now: none`).
-- A `Now:` line starts its line and has its text on the same line.
+- `AGENTS.md` is at 17,967 of 18,000 bytes and 198 lines (the limit is under 200), so an addition has to make its room first.
+- `scripts/handoffs.mjs` leaves out a handoff whose spec is finished: `openLine()` returns null. Slice 5 prints its `cleanup:` line there, and adds the `origin/master` check (AC-8). The tests in `harness/handoffs-cli.test.js` read only the `open:` lines, so new lines don't break them.
+- `resume` step 3 already describes the cleanup, but nothing is listed until slice 5.
+- `session-per-slice` shows as open with slice 2 `in review`: check whether that PR has merged and what is left of the spec before you delete finished handoffs.
 - `hooks` AC-10 needs a Limits row for every hook with a timeout.

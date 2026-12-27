@@ -20,14 +20,13 @@ Run from the repo root on Node 26 (`.nvmrc`; `nvm install` reads it). Exit codes
 - `npm run check` is **the one check**: format → lint → typecheck → test, stopping at the first failure (~19s warm). It needs `jq` on the PATH.
 - `npm run format` fixes formatting (Prettier defaults); `npm run lint` and `npm test` run one step for the root and every workspace.
 - `npm start` starts the Vite dev server for the frontend only (http://localhost:5173). `npm run build` builds the frontend for production; `npm run preview` serves that build. `node backend/app.js` starts the API on port 8080; it needs `backend/.env` and a reachable Postgres.
-- `npm run test:int` runs the integration tests; start Postgres first with `npm run db:test:up` (Docker). `npm run test:e2e` runs the Playwright tests; it needs `npx playwright install chromium` once. Detail: [docs/testing.md](docs/testing.md).
+- `npm run test:int` runs the integration tests; start Postgres first with `npm run db:test:up` (Docker). `npm run test:e2e` runs the Playwright tests; it needs `npx playwright install chromium` once.
 - `npm run slice:size [-- --base <ref>]` prints core lines and specs touched against `origin/master`. `npm run refactor:check -- --start|<tree>|--undo <tree>` checks or undoes a refactor. `npm run review:verdicts` says whether the branch needs /security-review; `--check` judges the review lines of the PR description in `PR_BODY`.
 - `npm run retro:collect -- --since YYYY-MM-DD` summarizes PRs merged since then (read-only). `node scripts/template-sync.mjs [--open]` lists unported template PRs, or opens issues. `npm run setup:check` compares GitHub's settings and secret names with what the repo expects (read-only); [docs/setup.md](docs/setup.md) says how to fix each `fail`.
 - `npm run pr:queue -- <n> [--live]` queues a PR, as Boundaries allow; `--live` records the human's agreement to change the live site.
+- `npm run handoffs` lists open handoffs.
 
 ## Architecture
-
-Each script's and checker's header comment says what it does.
 
 ```
 frontend/        React SPA (ESM, TypeScript); routes in src/AppRoutes.tsx
@@ -123,9 +122,9 @@ Five project agents in `.claude/agents/` (specs: [subagents](docs/specs/subagent
 
 Spec: [session-per-slice](docs/specs/session-per-slice.md). One session per task or slice.
 
-- A building session ends at a handoff: `docs/handoffs/<slug>.md` holds the reviewed plan, the slice states and the start line of the next session, which builds from it. The plan is not reviewed again.
+- A building session ends at a handoff: `docs/handoffs/<slug>.md` holds the reviewed plan, the slice states and the start line of the next session, which builds from it (`resume`). The plan is not reviewed again.
 - Hand off when the slice's PR is open and `open-pr` is done, at the usage threshold (`usage-watch`), after the context has been summarized, or when it passes half the window. Finish the current step first; update the handoff's `Now:` line after every finished step.
-- One git worktree per session (`claude --worktree`), so parallel sessions don't share uncommitted files or the branch. Run `npm install` in it first.
+- One git worktree per session, so parallel sessions don't share uncommitted files or the branch. Run `npm install` in it first.
 - No session polls, watches or sleeps on CI: `open-pr` reports the PR link and CI state, then stops.
 - A woken cloud thread may fix and queue its own PR only. After a local session, a red check is a new session's task (`open-pr` step 11).
 
@@ -143,6 +142,7 @@ In `.claude/skills/<name>/SKILL.md` (spec: [skills](docs/specs/skills.md)). Use 
 | `add-page`, `add-endpoint` | an approved spec adds a frontend route, or adds or changes an API route |
 | `retro` | the monthly "Retro: YYYY-MM" issue is open, or a human asks for a retro |
 | `port-template` | a `template-sync` issue is open, or a human asks for a port |
+| `resume` | a session starts from a start line, or with no task |
 
 ## Hooks
 
