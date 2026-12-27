@@ -321,6 +321,16 @@ describe("usage-handoff", () => {
     }
   });
 
+  it("AC-10: resume step 2 reads the handoff again after switching to its branch", () => {
+    const step = /^2\. [\s\S]*?(?=^3\. )/m.exec(resume("Steps"))?.[0] ?? "";
+    const at = step.indexOf("git switch --no-track");
+    assert.ok(at >= 0, "step 2 has no git switch command");
+    assert.match(
+      step.slice(at),
+      /(read the handoff again|re-?read the handoff)/i,
+    );
+  });
+
   it("AC-10: resume Never forbids git branch -D, deleting remote branches and reviewing a plan again", () => {
     const never = resume("Never");
     assert.ok(never.includes("git branch -D"), "Never names git branch -D");

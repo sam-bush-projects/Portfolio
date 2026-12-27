@@ -27,7 +27,7 @@ You carry on where an earlier session stopped, from what it wrote down, not from
 
    If the fast-forward fails because the branch has its own commits, carry on: step 2 picks the branch, and the list comes from this branch's files. If it fails because `master` changed `.claude/` (read-only to sandboxed commands), stop and ask the human to run `git merge --ff-only origin/master` in the worktree from their own shell.
 
-   An uncommitted handoff exists only in the worktree where it was written: if the one you expect is not listed, look in the other worktrees (`git worktree list`).
+   An uncommitted handoff exists only in the worktree where it was written: if the one you expect is not listed, look in the other worktrees (`git worktree list`). It may also be only on a pushed branch: look there too (`git branch -r`, after `git fetch origin`).
 
 2. Open work: take the handoff the human named, or the only open one. With several and none named, ask which. Then:
    - Read it and its spec.
@@ -37,6 +37,7 @@ You carry on where an earlier session stopped, from what it wrote down, not from
      git switch --no-track -c <branch> origin/master
      ```
 
+   - Read the handoff again on that branch: its version can be newer than master's.
    - Run `npm install` and `npm run check`.
    - A slice's row stays `in review` until the next slice starts. If its PR is merged, that slice is done: go on with the first one that is `not started`. With none left, what remains is in Next session, such as a live check.
    - Go on from its `Now:` line; without one, from its start line. For a slice of a spec, follow `implement-spec` with the reviewed plan from the file, and don't review the plan again.

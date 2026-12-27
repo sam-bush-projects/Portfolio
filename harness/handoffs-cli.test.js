@@ -1,4 +1,4 @@
-// `npm run handoffs`: the open handoffs. Spec: docs/specs/usage-handoff.md
+// `npm run handoffs`: the open handoffs and the cleanup that is due. Spec: docs/specs/usage-handoff.md
 const { describe, it, after } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -10,6 +10,7 @@ const { cleanEnv } = require("../test-support/clean-env.cjs");
 
 const SCRIPT = path.join(repoRoot, "scripts", "handoffs.mjs");
 const NOTHING = "handoffs: nothing to pick up";
+const NOTHING_DUE = "handoffs: nothing to clean up";
 
 const spec = (status) => `---\nstatus: ${status}\n---\n\n# x\n`;
 const noSpec = (next) => `---\nspec: none\n---\n\n## Next session\n\n${next}\n`;
@@ -23,6 +24,12 @@ function handoff(name, states, next, plan = "The plan.") {
 
 const line = (file, state, now) =>
   `open: docs/handoffs/${file}.md · ${state} · Now: ${now}`;
+const stale = (file, status) =>
+  `cleanup: docs/handoffs/${file}.md (spec ${status})`;
+const merged = (name) => `cleanup: branch ${name} (merged into origin/master)`;
+const tree = (dir, name) => `cleanup: worktree ${dir} (branch ${name} merged)`;
+/** The cleanup lines; the spec fixes no order, so they are sorted. */
+const cleanup = (out) => out.filter((l) => l.startsWith("cleanup: ")).sort();
 
 describe("usage-handoff", () => {
   const tmpDirs = [];
@@ -168,5 +175,162 @@ describe("usage-handoff", () => {
     assert.equal(r.status, 1, r.stderr);
     assert.equal(r.stdout, "");
     assert.match(r.stderr, /^handoffs: [^\n]+\n$/);
+  });
+
+  /** Commits `file` on the current branch. */
+  function commit(dir, file, text = `${file}\n`) {
+    write(dir, { [file]: text });
+    git(dir, "add", file);
+    git(dir, "commit", "-q", "-m", `change ${file}`);
+  }
+
+  const syncOrigin = (dir) =>
+    git(dir, "update-ref", "refs/remotes/origin/master", "master");
+
+  /** Two commits on `name`, squash-merged, so its tip is not in origin/master. */
+  function squashMerged(dir, name) {
+    git(dir, "switch", "-q", "-c", name, "master");
+    commit(dir, `${name}-one.txt`);
+    commit(dir, `${name}-two.txt`);
+    git(dir, "switch", "-q", "master");
+    git(dir, "merge", "-q", "--squash", name);
+    git(dir, "commit", "-q", "-m", `squash ${name}`);
+    syncOrigin(dir);
+  }
+
+  /** A branch with a commit that origin/master lacks. */
+  function unmerged(dir, name) {
+    git(dir, "switch", "-q", "-c", name, "master");
+    commit(dir, `${name}.txt`);
+    git(dir, "switch", "-q", "master");
+  }
+
+  /** Adds a worktree at `at` and returns its path as git prints it. */
+  function worktree(dir, at, ...rest) {
+    git(dir, "worktree", "add", "-q", at, ...rest);
+    return path.join(fs.realpathSync(dir), at);
+  }
+
+  it("AC-8: a finished handoff, a squash-merged branch and its worktree are the three cleanup lines", () => {
+    const dir = repo({
+      "docs/specs/done.md": spec("implemented"),
+      "docs/specs/x.md": spec("approved"),
+      "docs/handoffs/done.md": handoff("done", ["merged"], "Now: nothing"),
+      "docs/handoffs/x.md": handoff("x", ["in progress"], "Now: go on"),
+    });
+    squashMerged(dir, "squashed");
+    // master moves on, so the branch's tree differs from origin/master's.
+    commit(dir, "later.txt");
+    syncOrigin(dir);
+    unmerged(dir, "wip");
+    // A tag of the same name must not change the printed branch name.
+    git(dir, "tag", "squashed", "master");
+    git(dir, "switch", "-q", "-c", "current");
+    const at = worktree(dir, ".claude/worktrees/squashed", "squashed");
+    const state = () =>
+      git(dir, "for-each-ref") + git(dir, "worktree", "list", "--porcelain");
+    const before = state();
+
+    const out = lines(dir);
+    assert.deepEqual(open(out), [line("x", "slice 1 in progress", "go on")]);
+    // Nothing for the unmerged branch, the current branch or master.
+    assert.deepEqual(
+      cleanup(out),
+      [
+        stale("done", "implemented"),
+        merged("squashed"),
+        tree(at, "squashed"),
+      ].sort(),
+    );
+    assert.ok(!out.includes(NOTHING_DUE));
+    assert.equal(state(), before);
+    assert.ok(fs.existsSync(path.join(dir, "docs/handoffs/done.md")));
+  });
+
+  it("AC-8: with nothing due it says so, and lists no unmerged branch, current branch or master", () => {
+    const dir = repo({
+      "docs/specs/x.md": spec("approved"),
+      "docs/handoffs/x.md": handoff("x", ["in progress"], "Now: go on"),
+    });
+    unmerged(dir, "wip");
+    // master and `current` would both change nothing.
+    git(dir, "switch", "-q", "-c", "current");
+    worktree(dir, ".claude/worktrees/wip", "wip");
+    assert.deepEqual(lines(dir), [
+      line("x", "slice 1 in progress", "go on"),
+      NOTHING_DUE,
+    ]);
+  });
+
+  it("AC-8: an orphan branch and a branch that conflicts are not listed and stop nothing", () => {
+    const dir = repo();
+    squashMerged(dir, "finished");
+    git(dir, "switch", "-q", "--orphan", "gh-pages");
+    commit(dir, "index.html");
+    git(dir, "switch", "-q", "master");
+    git(dir, "switch", "-q", "-c", "clash");
+    commit(dir, "same.txt", "from the branch\n");
+    git(dir, "switch", "-q", "master");
+    commit(dir, "same.txt", "from master\n");
+    syncOrigin(dir);
+    assert.deepEqual(cleanup(lines(dir)), [merged("finished")]);
+  });
+
+  it("AC-8: from a linked worktree it lists the merged ones, and no worktree outside .claude/worktrees/", () => {
+    const dir = repo({
+      "docs/specs/old.md": spec("superseded"),
+      "docs/handoffs/old.md": handoff("old", ["merged"], "Now: nothing"),
+    });
+    squashMerged(dir, "finished");
+    squashMerged(dir, "elsewhere");
+    const at = worktree(dir, ".claude/worktrees/finished", "finished");
+    worktree(dir, "outside", "elsewhere");
+    worktree(dir, ".claude/worktrees/detached", "--detach", "master");
+    const here = worktree(
+      dir,
+      ".claude/worktrees/here",
+      "-b",
+      "here",
+      "master",
+    );
+    // The linked worktree has no docs of its own: give it the finished handoff.
+    for (const file of ["docs/specs/old.md", "docs/handoffs/old.md"]) {
+      write(here, { [file]: fs.readFileSync(path.join(dir, file), "utf8") });
+    }
+    assert.deepEqual(
+      cleanup(lines(here)),
+      [
+        stale("old", "superseded"),
+        merged("elsewhere"),
+        merged("finished"),
+        tree(at, "finished"),
+      ].sort(),
+    );
+  });
+
+  it("AC-8: a quoted spec: value is unquoted", () => {
+    const quoted = (name, next) =>
+      handoff(name, ["in progress"], next).replace(
+        `docs/specs/${name}.md`,
+        `"$&"`,
+      );
+    const dir = repo({
+      "docs/specs/done.md": spec("implemented"),
+      "docs/specs/x.md": spec("approved"),
+      "docs/handoffs/done.md": quoted("done", "Now: nothing"),
+      "docs/handoffs/x.md": quoted("x", "Now: go on"),
+    });
+    const out = lines(dir);
+    assert.deepEqual(open(out), [line("x", "slice 1 in progress", "go on")]);
+    assert.deepEqual(cleanup(out), [stale("done", "implemented")]);
+  });
+
+  it("AC-8: without origin/master it exits 1 with one handoffs: line and nothing on stdout", () => {
+    const dir = repo({ "docs/handoffs/b.md": noSpec("Now: re-run CI") });
+    git(dir, "update-ref", "-d", "refs/remotes/origin/master");
+    const r = run(dir);
+    assert.equal(r.status, 1, r.stdout);
+    assert.equal(r.stdout, "");
+    assert.match(r.stderr, /^handoffs: [^\n]*origin\/master[^\n]*\n$/);
   });
 });

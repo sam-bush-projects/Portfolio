@@ -1,6 +1,6 @@
-// The simulated merge behind conflict-autofix.mjs and pr-conflicts.mjs: local
-// git only, changing no file, index or ref. Each script passes its own `fail`,
-// which prints one line and exits.
+// The simulated merge behind conflict-autofix.mjs, pr-conflicts.mjs and
+// handoffs.mjs: local git only, changing no file, index or ref. Each script passes
+// its own `fail`, which prints one line and exits.
 import { spawnSync } from "node:child_process";
 
 /** @param {(reason: string) => never} fail */
@@ -30,6 +30,18 @@ export function mergeTools(fail) {
     return [...new Set(stdout.split("\0").slice(1).filter(Boolean))];
   }
 
+  // Whether merging `ref` into `base` would change nothing, as after a squash
+  // merge. A conflict is a change. An orphan branch must not fail the caller.
+  function addsNothing(base, baseTree, ref) {
+    const flags = ["--write-tree", "--no-messages"];
+    flags.push("--allow-unrelated-histories");
+    const { status, stdout, stderr } = git("merge-tree", ...flags, base, ref);
+    if (status === 1) return false;
+    if (status !== 0)
+      fail(`git merge-tree failed for ${ref}: ${stderr.trim()}`);
+    return stdout.split("\n")[0] === baseTree;
+  }
+
   function requireMergeTree() {
     const version = /git version (\d+)\.(\d+)/.exec(git("version").stdout);
     const [major, minor] = [Number(version?.[1]), Number(version?.[2])];
@@ -37,5 +49,5 @@ export function mergeTools(fail) {
       fail("needs git 2.38 or later");
   }
 
-  return { git, hasRef, conflicts, requireMergeTree };
+  return { git, hasRef, conflicts, addsNothing, requireMergeTree };
 }
