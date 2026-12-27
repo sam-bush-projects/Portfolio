@@ -72,7 +72,6 @@ const OPEN_PR = ".claude/skills/open-pr/SKILL.md";
 describe("session-per-slice", () => {
   it("AC-1: the repo's handoffs pass, and each broken handoff gives one message", () => {
     assert.ok(exists("docs/handoffs/_template.md"));
-    assert.ok(exists("docs/handoffs/session-per-slice.md"));
     const { checkHandoffs } = require("./handoffs");
     assert.deepEqual(checkHandoffs(repoRoot), []);
 

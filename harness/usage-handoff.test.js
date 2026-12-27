@@ -12,6 +12,7 @@ const {
   readLimit,
   section,
   table,
+  repoRoot,
 } = require("./helpers");
 const { checkHandoffs } = require("./handoffs");
 const { HOOKS_DIR, runHook } = require("./hook-run");
@@ -207,10 +208,13 @@ describe("usage-handoff", () => {
     }
   });
 
-  /** checkHandoffs() on a temp project with docs/specs/demo.md and `handoffs`. */
-  function check(handoffs) {
+  /** checkHandoffs() on a temp project with docs/specs/demo.md, `specs` and `handoffs`. */
+  function check(handoffs, specs = {}) {
     const { dir } = project();
-    const files = { "docs/specs/demo.md": "---\nstatus: approved\n---\n" };
+    const files = {
+      "docs/specs/demo.md": "---\nstatus: approved\n---\n",
+      ...specs,
+    };
     for (const [name, text] of Object.entries(handoffs)) {
       files[`docs/handoffs/${name}`] = text;
     }
@@ -261,6 +265,45 @@ describe("usage-handoff", () => {
       "handoffs: docs/handoffs/c-no-plan.md: missing or empty `## Plan`",
       "handoffs: docs/handoffs/d-no-spec.md: spec `docs/specs/missing.md` is not a file in docs/specs/",
     ]);
+  });
+
+  it("AC-9: a handoff whose spec is implemented or superseded fails with one message telling to delete it", () => {
+    const Slices =
+      "| # | State | Branch | PR |\n| - | - | - | - |\n| 1 | merged | claude/demo | |";
+    const whole = { Plan: "Reviewed.", Slices, "Next session": NOW };
+    const spec = (status) => `---\nstatus: ${status}\n---\n`;
+    const finished = (file, status) =>
+      `handoffs: docs/handoffs/${file}: spec is ${status}; delete this handoff`;
+    const found = check(
+      {
+        "a-implemented.md": handoff("docs/specs/done.md", whole),
+        "b-superseded.md": handoff("docs/specs/old.md", whole),
+        // Also broken (no sections): deleting it is the only thing to say.
+        "c-broken.md": handoff("docs/specs/done.md", {}),
+        "d-approved.md": handoff("docs/specs/demo.md", whole),
+      },
+      {
+        "docs/specs/done.md": spec("implemented"),
+        "docs/specs/old.md": spec("superseded"),
+      },
+    );
+    assert.deepEqual(found, [
+      finished("a-implemented.md", "implemented"),
+      finished("b-superseded.md", "superseded"),
+      finished("c-broken.md", "implemented"),
+    ]);
+  });
+
+  it("AC-9: the repo's own handoffs pass the check", () => {
+    assert.deepEqual(checkHandoffs(repoRoot), []);
+  });
+
+  it("AC-9: step 6 of the workflow in docs/specs/README.md says to delete the handoff", () => {
+    const workflow = section(readText("docs/specs/README.md"), "Workflow");
+    // A numbered step is one line.
+    const step = workflow.split("\n").find((line) => line.startsWith("6. "));
+    assert.ok(step, "the Workflow section has no step 6");
+    assert.match(step, /\bdelet(e|es|ed|ing)\b[^.\n]*\bhandoff\b/i);
   });
 
   const RESUME = ".claude/skills/resume/SKILL.md";
