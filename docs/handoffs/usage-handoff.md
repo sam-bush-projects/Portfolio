@@ -45,28 +45,27 @@ Reviewed 2026-12-26 by the main session. A port of ai-bootstrap's `usage-handoff
 
 ## Slices
 
-| #   | State       | Branch                       | PR   |
-| --- | ----------- | ---------------------------- | ---- |
-| 1   | merged      | claude/project-thread-ikuobu | #324 |
-| 2   | merged      | claude/project-thread-f26dn4 | #326 |
-| 3   | merged      | claude/project-thread-jp0r5d | #327 |
-| 4   | in review   | claude/project-thread-isyh0i | #328 |
-| 5   | not started |                              |      |
+| #   | State     | Branch                       | PR   |
+| --- | --------- | ---------------------------- | ---- |
+| 1   | merged    | claude/project-thread-ikuobu | #324 |
+| 2   | merged    | claude/project-thread-f26dn4 | #326 |
+| 3   | merged    | claude/project-thread-jp0r5d | #327 |
+| 4   | merged    | claude/project-thread-isyh0i | #328 |
+| 5   | in review | claude/project-thread-5px9nl |      |
 
 ## Next session
 
-Start line: `Build slice 5 of docs/specs/usage-handoff.md`, in a new session from the latest `master`, after slice 4's PR has merged.
+No slice is left to build. AC-6 is a live check on a local Pro or Max session (AC-6 in the spec has the steps).
 
-Now: branch: a new one from origin/master once slice 4 has merged, uncommitted none, last `npm run check` passed, next action: set slice 4's row to merged, then write slice 5's failing tests (AC-8).
+Start line, once slice 5's PR has merged and AC-6 has run: `Record the AC-6 result of docs/specs/usage-handoff.md`, in a new session from the latest `master`.
 
-Read: slice 5 in the plan, `scripts/handoffs.mjs`, `scripts/merge-tree.mjs`, and template PR 124. AC-6 is a live check on a local Pro or Max session; it doesn't block slice 5.
+Now: branch claude/project-thread-5px9nl, uncommitted none, last `npm run check` passed, next action: a human runs AC-6; then record it under Results.
+
+Read: AC-6 and Results in the spec.
 
 Lessons:
 
-- `AGENTS.md` is at 17,967 of 18,000 bytes and 198 lines (the limit is under 200), so an addition has to make its room first.
-- `scripts/handoffs.mjs` leaves out a handoff whose spec is finished: `openLine()` returns null. Slice 5 prints its `cleanup:` line there, and adds the `origin/master` check (AC-8). The tests in `harness/handoffs-cli.test.js` read only the `open:` lines, so new lines don't break them. Unquote a quoted `spec:` value there too.
-- `resume` step 3 already describes the cleanup, but nothing is listed until slice 5. In the same skill: read the handoff again after switching to its branch, and look for a handoff that is only on a pushed branch.
-- After slice 5 only AC-6 is left. Whoever records it sets the spec to `implemented` and deletes this handoff in the same PR.
-- `session-per-slice` stays open for its AC-6. Its spec still says a finished handoff stays as the record, and its AC-1 still names its own handoff. Correct both in a PR of their own, because a PR may touch one spec.
-- Its AC-6 also needs a spec whose slices were each built from only the start line; the slices of this spec may serve as that evidence.
+- The PR that records AC-6 sets the spec to `implemented`, updates the index row and deletes this handoff, all together.
+- `AGENTS.md` is at 17,983 of 18,000 bytes and 198 lines (the limit is under 200), so an addition has to make its room first.
+- `session-per-slice` stays open for its own AC-6, which needs a spec whose slices were each built from only the start line; the slices of this spec may serve as that evidence. Its text on finished handoffs is corrected in a PR of its own, because a PR may touch one spec.
 - The guard step in `.github/workflows/pr-conflicts.yml` is dead code since `cross-pr-conflicts` slice 2 merged. `harness/spec-evidence.js` and `harness/spec-slices.js` list the spec files the same way. Both are follow-ups from deleted handoffs, not part of this spec.
