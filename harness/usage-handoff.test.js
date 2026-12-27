@@ -5,7 +5,8 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { readText, readJson, readLimit } = require("./helpers");
+const { readText, readJson, readLimit, section } = require("./helpers");
+const { checkHandoffs } = require("./handoffs");
 const { HOOKS_DIR, runHook } = require("./hook-run");
 
 const FUTURE = Date.UTC(2099, 0, 5, 22, 0) / 1000; // 2099-01-05 22:00 UTC
@@ -29,6 +30,19 @@ const hookOutput = (r) => {
 };
 const warnings = (r) =>
   hookOutput(r).additionalContext.match(/^usage-watch:/gm).length;
+
+/** A handoff with `spec:` set to `spec` and the given `##` sections. */
+function handoff(spec, sections) {
+  const body = Object.entries(sections)
+    .map(([name, text]) => `## ${name}\n\n${text}\n`)
+    .join("\n");
+  return `---\nspec: ${spec}\n---\n\n# demo: handoff\n\n${body}`;
+}
+
+const NOW =
+  "Now: branch claude/fix-ci, nothing uncommitted, check passed; re-run CI.";
+const needsNow = (file) =>
+  `handoffs: docs/handoffs/${file}: spec: none needs a Now: line in Next session`;
 
 describe("usage-handoff", () => {
   const tmpDirs = [];
@@ -165,5 +179,80 @@ describe("usage-handoff", () => {
     assert.ok(ignored.includes(".claude/usage-warned.json"));
     const limit = readLimit(readText("AGENTS.md"), "Usage handoff threshold");
     assert.equal(limit, 85);
+  });
+
+  it("AC-4: Sessions keeps the handoff current, and the template has a Now: line", () => {
+    const bullet = section(readText("AGENTS.md"), "Sessions")
+      .split("\n")
+      .find((line) => line.startsWith("- Hand off when"));
+    assert.ok(bullet, "no `Hand off when` bullet in Sessions");
+    assert.match(bullet, /`Now:` line/);
+    assert.match(bullet, /after every (finished )?step/i);
+    assert.match(bullet, /usage threshold/i);
+
+    const template = readText("docs/handoffs/_template.md");
+    const now = section(template, "Next session")
+      .split("\n")
+      .filter((line) => line.startsWith("Now:"));
+    assert.equal(now.length, 1, "Next session needs one Now: line");
+    for (const part of [/branch/i, /uncommitted/i, /check/i, /next action/i]) {
+      assert.match(now[0], part);
+    }
+  });
+
+  /** checkHandoffs() on a temp project with docs/specs/demo.md and `handoffs`. */
+  function check(handoffs) {
+    const { dir } = project();
+    const files = { "docs/specs/demo.md": "---\nstatus: approved\n---\n" };
+    for (const [name, text] of Object.entries(handoffs)) {
+      files[`docs/handoffs/${name}`] = text;
+    }
+    for (const [file, text] of Object.entries(files)) {
+      fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
+      fs.writeFileSync(path.join(dir, file), text);
+    }
+    return checkHandoffs(dir);
+  }
+
+  it("AC-5: a spec: none handoff needs only a Next session with a Now: line", () => {
+    const text = `Start line: \`Fix CI\`.\n\n${NOW}\n\nLessons: none.`;
+    const found = check({
+      "ci-fix.md": handoff("none", { "Next session": text }),
+    });
+    assert.deepEqual(found, []);
+  });
+
+  it("AC-5: a spec: none handoff without a filled Now: line in Next session fails with one error", () => {
+    for (const [name, sections] of [
+      ["no Now: line", { "Next session": "Start line: `Fix CI`." }],
+      ["no Next session section", { Plan: "Fix CI." }],
+      ["Now: in another section", { Plan: NOW, "Next session": "Fix CI." }],
+      ["empty Now: line", { "Next session": "Now:" }],
+      ["empty Now:, text below", { "Next session": "Now:   \n\nFix CI." }],
+    ]) {
+      const found = check({ "ci-fix.md": handoff("none", sections) });
+      assert.deepEqual(found, [needsNow("ci-fix.md")], name);
+    }
+  });
+
+  it("AC-5: beside a spec: none handoff, handoffs with a spec are checked as before", () => {
+    const Slices =
+      "| # | State | Branch | PR |\n| - | - | - | - |\n| 1 | in progress | | |";
+    const sliced = { Plan: "Reviewed.", Slices, "Next session": "Build it." };
+    const found = check({
+      "a-none.md": handoff("none", { "Next session": "Fix CI." }),
+      // No Now: line, and still passes: only spec: none requires one.
+      "b-good.md": handoff("docs/specs/demo.md", sliced),
+      "c-no-plan.md": handoff("docs/specs/demo.md", {
+        Slices,
+        "Next session": NOW,
+      }),
+      "d-no-spec.md": handoff("docs/specs/missing.md", sliced),
+    });
+    assert.deepEqual(found, [
+      needsNow("a-none.md"),
+      "handoffs: docs/handoffs/c-no-plan.md: missing or empty `## Plan`",
+      "handoffs: docs/handoffs/d-no-spec.md: spec `docs/specs/missing.md` is not a file in docs/specs/",
+    ]);
   });
 });

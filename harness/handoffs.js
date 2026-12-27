@@ -1,5 +1,7 @@
 // Checks docs/handoffs/<slug>.md (docs/specs/session-per-slice.md). Returns one
 // `handoffs: <file>: <problem>` message per problem; _template.md is skipped.
+// A `spec: none` handoff needs only a Now: line in Next session
+// (docs/specs/usage-handoff.md).
 const fs = require("node:fs");
 const path = require("node:path");
 const { frontmatter, section, table } = require("./helpers");
@@ -44,6 +46,13 @@ function checkFile(root, text) {
     data = {};
   }
   if (Object.keys(data).length === 0) return ["missing or invalid frontmatter"];
+
+  if (data.spec === "none") {
+    const next = section(text, "Next session") ?? "";
+    return /^Now:[ \t]*\S/m.test(next)
+      ? []
+      : ["spec: none needs a Now: line in Next session"];
+  }
 
   const problems = [];
   const spec = String(data.spec ?? "");

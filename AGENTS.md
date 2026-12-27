@@ -1,6 +1,6 @@
 # AGENTS
 
-Working guide for AI agents (and humans) in this repository. `CLAUDE.md` imports this file. Package details are in [frontend/AGENTS.md](frontend/AGENTS.md) and [backend/AGENTS.md](backend/AGENTS.md). Specs are in [docs/specs/](docs/specs/README.md).
+Working guide for AI agents (and humans) in this repository. `CLAUDE.md` imports this file. Specs are in [docs/specs/](docs/specs/README.md).
 
 ## Product
 
@@ -124,7 +124,7 @@ Five project agents in `.claude/agents/` (specs: [subagents](docs/specs/subagent
 Spec: [session-per-slice](docs/specs/session-per-slice.md). One session per task or slice.
 
 - A building session ends at a handoff: `docs/handoffs/<slug>.md` holds the reviewed plan, the slice states and the start line of the next session, which builds from it. The plan is not reviewed again.
-- Hand off when the slice's PR is open and `open-pr` is done, after the context has been summarized, or when it passes half the window. Finish the current step first.
+- Hand off when the slice's PR is open and `open-pr` is done, at the usage threshold (`usage-watch`), after the context has been summarized, or when it passes half the window. Finish the current step first; update the handoff's `Now:` line after every finished step.
 - One git worktree per session (`claude --worktree`), so parallel sessions don't share uncommitted files or the branch. Run `npm install` in it first.
 - No session polls, watches or sleeps on CI: `open-pr` reports the PR link and CI state, then stops.
 - A woken cloud thread may fix and queue its own PR only. After a local session, a red check is a new session's task (`open-pr` step 11).

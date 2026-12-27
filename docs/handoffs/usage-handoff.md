@@ -45,20 +45,23 @@ Reviewed 2026-12-26 by the main session. A port of ai-bootstrap's `usage-handoff
 
 | #   | State       | Branch                       | PR   |
 | --- | ----------- | ---------------------------- | ---- |
-| 1   | in review   | claude/project-thread-ikuobu | #324 |
-| 2   | not started |                              |      |
+| 1   | merged      | claude/project-thread-ikuobu | #324 |
+| 2   | in review   | claude/project-thread-f26dn4 |      |
 | 3   | not started |                              |      |
 | 4   | not started |                              |      |
 | 5   | not started |                              |      |
 
 ## Next session
 
-Start line: `Build slice 2 of docs/specs/usage-handoff.md`, in a new session from the latest `master`, after slice 1's PR has merged.
+Start line: `Build slice 3 of docs/specs/usage-handoff.md`, in a new session from the latest `master`, after slice 2's PR has merged.
 
-Read: slice 2 in the plan, and template PR 112. AC-6 is a live check on a local Pro or Max session; it doesn't block slice 2.
+Now: branch: a new one from origin/master once slice 2 has merged, uncommitted none, last `npm run check` passed, next action: set slice 2's row to merged, then write slice 3's failing tests (AC-7, AC-10).
+
+Read: slice 3 in the plan, and template PR 113. AC-6 is a live check on a local Pro or Max session; it doesn't block slice 3.
 
 Lessons:
 
-- Until slice 2 merges, the `usage-watch` reminder names a `Now:` line that the handoff template doesn't have yet.
-- `AGENTS.md` is at 17,984 of 18,000 bytes and 198 lines (the limit is under 200).
+- `AGENTS.md` is at 17,976 of 18,000 bytes and 198 lines (the limit is under 200), so slice 3 has to make its room first.
+- `checkHandoffs()` requires a `Now:` line only with `spec: none`, so `npm run handoffs` must cope with a handoff that has none (`Now: none`).
+- A `Now:` line starts its line and has its text on the same line.
 - `hooks` AC-10 needs a Limits row for every hook with a timeout.
