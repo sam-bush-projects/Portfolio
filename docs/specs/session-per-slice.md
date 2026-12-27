@@ -36,7 +36,7 @@ Out:
 - **Slices:** a table with the columns `#`, `State`, `Branch` and `PR`. `State` is `not started`, `in progress`, `in review` or `merged`.
 - **Next session:** the exact start line (`Build slice <n> of docs/specs/<slug>.md`), what to read, and what this session learned.
 
-A slice's own PR can't record its merge, so its row says `in review`. The next session checks that the PR merged and sets the row to `merged`. After the last slice the file stays as the record of the build. The repository is public, so a handoff holds no secrets, addresses or account IDs.
+A slice's own PR can't record its merge, so its row says `in review`. The next session checks that the PR merged and sets the row to `merged`. The PR that sets the spec to `implemented` or `superseded` deletes the file, and `checkHandoffs()` fails one that stays ([usage-handoff](usage-handoff.md)). Git history and the PRs are the record of the build. The repository is public, so a handoff holds no secrets, addresses or account IDs.
 
 **`checkHandoffs(root)`** returns one `handoffs: docs/handoffs/<file>: <problem>` message per problem, and `[]` when there is none. It skips `_template.md`. A file with no frontmatter gives a message, not an exception.
 
@@ -62,7 +62,7 @@ Who may queue, and the `--live` rule, don't change.
 
 ## Acceptance criteria
 
-- **AC-1:** Given the repo, when `checkHandoffs()` runs, then `docs/handoffs/_template.md` and this spec's own handoff exist and it returns `[]`. Given a temp project with a handoff that has no frontmatter, has no `spec:`, names a spec file that doesn't exist, or lacks one of the three sections, then it returns exactly one message, which names the file and the problem. A project with no `docs/handoffs/` returns `[]`. Proof: `harness/session-per-slice.test.js`
+- **AC-1:** Given the repo, when `checkHandoffs()` runs, then `docs/handoffs/_template.md` exists and it returns `[]`. Given a temp project with a handoff that has no frontmatter, has no `spec:`, names a spec file that doesn't exist, or lacks one of the three sections, then it returns exactly one message, which names the file and the problem. A project with no `docs/handoffs/` returns `[]`. Proof: `harness/session-per-slice.test.js`
 - **AC-2:** Given the `implement-spec` skill and the `planner` agent, when the test reads them, then the planner's Inputs allow every slice, and the skill's steps read the plan from `docs/handoffs/<slug>.md` without planning again when the file exists, write it after the plan review when it doesn't, cover a partly built spec and an unfinished slice, set the slice's row to `in review` with its branch and write `Next session` before the `reviewer` runs, and end the session. Its Never section still forbids a second slice in the same session. Proof: `harness/session-per-slice.test.js`
 - **AC-3:** Given `AGENTS.md`, when the test reads it, then a `## Sessions` section says one session per task or slice, that a building session ends at a handoff, that the plan isn't reviewed again, the three moments to hand off, and one worktree per session. Architecture has a `handoffs/` entry, and `checkContextBudget()` returns nothing with the size row still 18000. Proof: `harness/session-per-slice.test.js`
 - **AC-4:** Given a temp project whose handoff has slice numbers that differ from the spec's Slices table, a state that isn't one of the four, two rows `in progress`, or an `in review` or `merged` row with no branch, when `checkHandoffs()` runs, then it returns exactly one message naming that problem. A valid table returns `[]`. Proof: `harness/session-per-slice.test.js`
@@ -92,6 +92,7 @@ Size sign: slice 1 changes more than 4 files, but they are one rule and the text
 
 - 2026-12-26: Drafted from the template's spec and job-alerts' port.
 - 2026-12-26: Approved by Sam with every default: one plan for the whole spec, the cloud and local split after the PR is open, and handoffs in `docs/handoffs/<slug>.md`.
+- 2026-12-26: Sam agreed to two changes, recorded in [usage-handoff](usage-handoff.md): a finished handoff is deleted instead of kept, and AC-1 no longer needs this spec's own handoff to exist. The text here was corrected on 2026-12-27.
 
 ## Dependencies
 
