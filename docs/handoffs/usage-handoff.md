@@ -46,7 +46,7 @@ Reviewed 2026-12-26 by the main session. A port of ai-bootstrap's `usage-handoff
 | #   | State       | Branch                       | PR   |
 | --- | ----------- | ---------------------------- | ---- |
 | 1   | merged      | claude/project-thread-ikuobu | #324 |
-| 2   | in review   | claude/project-thread-f26dn4 |      |
+| 2   | in review   | claude/project-thread-f26dn4 | #326 |
 | 3   | not started |                              |      |
 | 4   | not started |                              |      |
 | 5   | not started |                              |      |
