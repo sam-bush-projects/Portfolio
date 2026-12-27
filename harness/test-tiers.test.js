@@ -134,7 +134,7 @@ describe("test-pyramid", () => {
     }
   });
 
-  it("AC-14: integration.yml runs test:int against a postgres:16-alpine service on 55432", () => {
+  it("AC-14: integration.yml runs test:int against a postgres:16-alpine service on 15432", () => {
     const { job, runs } = assertWorkflowBasics(
       ".github/workflows/integration.yml",
       10,
@@ -142,10 +142,32 @@ describe("test-pyramid", () => {
     const postgres = job.services?.postgres;
     assert.equal(postgres?.image, "postgres:16-alpine");
     assert.ok(
-      (postgres?.ports ?? []).includes("55432:5432"),
-      "postgres service must map 55432:5432",
+      (postgres?.ports ?? []).includes("15432:5432"),
+      "postgres service must map 15432:5432",
     );
     assert.ok(runs.includes("npm run test:int"), "no `npm run test:int` step");
+  });
+
+  // Linux hands out ports 32768-60999 to outgoing connections, so a database
+  // port in that range is sometimes taken when Docker starts the container.
+  it("AC-14: every test database port is below Linux's outgoing range", () => {
+    const { job } = assertWorkflowBasics(
+      ".github/workflows/integration.yml",
+      10,
+    );
+    const compose = readYaml("compose.test.yml");
+    const url = job.steps.find((s) => s.run === "npm run test:int")?.env
+      ?.TEST_DATABASE_URL;
+    const ports = [
+      ...job.services.postgres.ports,
+      ...compose.services.postgres.ports,
+    ].map((mapping) => Number(mapping.split(":").at(-2)));
+    ports.push(Number(new URL(url).port));
+    assert.equal(ports.length, 3);
+    for (const port of ports) {
+      assert.equal(port, ports[0], "the workflow and compose ports differ");
+      assert.ok(port > 0 && port < 32768, `${port} is not below 32768`);
+    }
   });
 
   it("AC-14: e2e.yml installs chromium and runs test:e2e", () => {

@@ -1,5 +1,5 @@
 // Integration tier: createApp against a real local Postgres.
-// Needs TEST_DATABASE_URL (default: compose.test.yml on 127.0.0.1:55432).
+// Needs TEST_DATABASE_URL (default: compose.test.yml on 127.0.0.1:15432).
 // Start it with `npm run db:test:up` from the repo root.
 const { describe, it, before, after } = require("node:test");
 const assert = require("node:assert/strict");
@@ -11,7 +11,7 @@ const posts = require("../../test-support/fixtures/blog-posts.json");
 
 const DATABASE_URL =
   process.env.TEST_DATABASE_URL ??
-  "postgres://portfolio:portfolio_test@127.0.0.1:55432/portfolio_test";
+  "postgres://portfolio:portfolio_test@127.0.0.1:15432/portfolio_test";
 const SCHEMA = `it_${process.pid}_${Date.now()}`;
 const schemaSql = fs.readFileSync(
   path.join(__dirname, "..", "db", "schema.sql"),
