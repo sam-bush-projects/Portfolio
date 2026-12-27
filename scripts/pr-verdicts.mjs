@@ -56,20 +56,30 @@ const HTML_BLOCKS = [
   [/^ {0,3}<!\[CDATA\[/i, "]]>"],
   [new RegExp(`^ {0,3}</?(?:${TAG_NAMES})(?:[ \\v\\f]|/?>|$)`, "i"), BLANK],
 ];
-// A whole tag, as Markdown reads one: `<b, c>` is text.
+// A tag as Markdown reads one. What only looks like one, such as `<b `y>`, is text, and its backtick
+// can start inline code.
 const TAG =
-  /<(?:\/[a-z][a-z\d-]*[ \v\f]*|[a-z][a-z\d-]*(?:[ \v\f]+[a-z_:][\w:.-]*(?:[ \v\f]*=[ \v\f]*(?:[^ \v\f"'=<>`]+|'[^']*'|"[^"]*"))?)*[ \v\f]*\/?)>/i;
+  /<(?:\/[A-Za-z][A-Za-z\d-]*[ \v\f]*|[A-Za-z][A-Za-z\d-]*(?:[ \v\f]+[A-Za-z_:][\w:.-]*(?:[ \v\f]*=[ \v\f]*(?:[^ \v\f"'=<>`]+|'[^']*'|"[^"]*"))?)*[ \v\f]*\/?)>/
+    .source;
 // Any other tag alone on its line starts one too, up to a blank line, but not in a paragraph.
-const LONE_TAG = new RegExp(`^ {0,3}${TAG.source}[ \\v\\f]*$`, "i");
+const LONE_TAG = new RegExp(`^ {0,3}${TAG}[ \\v\\f]*$`);
 // `---`, `* * *`: a line across the page, not list items.
 const RULE = /^ {0,3}([-*_])(?: *\1){2,} *$/;
 const HEADING = /^ {0,3}#{1,6}(?: |$)/;
 // Right under a paragraph, this makes it a heading.
 const UNDERLINE = /^ {0,3}(?:=+|-+) *$/;
-// A comment mark, or what can hold one as text: an escape, inline code or a tag.
+// A comment mark, or what can hold one as text: an escape, inline code, a link in `<>` or other
+// inline HTML. GitHub reads `<!x y>` in lower case as text.
 const INLINE = new RegExp(
-  `\\\\.|(?<!\`)(?<ticks>\`+)(?!\`).*?(?<!\`)\\k<ticks>(?!\`)|${TAG.source}|<!--`,
-  "gi",
+  [
+    // Backticks that nothing closes are text, as a whole.
+    /\\.|(?<ticks>`+)(?!`).*?(?<!`)\k<ticks>(?!`)|`+/.source,
+    TAG,
+    /<[A-Za-z][A-Za-z\d.+-]{1,31}:[^ <>]*>|<[\w.!#$%&'*+/=?^`{|}~-]+@[A-Za-z\d][A-Za-z\d.-]*>/
+      .source,
+    /<\?.*?\?>|<![A-Z]+ [^>]*>|<!\[(?:CDATA|cdata)\[.*?\]\]>|<!--/.source,
+  ].join("|"),
+  "g",
 );
 
 // The line with each tab as the spaces up to the next tab stop.
@@ -95,16 +105,17 @@ function commentEnd(text, start) {
 function withoutComments(text) {
   let shown = "";
   let from = 0;
-  let found;
   INLINE.lastIndex = 0;
-  while ((found = INLINE.exec(text))) {
-    const { 0: mark, index } = found;
-    if (mark !== "<!--") continue;
-    // Markdown itself needs a `-->`.
-    if (!text.includes("-->", index + 2)) break;
-    shown += text.slice(from, index);
-    // Nothing inside the comment counts, so go on after it.
-    from = INLINE.lastIndex = commentEnd(text, index + 4);
+  for (let match = INLINE.exec(text); match; match = INLINE.exec(text)) {
+    if (match[0] !== "<!--") continue;
+    // Markdown itself needs a `-->`, and can show a comment that ends in `--->` as text.
+    const end = text.indexOf("-->", match.index + 2);
+    if (end < 0) break;
+    if (end > match.index + 4 && text[end - 1] === "-") continue;
+    shown += text.slice(from, match.index);
+    from = commentEnd(text, match.index + 4);
+    // A backtick inside the comment opens no code after it.
+    INLINE.lastIndex = end + 3;
   }
   return shown + text.slice(from);
 }
