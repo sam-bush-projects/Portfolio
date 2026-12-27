@@ -92,3 +92,4 @@ Slices 1 to 3 need nothing more from Sam. Slice 4 waits for the career facts and
 ## Results
 
 - 2026-12-25, AC-12, the repo owner (Sam, in the project thread): pass. Sam was asked to open the resume PDF published here and confirm that it shows no phone number and no home address, and confirmed it. It shows the city and an email address.
+- 2026-12-27, AC-12, the resume replaced: the repo owner (Sam, in the project) was told the PDF shows the city and email but no phone number or home address, was asked if everything in it is right to publish, and after a last edit (summary removed) answered "yeah looks good". A text search and a look at the page also found no phone number and no street address.
