@@ -103,7 +103,12 @@ Since: 2026-12-13
 | #119        | adapted | #328 | `usage-handoff` slice 4.                                                        |
 | #120        | adapted | #320 | `review-verdicts` fix: the parser again, with its AC-6 and AC-7 tests.          |
 | #121        | adapted | #328 | `usage-handoff` slice 4: the workflow step.                                     |
+| #123        | skipped |      | Template-only record: the commit-conventions AC-7 result.                       |
 | #124        | adapted | #330 | `usage-handoff` slice 5; the check on finished handoffs is in slice 4 (#328).   |
+| #125        | skipped |      | Template-only record: the usage-handoff AC-6 result.                            |
 | #126        | adapted | #321 | `approval-rules` fix: `open-pr` step 16 reads the comments on the PR.           |
 | #127        | skipped |      | The harness tests here use `node:test`, which has no time limit by default.     |
 | #128        | adapted | #323 | `evidence-based-recommendations` fix: what may stand above `None open.`         |
+| #129        | skipped |      | Already on Node 26 here.                                                        |
+| #130        | adapted | #333 | `review-verdicts` fix: HTML blocks and empty bullets, with the AC-6 tests.      |
+| #131        | skipped |      | Not ported, by its own spec: the `harness-eval` pilot measures the template.    |
