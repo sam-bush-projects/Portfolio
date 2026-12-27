@@ -24,7 +24,7 @@ Spec: [test-pyramid](specs/test-pyramid.md).
 
 ## Integration tests locally
 
-1. Start Postgres 16 on 127.0.0.1:55432 with `npm run db:test:up` (Docker; throwaway test credentials).
+1. Start Postgres 16 on 127.0.0.1:15432 with `npm run db:test:up` (Docker; throwaway test credentials).
 2. Run `npm run test:int`. Each run creates its own schema, applies `backend/db/schema.sql`, seeds the fixture and drops the schema at the end.
 3. Stop the database with `npm run db:test:down`.
 

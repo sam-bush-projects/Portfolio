@@ -68,9 +68,9 @@ Every test that spawns git or a repo script must pass `env: cleanEnv()`.
 **Integration:**
 
 - `backend/db/schema.sql` creates `blog_posts`.
-- The tests connect to `TEST_DATABASE_URL`, default `postgres://portfolio:portfolio_test@127.0.0.1:55432/portfolio_test`. That is a local throwaway password, not a secret.
+- The tests connect to `TEST_DATABASE_URL`, default `postgres://portfolio:portfolio_test@127.0.0.1:15432/portfolio_test`. That is a local throwaway password, not a secret.
 - Each run creates a fresh Postgres schema, applies `schema.sql`, seeds the fixture, calls `createApp(realClient)`, then drops the schema.
-- `compose.test.yml` runs `postgres:16-alpine` on host port 55432. `npm run db:test:up` and `npm run db:test:down` start and stop it.
+- `compose.test.yml` runs `postgres:16-alpine` on host port 15432. `npm run db:test:up` and `npm run db:test:down` start and stop it.
 - The tests never read `backend/.env`.
 
 **End-to-end:**
@@ -82,7 +82,7 @@ Every test that spawns git or a repo script must pass `env: cleanEnv()`.
 **CI:**
 
 - **`integration.yml`:**
-  - `postgres:16-alpine` service on port 55432, with a health check;
+  - `postgres:16-alpine` service on port 15432, with a health check;
   - `npm ci`, then `npm run test:int`;
   - timeout 10 minutes.
 - **`e2e.yml`** (replaces `playwright.yml`; see Open questions):
@@ -123,14 +123,14 @@ Every test that spawns git or a repo script must pass `env: cleanEnv()`.
   - runs on `pull_request` and `push` for `master`;
   - uses `npm ci` and `node-version-file: .nvmrc`;
   - has `contents: read` and a `timeout-minutes` of 10 (integration) or 15 (e2e);
-  - and `integration.yml` has a `postgres:16-alpine` service on port 55432.
+  - and `integration.yml` has a `postgres:16-alpine` service on port 15432, below 32768, the start of Linux's outgoing port range; `compose.test.yml` uses the same port.
 
   Proof: `harness/test-tiers.test.js`
 
 - **AC-15:** Given the repo, when the harness test runs, then `cypress/`, `cypress.config.ts`, `selenium/`, `e2e-spec.js` and `playwright/tests/test-1.spec.ts` don't exist, and `cypress`, `selenium` and `chance` aren't in any `package.json`. Proof: `harness/test-tiers.test.js`
 - **AC-16:** Given `docs/testing.md`, when the harness test reads it, then it has a row for each of the four tiers (unit, fixture, integration, end-to-end), naming a command that exists in the root `package.json`, and it states the "lowest tier" rule. Proof: `harness/test-tiers.test.js`
 - **AC-17:**
-  - Given a local Postgres 16 on port 55432, when `npm run test:int` runs, then AC-9 and AC-10 pass.
+  - Given a local Postgres 16 on port 15432, when `npm run test:int` runs, then AC-9 and AC-10 pass.
   - Given a clean tree, when `npm run check` runs, then it passes in under 60s warm.
 
   Live procedure; results recorded in this spec.
@@ -149,6 +149,7 @@ Every test that spawns git or a repo script must pass `env: cleanEnv()`.
 - 2026-12-09: Spec approved.
 - 2026-12-09: `blog_posts` uses the default 3-column schema (`id serial primary key, title text not null, content text not null`). To check against production: the repo has no record of the real table.
 - 2026-12-09: `playwright.yml` is replaced by a new `e2e.yml`, which starts enabled, so no GitHub setting changes.
+- 2026-12-27: The test database moves from host port 55432 to 15432 (AC-14, AC-17). Linux gives ports 32768 to 60999 to outgoing connections, so one can hold 55432 when Docker starts the database. The port was taken twice (Integration runs 51984520109 and 52076764833: `failed to bind host port 0.0.0.0:55432/tcp: address already in use`). The 2026-12-09 results keep the old port. On 15432, `npm run test:int` passes against a local PostgreSQL 16.
 
 ## Dependencies
 

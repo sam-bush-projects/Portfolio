@@ -28,8 +28,10 @@ jobs:
           POSTGRES_USER: portfolio
           POSTGRES_PASSWORD: portfolio_test
           POSTGRES_DB: portfolio_test
+        # Below 32768: Linux gives higher ports to outgoing connections, and one
+        # that holds the port stops the container from starting.
         ports:
-          - "55432:5432"
+          - "15432:5432"
         options: >-
           --health-cmd "pg_isready -U portfolio -d portfolio_test"
           --health-interval 2s
@@ -51,4 +53,4 @@ jobs:
       - name: Run integration tests
         run: npm run test:int
         env:
-          TEST_DATABASE_URL: postgres://portfolio:portfolio_test@127.0.0.1:55432/portfolio_test
+          TEST_DATABASE_URL: postgres://portfolio:portfolio_test@127.0.0.1:15432/portfolio_test

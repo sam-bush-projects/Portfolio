@@ -8,7 +8,7 @@ Run inside `backend/`, or from the root with `--workspace backend`:
 
 - `npm run lint` runs ESLint with this package's config (`eslint.config.mjs`).
 - `npm test` runs `node --test` on `test/**/*.test.js`. These are route tests with a fake database, so they don't need Postgres. The network guard is loaded.
-- `npm run test:int` runs `test-int/**/*.int.test.js` against a real Postgres at `TEST_DATABASE_URL` (default 127.0.0.1:55432). Start it from the root with `docker compose -f compose.test.yml up -d`.
+- `npm run test:int` runs `test-int/**/*.int.test.js` against a real Postgres at `TEST_DATABASE_URL` (default 127.0.0.1:15432). Start it from the root with `docker compose -f compose.test.yml up -d`.
 - `node app.js` starts the API on port 8080. It needs `.env` and a reachable Postgres.
 
 ## Map

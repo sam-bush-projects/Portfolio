@@ -69,7 +69,7 @@ describe("guardrails", () => {
     it("AC-7: placeholders and the test database password are not findings", () => {
       const text = [
         "DATABASE_URL=postgres://app:${DB_PASSWORD}@db/app",
-        "url: postgres://portfolio:portfolio_test@127.0.0.1:55432/portfolio_test",
+        "url: postgres://portfolio:portfolio_test@127.0.0.1:15432/portfolio_test",
         "token: ${{ secrets.GITHUB_TOKEN }}",
         "see https://github.com/sbush92/Portfolio",
       ].join("\n");
