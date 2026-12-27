@@ -49,7 +49,7 @@ Reviewed 2026-12-26 by the main session. A port of ai-bootstrap's `usage-handoff
 | --- | ----------- | ---------------------------- | ---- |
 | 1   | merged      | claude/project-thread-ikuobu | #324 |
 | 2   | merged      | claude/project-thread-f26dn4 | #326 |
-| 3   | in review   | claude/project-thread-jp0r5d |      |
+| 3   | in review   | claude/project-thread-jp0r5d | #327 |
 | 4   | not started |                              |      |
 | 5   | not started |                              |      |
 
