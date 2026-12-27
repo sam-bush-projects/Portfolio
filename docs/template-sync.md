@@ -115,4 +115,4 @@ Since: 2026-12-13
 | #132        | skipped |      | Not ported, by its own spec: the `harness-eval` pilot measures the template.    |
 | #133        | adapted | #334 | `review-verdicts` fix: comments that outlive their block, with the AC-6 tests.  |
 | #134        | skipped |      | Not ported, by its own spec: the `harness-eval` pilot measures the template.    |
-| #135        | pending |      | `review-verdicts` fix: inline HTML as Markdown reads it, with the AC-6 tests.   |
+| #135        | adapted | #335 | `review-verdicts` fix: inline HTML as Markdown reads it, with the AC-6 tests.   |
