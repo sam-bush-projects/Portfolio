@@ -374,8 +374,12 @@ main#about {
   aspect-ratio: 16 / 9;
   object-fit: cover;
   object-position: top;
+  transition: filter 0.2s ease-out;
 }
-.projects .item > :not(img) {
+.projects .item > a:hover img {
+  filter: brightness(1.1);
+}
+.projects .item > :not(a) {
   margin: 0 1.25rem;
 }
 .projects .item h3 {
@@ -422,16 +426,19 @@ main#about {
     min-height: 18rem;
     padding: 1.5rem 0 1.5rem 42%;
   }
-  .projects.featured .item img {
+  .projects.featured .item > a {
     position: absolute;
     top: 0;
     left: 0;
     width: 42%;
     height: 100%;
+  }
+  .projects.featured .item img {
+    height: 100%;
     aspect-ratio: auto;
     object-position: left top;
   }
-  .projects.featured .item > :not(img) {
+  .projects.featured .item > :not(a) {
     margin: 0 2rem;
   }
   .projects.featured .item h3 {

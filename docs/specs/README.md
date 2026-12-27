@@ -111,4 +111,5 @@ Put a spec's tests in `describe("<spec-slug>")`, with each test named `it("AC-n:
 | [test-pyramid](test-pyramid.md) | harness | root, frontend, backend | implemented |
 | [usage-handoff](usage-handoff.md) | harness | root | approved (AC-6 pending after merge) |
 | [vertical-slices](vertical-slices.md) | harness | root | implemented |
+| [work-image-links](work-image-links.md) | feature | root, frontend | implemented |
 | [work-projects](work-projects.md) | feature | root, frontend | implemented |

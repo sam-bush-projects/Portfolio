@@ -178,7 +178,10 @@ const others: Project[] = [
 
 const ProjectCard = ({ title, description, tools, cover, links }: Project) => (
   <article className="item">
-    <img src={cover} alt="" />
+    {/* Repeats the first text link, so keyboards and screen readers skip it. */}
+    <a href={links[0].href} tabIndex={-1} aria-hidden="true">
+      <img src={cover} alt="" />
+    </a>
     <h3>{title}</h3>
     <p>{description}</p>
     <ul className="tools" aria-label="Tools">

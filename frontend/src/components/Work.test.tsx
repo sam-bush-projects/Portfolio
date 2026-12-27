@@ -232,3 +232,100 @@ describe("projects-in-progress", () => {
     },
   );
 });
+
+// The "image opens" table of docs/specs/work-image-links.md.
+const imageLinks = [
+  {
+    title: "Job Alerts",
+    href: "https://github.com/sam-bush-projects/job-alerts#readme",
+  },
+  {
+    title: "AI Bootstrap",
+    href: "https://github.com/sam-bush-projects/ai-bootstrap/blob/main/docs/harness-plan.md",
+  },
+  {
+    title: "IEEE Publication",
+    href: "https://ieeexplore.ieee.org/document/9249188",
+  },
+  {
+    title: "Travel Map",
+    href: "https://github.com/sam-bush-projects/travel-map",
+  },
+  {
+    title: "Chin Up",
+    href: "https://github.com/sam-bush-projects/chin-up",
+  },
+  {
+    title: "Anime Notify",
+    href: "https://github.com/sam-bush-projects/anime-notify",
+  },
+  {
+    title: "Portfolio Site",
+    href: "https://www.samuelbush.me",
+  },
+  {
+    title: "Sentiment Analysis with CUDA",
+    href: "files/Graduate_Project.pdf",
+  },
+  {
+    title: "Stable Marriage Algorithm",
+    href: "https://www.overleaf.com/read/ytkvgbhtnvqx",
+  },
+  {
+    title: "Two-Wheeled Robot",
+    href: "https://www.overleaf.com/read/kbtnkkmmsjkz",
+  },
+  {
+    title: "Dimension Reduction",
+    href: "https://github.com/sbush92/Dimension-Reduction",
+  },
+];
+
+describe("work-image-links", () => {
+  afterEach(() => {
+    cleanup();
+  });
+
+  const renderCard = (title: string) => {
+    render(<Work />);
+    return screen
+      .getByRole("heading", { level: 3, name: title })
+      .closest("article")!;
+  };
+
+  it("AC-1: the page has a card for each of the eleven projects in the table", () => {
+    render(<Work />);
+
+    expect(
+      screen
+        .getAllByRole("heading", { level: 3 })
+        .map((heading) => heading.textContent),
+    ).toEqual(imageLinks.map(({ title }) => title));
+  });
+
+  it.each(imageLinks)(
+    "AC-1: the $title cover links to its project",
+    ({ title, href }) => {
+      const link = renderCard(title).querySelector("img")?.closest("a");
+
+      expect(link?.getAttribute("href")).toBe(href);
+    },
+  );
+
+  it.each(imageLinks)(
+    "AC-2: the $title image link is skipped by keyboard and screen readers, and a text link has its address",
+    ({ title, href }) => {
+      const card = renderCard(title);
+      const link = card.querySelector("img")?.closest("a");
+
+      expect(link?.getAttribute("tabindex")).toBe("-1");
+      expect(link?.getAttribute("aria-hidden")).toBe("true");
+      // getAllByRole leaves out links that are hidden from the reader.
+      expect(
+        within(card)
+          .getAllByRole("link")
+          .map((textLink) => textLink.getAttribute("href")),
+      ).toContain(href);
+    },
+  );
+});
