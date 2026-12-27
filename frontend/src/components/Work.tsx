@@ -2,6 +2,9 @@ import React from "react";
 import portfolioSite from "../assets/projects/portfolio_site.jpg";
 import jobAlerts from "../assets/projects/job_alerts.jpg";
 import aiBootstrap from "../assets/projects/ai_bootstrap.jpg";
+import travelMap from "../assets/projects/travel_map.jpg";
+import chinUp from "../assets/projects/chin_up.jpg";
+import animeNotify from "../assets/projects/anime_notify.jpg";
 import ieee from "../assets/projects/IEEE.jpg";
 import graduateProject from "../assets/projects/Graduate_Project.jpg";
 import project4 from "../assets/projects/project4.jpg";
@@ -60,6 +63,48 @@ const featured: Project[] = [
     links: [
       { label: "Paper", href: "https://ieeexplore.ieee.org/document/9249188" },
       { label: "GitHub", href: "https://github.com/sbush92/Virtual-Machine" },
+    ],
+  },
+];
+
+const inProgress: Project[] = [
+  {
+    title: "Travel Map",
+    description:
+      "An early prototype of a map that starts dark and clears along the path you travelled. It will read Google Timeline exports without uploading them.",
+    tools: ["TypeScript", "MapLibre GL", "WebGL", "Vite"],
+    cover: travelMap,
+    links: [
+      {
+        label: "GitHub",
+        href: "https://github.com/sam-bush-projects/travel-map",
+      },
+    ],
+  },
+  {
+    title: "Chin Up",
+    description:
+      "A party guessing game for your phone: hold it to your forehead, hear the clues, and tilt to answer. The game is still to be built.",
+    tools: ["TypeScript", "Vite", "Cloudflare"],
+    cover: chinUp,
+    links: [
+      {
+        label: "GitHub",
+        href: "https://github.com/sam-bush-projects/chin-up",
+      },
+    ],
+  },
+  {
+    title: "Anime Notify",
+    description:
+      "A phone app that will tell you when a new subtitled episode of a show you follow is due. Just started.",
+    tools: ["TypeScript", "Claude Code"],
+    cover: animeNotify,
+    links: [
+      {
+        label: "GitHub",
+        href: "https://github.com/sam-bush-projects/anime-notify",
+      },
     ],
   },
 ];
@@ -162,7 +207,18 @@ const Work: React.FC = () => (
         <ProjectCard key={project.title} {...project} />
       ))}
     </section>
-    <section className="projects" aria-label="More projects">
+    <section className="projects" aria-labelledby="in-progress">
+      <h2 id="in-progress" className="sm-heading">
+        In progress
+      </h2>
+      {inProgress.map((project) => (
+        <ProjectCard key={project.title} {...project} />
+      ))}
+    </section>
+    <section className="projects" aria-labelledby="more-projects">
+      <h2 id="more-projects" className="sm-heading">
+        More projects
+      </h2>
       {others.map((project) => (
         <ProjectCard key={project.title} {...project} />
       ))}

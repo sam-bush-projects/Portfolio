@@ -27,8 +27,8 @@ describe("work-projects", () => {
     for (const src of sources) {
       expect(coverUrls).toContain(src);
     }
-    expect(sources).toHaveLength(8);
-    expect(new Set(sources).size).toBe(8);
+    expect(sources).toHaveLength(11);
+    expect(new Set(sources).size).toBe(11);
   });
 });
 
@@ -145,6 +145,90 @@ describe("desktop-look", () => {
           .getAllByRole("link")
           .map((link) => link.getAttribute("href")),
       ).toEqual(hrefs);
+    },
+  );
+});
+
+const inProgressCards = [
+  {
+    title: "Travel Map",
+    description:
+      "An early prototype of a map that starts dark and clears along the path you travelled. It will read Google Timeline exports without uploading them.",
+    tools: ["TypeScript", "MapLibre GL", "WebGL", "Vite"],
+    href: "https://github.com/sam-bush-projects/travel-map",
+  },
+  {
+    title: "Chin Up",
+    description:
+      "A party guessing game for your phone: hold it to your forehead, hear the clues, and tilt to answer. The game is still to be built.",
+    tools: ["TypeScript", "Vite", "Cloudflare"],
+    href: "https://github.com/sam-bush-projects/chin-up",
+  },
+  {
+    title: "Anime Notify",
+    description:
+      "A phone app that will tell you when a new subtitled episode of a show you follow is due. Just started.",
+    tools: ["TypeScript", "Claude Code"],
+    href: "https://github.com/sam-bush-projects/anime-notify",
+  },
+];
+
+describe("projects-in-progress", () => {
+  afterEach(() => {
+    cleanup();
+  });
+
+  it("AC-1: an In progress region holds the three projects between Featured projects and More projects", () => {
+    render(<Work />);
+    const featured = screen.getByRole("region", { name: "Featured projects" });
+    const inProgress = screen.getByRole("region", { name: "In progress" });
+    const more = screen.getByRole("region", { name: "More projects" });
+
+    expect(
+      within(inProgress)
+        .getAllByRole("heading", { level: 3 })
+        .map((heading) => heading.textContent),
+    ).toEqual(["Travel Map", "Chin Up", "Anime Notify"]);
+    expect(featured.compareDocumentPosition(inProgress)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(inProgress.compareDocumentPosition(more)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+  });
+
+  it.each(inProgressCards)(
+    "AC-2: the $title card has its description, tools and one GitHub link",
+    ({ title, description, tools, href }) => {
+      render(<Work />);
+      const card = screen
+        .getByRole("heading", { level: 3, name: title })
+        .closest("article");
+
+      expect(card).not.toBeNull();
+      expect(card!.querySelector("p")?.textContent).toBe(description);
+      expect(
+        within(within(card!).getByRole("list", { name: "Tools" }))
+          .getAllByRole("listitem")
+          .map((tool) => tool.textContent),
+      ).toEqual(tools);
+      expect(
+        within(card!)
+          .getAllByRole("link")
+          .map((link) => [link.textContent, link.getAttribute("href")]),
+      ).toEqual([["GitHub", href]]);
+    },
+  );
+
+  it.each(["In progress", "More projects"])(
+    'AC-3: "%s" is a visible level 2 heading',
+    (name) => {
+      render(<Work />);
+
+      // getByRole leaves out elements that are hidden from the reader.
+      expect(screen.getByRole("heading", { level: 2, name }).textContent).toBe(
+        name,
+      );
     },
   );
 });

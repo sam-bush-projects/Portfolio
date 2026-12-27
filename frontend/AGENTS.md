@@ -57,4 +57,5 @@ public/               static files copied as-is (favicon, PDF, manifest, CNAME)
 - [blog-editorial-style](../docs/specs/blog-editorial-style.md): the Blog page's earlier magazine look; its phone, leaving-the-page and order criteria still hold.
 - [blog-post-pages](../docs/specs/blog-post-pages.md): the Blog page's dark look and cards, and a page per post.
 - [desktop-look](../docs/specs/desktop-look.md): the shared full-width dark look, the top bar, the buttons on Home and Contact, Work's featured projects and grid, About's jobs, Education and photo, and the resume download.
+- [projects-in-progress](../docs/specs/projects-in-progress.md): the Work page's "In progress" section and the "More projects" heading.
 - [about-bio](../docs/specs/about-bio.md): the bio on About and the line under its title.
