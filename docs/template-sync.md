@@ -113,4 +113,4 @@ Since: 2026-12-13
 | #130        | adapted | #333 | `review-verdicts` fix: HTML blocks and empty bullets, with the AC-6 tests.      |
 | #131        | skipped |      | Not ported, by its own spec: the `harness-eval` pilot measures the template.    |
 | #132        | skipped |      | Not ported, by its own spec: the `harness-eval` pilot measures the template.    |
-| #133        | pending |      | `review-verdicts` fix: comments that outlive their block, with the AC-6 tests.  |
+| #133        | adapted | #334 | `review-verdicts` fix: comments that outlive their block, with the AC-6 tests.  |

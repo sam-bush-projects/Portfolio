@@ -42,10 +42,10 @@ const TAG_NAMES =
   "section|source|summary|table|tbody|td|tfoot|th|thead|title|tr|track|ul";
 // Only spaces: tabs are expanded, and Markdown reads a no-break space as text.
 const BLANK = /^ *$/;
-// CodeQL wants a tab after a tag's name too, although `expandTabs` leaves none.
 // What starts a block of HTML, and what is on its last line. Markdown is not read inside one.
 const HTML_BLOCKS = [
   [
+    // CodeQL wants a tab after a tag's name too, although `expandTabs` leaves none.
     /^ {0,3}<(?:script|pre|style|textarea)(?:[ \t\v\f>]|$)/i,
     /<\/(?:script|pre|style|textarea)>/i,
   ],
@@ -95,12 +95,16 @@ function commentEnd(text, start) {
 function withoutComments(text) {
   let shown = "";
   let from = 0;
-  for (const { 0: mark, index } of text.matchAll(INLINE)) {
-    if (mark !== "<!--" || index < from) continue;
+  let found;
+  INLINE.lastIndex = 0;
+  while ((found = INLINE.exec(text))) {
+    const { 0: mark, index } = found;
+    if (mark !== "<!--") continue;
     // Markdown itself needs a `-->`.
     if (!text.includes("-->", index + 2)) break;
     shown += text.slice(from, index);
-    from = commentEnd(text, index + 4);
+    // Nothing inside the comment counts, so go on after it.
+    from = INLINE.lastIndex = commentEnd(text, index + 4);
   }
   return shown + text.slice(from);
 }
