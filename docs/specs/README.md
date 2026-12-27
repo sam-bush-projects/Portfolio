@@ -109,6 +109,6 @@ Put a spec's tests in `describe("<spec-slug>")`, with each test named `it("AC-n:
 | [tailscale-oidc](tailscale-oidc.md) | feature | root | implemented |
 | [template-sync](template-sync.md) | harness | root | approved |
 | [test-pyramid](test-pyramid.md) | harness | root, frontend, backend | implemented |
-| [usage-handoff](usage-handoff.md) | harness | root | approved (AC-8 pending, slice 5; AC-6 pending after merge) |
+| [usage-handoff](usage-handoff.md) | harness | root | approved (AC-6 pending after merge) |
 | [vertical-slices](vertical-slices.md) | harness | root | implemented |
 | [work-projects](work-projects.md) | feature | root, frontend | implemented |
