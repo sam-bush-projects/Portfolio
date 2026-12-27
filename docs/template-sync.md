@@ -110,5 +110,5 @@ Since: 2026-12-13
 | #127        | skipped |      | The harness tests here use `node:test`, which has no time limit by default.     |
 | #128        | adapted | #323 | `evidence-based-recommendations` fix: what may stand above `None open.`         |
 | #129        | skipped |      | Already on Node 26 here.                                                        |
-| #130        | pending |      | `review-verdicts` fix: HTML blocks and empty bullets, with the AC-6 tests.      |
+| #130        | adapted | #333 | `review-verdicts` fix: HTML blocks and empty bullets, with the AC-6 tests.      |
 | #131        | skipped |      | Not ported, by its own spec: the `harness-eval` pilot measures the template.    |
