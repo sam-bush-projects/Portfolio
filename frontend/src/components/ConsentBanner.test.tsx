@@ -17,7 +17,7 @@ type AnalyticsWindow = Window & { dataLayer?: ArrayLike<unknown>[] };
 
 const googleScripts = () =>
   Array.from(document.querySelectorAll("script")).filter((script) =>
-    script.src.includes("googletagmanager.com"),
+    /^https?:\/\/(www\.)?googletagmanager\.com\//.test(script.src),
   );
 
 const banner = () => screen.queryByRole("region", { name: "Cookie choice" });

@@ -41,11 +41,11 @@ Reviewed 2026-12-29 by the main session. Tests go in `describe("analytics-consen
 
 ## Slices
 
-| #   | State       | Branch                       | PR  |
-| --- | ----------- | ---------------------------- | --- |
-| 1   | in review   | claude/project-thread-s4akse |     |
-| 2   | not started |                              |     |
-| 3   | not started |                              |     |
+| #   | State       | Branch                       | PR   |
+| --- | ----------- | ---------------------------- | ---- |
+| 1   | in review   | claude/project-thread-s4akse | #340 |
+| 2   | not started |                              |      |
+| 3   | not started |                              |      |
 
 ## Next session
 
@@ -57,6 +57,7 @@ Read: the spec and this file. The agreed look of the banner is in the project's 
 
 Lessons:
 
-- The fixed banner hides the footer, even when the page is scrolled to its end. Slice 2 puts "Cookie settings" there and slice 3 the privacy link, so slice 2 makes room for it: `position: sticky` instead of `fixed` may be enough.
-- `readChoice()` still throws on invalid JSON and blocked storage, and ignores `at`. That is AC-8.
+- The fixed banner hides the footer, even when the page is scrolled to its end. Slice 2 puts "Cookie settings" there and slice 3 the privacy link, so slice 2 makes room for it. The spec says fixed, so keep `position: fixed`.
+- `readChoice()` still throws on invalid JSON, a JSON `null` and blocked storage, accepts an unknown `choice`, and ignores `at`. That is AC-8.
+- CodeQL fails a PR on `url.includes("<host>")`, in tests too. Match the start of the URL or its hostname.
 - AC-1 passed before any code, because it only checks that nothing is there.
