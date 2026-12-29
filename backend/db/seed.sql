@@ -118,15 +118,16 @@ The catch: I didn''t make the rules shorter. Another 16,277 bytes now sit in thr
 An agent will happily hand you 2,000 lines. So a slice now has a target of 400 changed lines and a stop at 600. This is what happened to pull requests that changed more than documentation:
 
 AI Bootstrap, first 17 pull requests, before any size rule: median 753 lines, largest 1,992, and 8 of 12 over 600.
+AI Bootstrap, numbers 18 to 59, while the rules were arriving: median 336 lines, largest 706, and 2 of 23 over 600.
 AI Bootstrap, number 60 onward: median 217 lines, largest 646, and 1 of 51 over 600.
 
 The first group built the foundations, so it was always going to be bigger. Job Alerts is a fairer test, because it took on the same rules partway through building a product. There, pull requests over 600 lines went from 12 of 32 to 3 of 88. The median hardly moved: 351 lines before, 339 after. The rule doesn''t make typical work smaller. It cuts off the extremes, which are the ones nobody reviews properly.
 
 Agents also learn where the line is. Chin Up had the limit from its first day, and none of its 55 went over. The largest four were 590, 595, 597 and 598 lines.
 
-3. My own clicking: 28 down to 4
+3. My own clicking: 28 down to 2
 
-With several agents working at once, every merge made the other open pull requests out of date. Across 39 pull requests I pressed "Update branch" 28 times. With a merge queue in place, and agents merging the main branch in before they push, I pressed it 4 times across the next 71. The merging didn''t disappear. Agents do it now.
+With several agents working at once, every merge made the other open pull requests out of date. Across 39 pull requests I pressed "Update branch" 28 times. With a merge queue in place, and agents merging the main branch in before they push, I pressed it twice across the next 69, and not once after December 23. The merging didn''t disappear. Agents do it now.
 
 In those same 39 pull requests, every commit I made by hand was a merge. I never edited an agent''s code. I did still have to step in through chat, which is where most of the new rules came from.
 
@@ -152,4 +153,4 @@ Even that is only a pilot. If the full setup won all five tasks, a sign test wou
 
 How I counted
 
-Changed lines are additions plus deletions, ignoring whitespace, lockfiles and test fixtures. For Job Alerts, "before" ends with the pull request that finished adding the size rules. These are before-and-after counts from my own projects, not a controlled experiment, and other things changed along the way. The repositories are public, at github.com/sam-bush-projects, so you can check them.');
+Changed lines are additions plus deletions, ignoring whitespace, lockfiles and test fixtures. For Job Alerts, "before" ends with the pull request that added the size check. The "Update branch" count leaves out two pull requests I opened only to test the conflict tooling. These are before-and-after counts from my own projects, not a controlled experiment, and other things changed along the way. The repositories are public, at github.com/sam-bush-projects, so you can check them.');
