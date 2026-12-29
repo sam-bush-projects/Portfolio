@@ -97,4 +97,24 @@ My favorite fix came from a mistake. The deploy logged in to my private network 
 
 The site got a new look too. The first redesign of this blog was a magazine style that I liked less than what it replaced, so it went. Now the whole site shares one dark theme, every post has its own page, and there''s a resume to download.
 
-One last detail: the blog has no admin page. Posts live in a file next to the code, and the database loads them each time it starts. Publishing this post was a pull request.');
+One last detail: the blog has no admin page. Posts live in a file next to the code, and the database loads them each time it starts. Publishing this post was a pull request.'),
+  ('After the move: small updates and two sneaky bugs',
+   'The big move is done, so the last few days went into smaller things: making the site say what I actually do, and fixing two bugs that only showed up some of the time.
+
+What you can see:
+
+The About page has a new bio. The old one listed jQuery and AngularJS and said very little about my work. The new one covers my job, the cluster this site runs on and the projects I''m building now.
+
+The Work page has an "In progress" section for Travel Map, Chin Up and Anime Notify. None of them is finished, and I''d rather say so than leave them out or let them pass as done.
+
+The project images on that page are links now. Before, the biggest thing on each card did nothing when you clicked it. Each image goes to the same place as the first text link below it, so keyboards and screen readers skip the image instead of meeting every link twice.
+
+The resume download is a new version that puts software engineering first. It''s still one page.
+
+What you can''t see is the part I learned more from.
+
+The deploy that cancelled itself. Twice, a change was merged but its deploy never finished. GitHub Actions lets you put runs in a group, so that a new one replaces an old one. A leftover test run for the same change started just after the merge, landed in the same group as the deploy, and cancelled it. The two kinds of run now have separate groups.
+
+The port that was sometimes taken. The database tests failed now and then with "address already in use", with nothing else obviously using that port. Linux hands out ports 32768 to 60999 to outgoing connections, and I had picked 55432 for the test database, inside that range. Most of the time it was free. Sometimes it wasn''t. It now sits at 15432, and a test fails if anyone moves it back into that range.
+
+Both bugs looked like bad luck, and running things again would have hidden them. A failure that comes and goes still has a cause.');
