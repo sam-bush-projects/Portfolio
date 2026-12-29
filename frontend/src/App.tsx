@@ -2,6 +2,7 @@ import React from "react";
 import { BrowserRouter as Router } from "react-router-dom";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
+import ConsentBanner from "./components/ConsentBanner";
 import AppRoutes from "./AppRoutes";
 import "./App.css";
 import theme from "./theme";
@@ -13,6 +14,7 @@ const App: React.FC = () => (
       <Header />
       <AppRoutes />
       <Footer />
+      <ConsentBanner />
     </Router>
   </ThemeProvider>
 );

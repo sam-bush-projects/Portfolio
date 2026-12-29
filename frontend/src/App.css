@@ -158,7 +158,8 @@ header {
   border-bottom-color: #eece1a;
 }
 .site-bar a:focus-visible,
-main .actions a:focus-visible {
+main .actions a:focus-visible,
+.consent-banner button:focus-visible {
   outline: 2px solid #eece1a;
   outline-offset: 4px;
 }
@@ -471,4 +472,30 @@ main#code-of-conduct {
 }
 main#code-of-conduct h1.lg-heading {
   margin-bottom: 1.5rem;
+}
+
+.consent-banner {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  padding: 1.25rem max(1.5rem, calc((100% - 1200px) / 2));
+  background: #2b2b30;
+  border-top: 3px solid #eece1a;
+}
+.consent-banner p {
+  flex: 1 1 20rem;
+  max-width: 44rem;
+}
+/* Both the same, so neither choice is pushed. */
+.consent-banner .actions button {
+  text-transform: none;
+  min-width: 7rem;
+  border-color: #eece1a;
 }
