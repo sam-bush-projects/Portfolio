@@ -119,4 +119,5 @@ Since: 2026-12-13
 | #136        | skipped |      | Not ported, by its own spec: the `harness-eval` pilot measures the template.    |
 | #138        | adapted | #342 | Lessons only; its retro, log rows and `retro-collect-week` spec stay there.     |
 | #140        | skipped |      | Already here: `--until`, and `retro.yml` covers the last full calendar month.   |
-| #141        | pending |      | `retro-review-rounds`. Rounds came from bot comments here.                      |
+| #141        | adapted | #344 | `retro-review-rounds`. Rounds came from bot comments here.                      |
+| #147        | pending |      | The newline rule only. `docs/setup.md` already has the `--no-use` command.      |
