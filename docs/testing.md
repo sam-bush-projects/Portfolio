@@ -21,6 +21,8 @@ Spec: [test-pyramid](specs/test-pyramid.md).
 - **Mock at the edge.** Frontend unit tests stub `fetch`. E2E tests answer `/api/blog` from the fixture. Backend unit tests pass a fake `db` to `createApp(db)`. Integration tests pass a real `pg` client.
 - **Shared fixtures** live in `test-support/fixtures/`. `blog-posts.json` (13 posts, so 3 pages at 6 per page) is used by Vitest, Playwright and the integration seed. Its integrity test runs in the check.
 - **Spawning git or repo scripts?** Pass `env: cleanEnv()` (`test-support/clean-env.cjs`). Git exports `GIT_DIR` and `GIT_INDEX_FILE` to hooks, and CI sets `GITHUB_*` event variables. Inherited, they make a test's temporary repo act on the real one.
+- **A test that needs git makes its own temporary repository** (`git init`, with `env: cleanEnv()`). It never reads the checkout's history: the `check` job in CI fetches only one commit, so such a test passes here and fails there.
+- **Decide how far a check goes before you write it.** For one that prevents accidents and is not a security boundary, cover the forms the repo, an agent or a real PR produces. Refuse input it can't read for certain, or list it as a known gap; don't add a rule for each rare form. If it must read a real format such as Markdown, compare it with a real parser on random input before it merges, or use that parser. The PR verdict parser took six fix PRs in the template and 26 port PRs in two days, for forms that reviewers found.
 
 ## Integration tests locally
 
