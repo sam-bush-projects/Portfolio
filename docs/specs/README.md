@@ -83,7 +83,7 @@ Put a spec's tests in `describe("<spec-slug>")`, with each test named `it("AC-n:
 | [evidence-based-recommendations](evidence-based-recommendations.md) | harness | root | implemented |
 | [fast-feedback](fast-feedback.md) | harness | root, frontend, backend | implemented |
 | [frontend-image](frontend-image.md) | feature | root, frontend | implemented |
-| [grill-me](grill-me.md) | harness | root | implemented |
+| [grill-me](grill-me.md) | harness | root | approved (AC-9 pending after merge) |
 | [guardrails](guardrails.md) | harness | root | implemented |
 | [hooks](hooks.md) | harness | root | implemented |
 | [image-pipeline](image-pipeline.md) | feature | root | approved (AC-10, AC-11 pending) |
