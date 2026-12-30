@@ -19,6 +19,10 @@ const STUB = path.join(
   repoRoot,
   "test-support/fixtures/conflict-autofix/gh-report.js",
 );
+const STEP_STUBS = path.join(
+  repoRoot,
+  "test-support/fixtures/pr-conflicts/stubs.js",
+);
 const MARKER = "<!-- pr-conflicts -->";
 
 function workflow() {
@@ -96,6 +100,76 @@ function comment(t, comments, result) {
     writes: after.calls.filter((c) => c.method !== "GET").map((c) => c.method),
   };
 }
+
+// Runs the find step, then the comment step, with open PRs #1, #2 and #3, where
+// the first `fails` fetches of #2's ref fail. #2 already has a comment.
+function findAndComment(t, fails) {
+  const dir = tempDir(t);
+  const file = (name) => path.join(dir, name);
+  for (const tool of ["gh", "git", "node", "sleep"]) {
+    // git can read stdin (over ssh, say), so its stub drains it.
+    const drain = tool === "git" ? "cat > /dev/null\n" : "";
+    const run = `exec "${process.execPath}" "${STEP_STUBS}" ${tool} "$@"`;
+    fs.writeFileSync(file(tool), `#!/bin/sh\n${drain}${run}\n`, {
+      mode: 0o755,
+    });
+  }
+  const bot = { login: "github-actions[bot]" };
+  const earlier = { id: 20, body: `${MARKER}\n\nearlier`, user: bot };
+  fs.writeFileSync(file("state.json"), JSON.stringify({ 2: [earlier] }));
+  fs.writeFileSync(file("log"), "");
+  const env = {
+    GH_TOKEN: "stub",
+    GITHUB_REPOSITORY: "acme/site",
+    GITHUB_STEP_SUMMARY: file("summary"),
+    STUB_LOG: file("log"),
+    STUB_STATE: file("state.json"),
+    STUB_FAILS: String(fails),
+    PATH: `${dir}${path.delimiter}${process.env.PATH}`,
+  };
+  for (const step of [findStep(), commentStep()]) {
+    const ran = shell(step, dir, env);
+    assert.equal(ran.status, 0, `${step.name}: ${ran.stderr}`);
+  }
+
+  const log = fs
+    .readFileSync(file("log"), "utf8")
+    .trim()
+    .split("\n")
+    .map((line) => JSON.parse(line));
+  // Where in the log each fetch of PR #n's ref is.
+  const fetches = (n) =>
+    log.flatMap(([tool, command, ...args], at) =>
+      tool === "git" &&
+      command === "fetch" &&
+      args.includes(`+refs/pull/${n}/head:refs/remotes/origin/pr/${n}`)
+        ? [at]
+        : [],
+    );
+  return {
+    log,
+    fetches,
+    // What ran between one fetch of #2's ref and the next.
+    between: fetches(2)
+      .slice(1)
+      .map((at, i) => log.slice(fetches(2)[i] + 1, at)),
+    sleeps: log.filter(([tool]) => tool === "sleep"),
+    script: log
+      .filter(([tool]) => tool === "node")
+      .map((call) => call.slice(1)),
+    summary: fs.readFileSync(file("summary"), "utf8"),
+    comments: JSON.parse(fs.readFileSync(file("state.json"), "utf8")),
+    earlier,
+  };
+}
+
+const checkAll = (...numbers) => [
+  "scripts/pr-conflicts.mjs",
+  "--all",
+  "--json",
+  ...numbers.map((n) => `origin/pr/${n}`),
+];
+const WAIT = ["sleep", "5"];
 
 const COMMANDS = [
   `gh api 'repos/{owner}/{repo}/pulls?state=open&base=master&per_page=100' --jq '.[] | select(.head.repo.full_name == .base.repo.full_name) | .number'`,
@@ -243,5 +317,35 @@ describe("cross-pr-conflicts", () => {
     const never = comment(t, [other], {});
     assert.deepEqual(never.writes, []);
     assert.deepEqual(never.comments, [other]);
+  });
+
+  it("AC-7: a ref whose fetch fails once is fetched again after 5 seconds, and checked", (t) => {
+    const run = findAndComment(t, 1);
+    assert.equal(run.fetches(2).length, 2);
+    assert.deepEqual(run.between, [[WAIT]]);
+    assert.deepEqual(run.sleeps, [WAIT]);
+    assert.equal(run.fetches(1).length, 1);
+    assert.equal(run.fetches(3).length, 1);
+    assert.deepEqual(run.script, [checkAll(1, 2, 3)]);
+    assert.match(run.summary, /^Left out, ref not fetched: none$/m);
+  });
+
+  it("AC-7: a ref that fails 3 times is left out, named, and its comment stays", (t) => {
+    const run = findAndComment(t, Infinity);
+    assert.equal(run.fetches(2).length, 3);
+    assert.deepEqual(run.between, [[WAIT], [WAIT]]);
+    assert.deepEqual(run.sleeps, [WAIT, WAIT]);
+    assert.equal(run.fetches(1).length, 1);
+    assert.equal(run.fetches(3).length, 1);
+    assert.deepEqual(run.script, [checkAll(1, 3)]);
+    assert.match(run.summary, /^Left out, ref not fetched: #2$/m);
+    assert.deepEqual(run.comments[2], [run.earlier]);
+    for (const n of [1, 3]) {
+      assert.deepEqual(
+        run.comments[n]?.map((comment) => comment.body),
+        [`${MARKER}\n\nconflicts of #${n}`],
+        `#${n}`,
+      );
+    }
   });
 });
