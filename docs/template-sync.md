@@ -122,4 +122,5 @@ Since: 2026-12-13
 | #141        | adapted | #344 | `retro-review-rounds`. Rounds came from bot comments here.                      |
 | #145        | skipped |      | Template-only record: the `retro-collect-week` AC-5 result.                     |
 | #147        | adapted | #345 | The newline rule only. `docs/setup.md` already has the `--no-use` command.      |
-| #148        | pending |      | `cross-pr-conflicts` slice 3: the ref fetch only. Runs already wait in line.    |
+| #148        | adapted | #347 | `cross-pr-conflicts` slice 3: the ref fetch only. Runs already wait in line.    |
+| #149        | skipped |      | Already here: `open-pr` step 3. No step here notes a fix round in the handoff.  |
