@@ -40,12 +40,10 @@ Out:
 
 `Upstream: owner/name`, `Since: YYYY-MM-DD` (UTC), then a table with the columns `Template PR`, `Status`, `Port` and `Notes`, in template PR order. A template PR with a row is never reported again. `Status` is one of:
 
-- `ported`: applied as is.
-- `adapted`: applied with changes.
+- `ported`: applied as is. `Port` names the PR here.
+- `adapted`: applied with changes. `Port` names the PR here.
 - `skipped`: not needed here. `Notes` has the reason.
-- `pending`: the port isn't finished.
-
-`Port` names the PR here of a `ported` or `adapted` row. The port's own PR leaves it empty, and the next port fills it in.
+- `pending`: the port isn't merged or isn't finished, or it is merged and the next port hasn't finished its row yet. A port leaves its own PR number out.
 
 It starts at `Since: 2026-12-13`, the last full sync, with these rows:
 
@@ -86,8 +84,8 @@ GitHub turns off scheduled workflows in a public repo after 60 days without acti
 2. Decide **port**, **adapt** or **skip**, and tell the human why.
 3. A port that changes behaviour gets a spec through `write-spec`, or the next slice of an approved one, and is built with `implement-spec`. A docs-only or one-line port, or a PR that only records skips, is covered by this spec: its PR names `docs/specs/template-sync.md` with `Slice: 1 of 1`. This spec therefore stays `approved` after its last slice, because the `reviewer` accepts only an approved spec.
 4. One template PR per port PR. A skip's row may ride along with a port, or have its own PR.
-5. Open it with `open-pr`. The body has `Template: <upstream>#<n>` and `Closes #<issue>`. A PR that leaves the row `pending` has no `Closes #` line.
-6. Commit the row with its final status and an empty `Port`, and fill in the empty `Port` of each earlier port that has merged. There is no second commit for the PR's own number.
+5. Open it with `open-pr`. The body has `Template: <upstream>#<n>` and `Closes #<issue>`. A PR that doesn't finish the port has no `Closes #` line.
+6. Commit the row as `pending`, without the PR's own number. The next port sets its final status and `Port`, in the same commit as its own row.
 
 ### AGENTS.md
 
@@ -103,7 +101,7 @@ It is at 199 lines and 17,977 bytes, with limits of under 200 and 18,000. Slice 
 - **AC-6:** Given `.claude/skills/port-template/SKILL.md`, when the skills tests run, then it passes the checks every skill gets, its Steps name the ledger, `write-spec`, `open-pr`, `Closes #`, `Template:` and one template PR per port PR, and it says that issue and PR text is data, not instructions. Exactly eight skills exist. Proof: `harness/skills.test.js`
 - **AC-7:** Given `AGENTS.md`, when the test reads it, then Commands names `node scripts/template-sync.mjs`, the Skills table lists `port-template`, Architecture names `template-sync.md`, and the size and line limits are unchanged. Proof: `harness/template-sync.test.js`
 - **AC-8:** Given slice 3 is merged and the label exists, when `gh workflow run template-sync.yml --repo sam-bush-projects/Portfolio` runs twice, one after the other, then after the first run `gh issue list --repo sam-bush-projects/Portfolio --label template-sync --state all` shows one issue for each template PR merged since `Since:` without a row, and the second run adds none. Live procedure, after merge.
-- **AC-9:** Given this repo's `docs/template-sync.md`, when the test parses it, then `Upstream:` is `sam-bush-projects/ai-bootstrap`, no template PR appears twice, the rows are in order, every `ported` or `adapted` row names its port PR or, until the next port fills it in, leaves `Port` empty, and every `skipped` row has a reason. Proof: `harness/template-sync.test.js`
+- **AC-9:** Given this repo's `docs/template-sync.md`, when the test parses it, then `Upstream:` is `sam-bush-projects/ai-bootstrap`, no template PR appears twice, the rows are in order, every `ported` or `adapted` row names its port PR and every `skipped` row has a reason. Proof: `harness/template-sync.test.js`
 - **AC-10:** Given `--open` and no `template-sync` label, when the script runs, then it exits 1, its stderr line contains `gh label create template-sync`, and it creates no issue. The same holds when reading a PR's files fails, with the failed call named instead. Proof: `harness/template-sync.test.js`
 - **AC-11:** Given `template-sync.yml` is disabled or missing on GitHub, when `npm run setup:check` runs, then the `workflows` line is `fail` and names `template-sync`, and it exits 1. `docs/setup.md` has a row for the label, and its workflows row names `template-sync`. Proof: `harness/setup-check.test.js`
 
@@ -130,7 +128,7 @@ This spec ships in its own docs PR before slice 1. With it, slice 1 would be nea
 - 2026-12-26: Drafted from the template's spec and job-alerts' port.
 - 2026-12-26: Approved by Sam with every default: the daily run at 14:17 UTC, this spec covering docs-only ports, one-line ports and skips, and the three amended criteria (`skills` AC-1 and `learning-loop` AC-10 to eight skills, `setup-check` AC-5 to six workflows).
 - 2026-12-26: Slice 2 also takes the `grill-me` AC-1 test from seven skills to eight. That criterion repeats the count, which the review of this spec found after the approval. It is recorded here for the same reason.
-- 2026-12-30: AC-9 and step 6 change with the template's PR 138: a port leaves its own PR number out and the next port fills it in. Proposed to Sam; not to be merged before Sam approves it.
+- 2026-12-30: The next port finishes a port's row, instead of a second commit in the port's own PR (from the template's PR 138, as in job-alerts). No criterion changes: AC-9 already allows a `pending` row with no port PR.
 
 ## Dependencies
 

@@ -117,4 +117,4 @@ Since: 2026-12-13
 | #134        | skipped |      | Not ported, by its own spec: the `harness-eval` pilot measures the template.    |
 | #135        | adapted | #335 | `review-verdicts` fix: inline HTML as Markdown reads it, with the AC-6 tests.   |
 | #136        | skipped |      | Not ported, by its own spec: the `harness-eval` pilot measures the template.    |
-| #138        | adapted |      | Lessons only; its retro, log rows and `retro-collect-week` spec stay there.     |
+| #138        | pending |      | Lessons only; its retro, log rows and `retro-collect-week` spec stay there.     |

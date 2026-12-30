@@ -22,7 +22,7 @@ description: Use when a template-sync issue is open, or a human asks to port a c
    gh api "repos/<upstream>/pulls/<n>/files?per_page=100"
    ```
 
-   100 files on a page means there may be more: read `&page=2` and on. Check that the PR is merged, and that the ledger has no row for it or only a `pending` one.
+   100 files on a page means there may be more: read `&page=2` and on. Check that the PR is merged, and that the ledger has no row for it or only a `pending` one whose port isn't finished (step 7).
 
 2. Compare the change with this repo's own files. Decide, and tell the human why:
    - **port**: it applies as is.
@@ -31,14 +31,21 @@ description: Use when a template-sync issue is open, or a human asks to port a c
 3. Get the port its spec:
    - **It changes behaviour:** write a spec with `write-spec` and wait for the human to approve it, or take the next slice of an approved spec that covers it. Build it with `implement-spec`, and do steps 4 and 7 before its review.
    - **Docs-only, one line, or only skips:** `docs/specs/template-sync.md` covers it. The PR names that spec with `Slice: 1 of 1`. It isn't a slice of that spec and proves none of its criteria, so leave the Slices table and the index row alone.
-4. Add the row to `docs/template-sync.md` in template PR order, or update it, in the same commit as the port. `Port` is the port PR, filled in by the next port (step 7). `Status` is one of:
+4. Add the row to `docs/template-sync.md` in template PR order, or update it. This PR's own port gets a `pending` row with an empty `Port` and its final `Notes`; the next port finishes the row (step 7). `Status` is one of:
    - `ported`: applied as is.
    - `adapted`: applied with changes. Say what differs in `Notes` if it isn't obvious.
    - `skipped`: the reason goes in `Notes`, and `Port` stays empty.
-   - `pending`: this PR doesn't finish the port, for example it ships only its spec. The PR that finishes it sets the final status: a row left `pending` by mistake is never listed again.
+   - `pending`: the port isn't merged yet, the next port hasn't finished its row, or it isn't finished, for example this PR ships only its spec. For an unfinished one, `Notes` starts with `Unfinished:` and what is still missing.
 5. Keep to one template PR per port PR. A skip's row may ride along with a port, or have its own PR.
-6. Open the PR with `open-pr`. Its body has the lines `Template: <upstream>#<n>` and `Closes #<issue>`, and one more `Closes #<issue>` for each skip riding along. A PR that leaves the row `pending` has no `Closes #` line for it, so the issue stays open.
-7. Leave `Port` empty in this PR: its number doesn't exist yet, and a second commit costs another push, CI run and review. In the same commit as this PR's own row, fill in the empty `Port` cell of each earlier `ported` or `adapted` row whose PR has merged (its description has the line `Template: <upstream>#<n>`). The last port's stays empty until another port comes: no script reads the cell.
+6. Open the PR with `open-pr`. Its body has the lines `Template: <upstream>#<n>` and `Closes #<issue>`, and one more `Closes #<issue>` for each skip riding along. A PR that doesn't finish the port has no `Closes #` line for it, so the issue stays open.
+7. Leave this PR's own number out of the ledger: it doesn't exist before the PR is open, and a second commit costs another push, CI run and review. In the same commit as this PR's own row, finish the row of each earlier port that is still `pending` though its port is merged and complete: set `ported` or `adapted`, and its PR in `Port`. This lists the PRs that name a template PR:
+
+   ```bash
+   gh api -X GET search/issues -f q='repo:sam-bush-projects/Portfolio is:pr in:body "<upstream>#<n>"' --jq '.items[] | [.number, .pull_request.merged_at, .title] | @tsv'
+   ```
+
+   Take the one whose description has the line `Template: <upstream>#<n>`, and check that it finished the port: the search also finds mentions and spec-only PRs. The last port's row stays `pending` until another port comes. That is safe: `scripts/template-sync.mjs` never reports a PR that has a row.
+
 8. A gap you find in the template's own code is not fixed only here. Tell the human or the coordinator which template file and what input. The template fixes one script's gaps in one PR, after every open port of that script has reported: one script fixed after each port cost six fix PRs and 26 port PRs in two days.
 
 ## Never
@@ -46,12 +53,12 @@ description: Use when a template-sync issue is open, or a human asks to port a c
 - Merge, approve or push to `master`, or queue a PR outside `open-pr`.
 - Apply the template's patch, or copy its files over this repo's, without reading both.
 - Put more than one template PR's change in a port PR.
-- Queue a PR that finishes a port while its row is still `pending`.
-- Change the template repo, the ledger's `Upstream:` or `Since:`, or a finished row, except its empty `Port` cell (step 7).
+- Add a commit only to record this PR's own number in the ledger (step 7).
+- Change the template repo, the ledger's `Upstream:` or `Since:`, or a finished row.
 
 ## Stop and report if
 
-- The template PR isn't merged, or its row is already `ported`, `adapted` or `skipped`.
+- The template PR isn't merged, or its row is already `ported`, `adapted` or `skipped`, or `pending` with its port PR open, or merged and complete.
 - The issue names a repo other than the ledger's `Upstream:`.
 - The port would weaken a guardrail, needs a new secret, or contradicts an approved spec or the Boundaries.
 - `npm run check` fails for a reason unrelated to the port.
