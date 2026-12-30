@@ -43,21 +43,21 @@ Reviewed 2026-12-29 by the main session. Tests go in `describe("analytics-consen
 
 | #   | State       | Branch                       | PR   |
 | --- | ----------- | ---------------------------- | ---- |
-| 1   | in review   | claude/project-thread-s4akse | #340 |
-| 2   | not started |                              |      |
+| 1   | merged      | claude/project-thread-s4akse | #340 |
+| 2   | in review   | claude/project-thread-wi3hhp |      |
 | 3   | not started |                              |      |
 
 ## Next session
 
-Start line: `Build slice 2 of docs/specs/analytics-consent.md`, in a new session from the latest `master`, once slice 1 has merged.
+Start line: `Build slice 3 of docs/specs/analytics-consent.md`, in a new session from the latest `master`, once slice 2 has merged and Sam has given the measurement ID.
 
-Now: branch claude/project-thread-s4akse, uncommitted none, last `npm run check` pass, next action merge slice 1's PR.
+Now: branch claude/project-thread-wi3hhp, uncommitted none, last `npm run check` pass, next action merge slice 2's PR.
 
 Read: the spec and this file. The agreed look of the banner is in the project's shared files, `analytics-consent/`.
 
 Lessons:
 
-- The fixed banner hides the footer, even when the page is scrolled to its end. Slice 2 puts "Cookie settings" there and slice 3 the privacy link, so slice 2 makes room for it. The spec says fixed, so keep `position: fixed`.
-- `readChoice()` still throws on invalid JSON, a JSON `null` and blocked storage, accepts an unknown `choice`, and ignores `at`. That is AC-8.
+- The banner is fixed, so `#root` gets bottom padding while it shows, set in `App.css` from the banner's measured height. The privacy link makes the banner's text longer: measure again at 320, 390, 767, 768 and 1440px that the footer scrolls clear of it.
+- `Footer.tsx` hides "Cookie settings" without an ID. The privacy link in the footer has no such condition in the spec.
+- Test the withdrawal by stubbing `location` as a whole (`stubReload()` in `ConsentBanner.test.tsx`); jsdom can't reload.
 - CodeQL fails a PR on `url.includes("<host>")`, in tests too. Match the start of the URL or its hostname.
-- AC-1 passed before any code, because it only checks that nothing is there.

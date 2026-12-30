@@ -67,7 +67,7 @@ Put a spec's tests in `describe("<spec-slug>")`, with each test named `it("AC-n:
 | [about-bio](about-bio.md) | feature | frontend | implemented |
 | [agent-commits](agent-commits.md) | harness | root | implemented |
 | [agent-queue](agent-queue.md) | harness | root | implemented |
-| [analytics-consent](analytics-consent.md) | feature | root, frontend | approved (AC-6, AC-7, AC-8 pending, slice 2; AC-9, AC-10, AC-11 pending, slice 3) |
+| [analytics-consent](analytics-consent.md) | feature | root, frontend | approved (AC-9, AC-10, AC-11 pending, slice 3) |
 | [api-rate-limit](api-rate-limit.md) | feature | backend | implemented |
 | [approval-rules](approval-rules.md) | harness | root | approved (AC-5 pending after merge) |
 | [backend-image](backend-image.md) | feature | root, backend | approved (AC-6, AC-7 pending; AC-8 after merge) |
