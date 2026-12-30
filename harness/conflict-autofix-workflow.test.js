@@ -401,6 +401,19 @@ describe("conflict-autofix", () => {
     assert.match(action.with.prompt, /only with the Edit tool/);
   });
 
+  it("AC-6: the prompt says to keep each file's final newline, and to check it before the push", () => {
+    const { prompt } = actionStep(workflow().jobs.fix).with;
+    const newline = prompt.indexOf("Keep the newline at the end of each file.");
+    assert.ok(newline > -1, prompt);
+    assert.ok(
+      prompt.includes(
+        "`\\ No newline at end of file` under a `+` or unchanged line",
+      ),
+      prompt,
+    );
+    assert.ok(prompt.indexOf("push-merge.sh`") > newline, prompt);
+  });
+
   it("AC-6: only a conflicting merge reaches Claude, with push-merge.sh copied from origin/master", (t) => {
     assert.ok(workflow().jobs.fix, "job `fix` is missing");
     const { fix, outputs, unmerged, copy } = prepare(t, true);
