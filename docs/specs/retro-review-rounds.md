@@ -28,7 +28,7 @@ Out:
 
 - The number comes from the line that starts with `Reviewer (in session):`, after an optional bullet. Text in an HTML comment doesn't count. A comment mark inside inline code opens no comment.
   - `not run` right after the colon gives `0`, also when the line has a number.
-  - `round <n>`, `<n> rounds` or `1 round` gives `<n>`; with several, the highest.
+  - `round <n>`, `<n> rounds` or `1 round` gives `<n>`; with several, the highest. A number just before `round <n>` is not a count: `slice 1 round 2` gives `2`.
   - Anything else, or no such line, is unknown: `?` in the table and `null` in the JSON.
   - Known gaps, all rare: `round 1 of 2 rounds` gives `2`, because the highest number wins. A comment mark in a fenced code block, or in inline code over several lines, opens a comment.
 - **Totals:** `review_rounds` adds up the known numbers. The totals line says how many PRs are unknown: `82 review rounds (84 PRs state none)`. With none unknown, the part in brackets is left out. The JSON totals gain `review_rounds_unknown`.
