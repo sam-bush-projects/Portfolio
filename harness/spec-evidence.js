@@ -18,7 +18,6 @@ const LEGACY_NO_EVIDENCE = [
   "compose-restart",
   "conflict-autofix",
   "context-budget",
-  "cross-pr-conflicts",
   "desktop-look",
   "fast-feedback",
   "frontend-image",
