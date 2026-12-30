@@ -1,7 +1,19 @@
 import React from "react";
+import { measurementId } from "../analytics";
 
-const Footer: React.FC = () => (
-  <footer id="main-footer">Copyright &copy; 2026</footer>
+interface Props {
+  onCookieSettings: () => void;
+}
+
+const Footer: React.FC<Props> = ({ onCookieSettings }) => (
+  <footer id="main-footer">
+    Copyright &copy; 2026
+    {measurementId() && (
+      <button type="button" onClick={onCookieSettings}>
+        Cookie settings
+      </button>
+    )}
+  </footer>
 );
 
 export default Footer;

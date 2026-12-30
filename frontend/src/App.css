@@ -159,7 +159,8 @@ header {
 }
 .site-bar a:focus-visible,
 main .actions a:focus-visible,
-.consent-banner button:focus-visible {
+.consent-banner button:focus-visible,
+#main-footer button:focus-visible {
   outline: 2px solid #eece1a;
   outline-offset: 4px;
 }
@@ -187,6 +188,18 @@ main {
   background: #18181c;
   color: #b4b4bb;
   font-size: 0.875rem;
+}
+/* Looks like the footer's text; tall enough to tap. */
+#main-footer button {
+  min-height: 24px;
+  margin-left: 1.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
 }
 .actions {
   display: flex;
@@ -498,4 +511,14 @@ main#code-of-conduct h1.lg-heading {
   text-transform: none;
   min-width: 7rem;
   border-color: #eece1a;
+}
+/* The fixed banner covers the end of the page: room to scroll the footer above
+   it. A little more than the banner's height, which grows as its text wraps. */
+#root:has(> .consent-banner) {
+  padding-bottom: 14rem;
+}
+@media (min-width: 768px) {
+  #root:has(> .consent-banner) {
+    padding-bottom: 7rem;
+  }
 }

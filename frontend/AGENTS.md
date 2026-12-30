@@ -23,7 +23,7 @@ vite.config.ts        React plugin; dev proxy /api -> http://localhost:8080 (pre
 src/main.tsx          mounts <App /> in StrictMode
 src/App.tsx           ThemeProvider + BrowserRouter + Header + routes + Footer + ConsentBanner
 src/AppRoutes.tsx     route table: / /about /work /blog /blog/:id /contact /code-of-conduct
-src/analytics.ts      the stored cookie choice and loading Google Analytics
+src/analytics.ts      the stored cookie choice, loading Google Analytics and deleting its cookies
 src/theme.ts          MUI theme: use it instead of hard-coded colours
 src/components/       one function component per page, plus Header and Footer
 src/components/useBlogPosts.ts  the blog request, shared by Blog.tsx and BlogPost.tsx
@@ -45,6 +45,8 @@ public/               static files copied as-is (favicon, PDF, manifest, CNAME)
 - The top bar's links replace the Menu button from 900px, by CSS in `App.css`: the button stays in the DOM. The bar is fixed, `--bar-height` (3.5rem) high, and `#root` is padded to clear it.
 - "Resume" (top bar, phone menu, Home) is a plain anchor to a file in `public/files/`, not a route.
 - Google Analytics and its consent banner exist only when `VITE_GA_MEASUREMENT_ID` is set at build time. `analytics.ts` reads it inside a function, not in a module constant, so `vi.stubEnv` works in each test.
+- Without a valid stored "accepted", `ConsentBanner` deletes the `_ga` cookies, with or without an ID. Declining while the Google script is on the page reloads it.
+- The banner is fixed over the end of the page, so `#root` gets padding while it shows (`App.css`). If its text or buttons grow, check at 320px and 768px that the footer still scrolls clear of it.
 - `typescript` is an npm alias for TypeScript 6 (`@typescript/typescript6`).
 - Production builds this package inside `Dockerfile.front` (`npm run build --workspace frontend`) and nginx serves only `dist/`, with `nginx/templates/default.conf.template` sending unknown paths to `index.html` and `/api/` to the backend. `tsc -b` typechecks the tests too, so the image build also copies `test-support/` for the shared fixtures. A type error anywhere fails the image build.
 - Import images from `src/assets/`: a `"src/assets/..."` string works only on the dev server.

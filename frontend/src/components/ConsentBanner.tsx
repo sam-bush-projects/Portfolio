@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
 import Button from "@mui/material/Button";
 import {
+  declineAnalytics,
+  deleteAnalyticsCookies,
   loadAnalytics,
   measurementId,
   readChoice,
@@ -8,19 +10,28 @@ import {
   type Choice,
 } from "../analytics";
 
-const ConsentBanner: React.FC = () => {
+interface Props {
+  // Opened again from the footer, after a choice.
+  reopened: boolean;
+  onChoose: () => void;
+}
+
+const ConsentBanner: React.FC<Props> = ({ reopened, onChoose }) => {
   const id = measurementId();
-  const [choice, setChoice] = useState(() => (id ? readChoice() : null));
+  const [choice, setChoice] = useState(readChoice);
 
   useEffect(() => {
-    if (id && choice === "accepted") loadAnalytics(id);
+    if (choice !== "accepted") deleteAnalyticsCookies();
+    else if (id) loadAnalytics(id);
   }, [id, choice]);
 
-  if (!id || choice) return null;
+  if (!id || (choice && !reopened)) return null;
 
   const choose = (next: Choice) => {
-    saveChoice(next);
+    if (next === "accepted") saveChoice(next);
+    else declineAnalytics(id);
     setChoice(next);
+    onChoose();
   };
 
   return (
