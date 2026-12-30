@@ -43,7 +43,7 @@ Out:
 - `ported`: applied as is. `Port` names the PR here.
 - `adapted`: applied with changes. `Port` names the PR here.
 - `skipped`: not needed here. `Notes` has the reason.
-- `pending`: the port isn't finished.
+- `pending`: the port isn't merged or isn't finished, or it is merged and the next port hasn't finished its row yet. A port leaves its own PR number out.
 
 It starts at `Since: 2026-12-13`, the last full sync, with these rows:
 
@@ -84,8 +84,8 @@ GitHub turns off scheduled workflows in a public repo after 60 days without acti
 2. Decide **port**, **adapt** or **skip**, and tell the human why.
 3. A port that changes behaviour gets a spec through `write-spec`, or the next slice of an approved one, and is built with `implement-spec`. A docs-only or one-line port, or a PR that only records skips, is covered by this spec: its PR names `docs/specs/template-sync.md` with `Slice: 1 of 1`. This spec therefore stays `approved` after its last slice, because the `reviewer` accepts only an approved spec.
 4. One template PR per port PR. A skip's row may ride along with a port, or have its own PR.
-5. Open it with `open-pr`. The body has `Template: <upstream>#<n>` and `Closes #<issue>`. A PR that leaves the row `pending` has no `Closes #` line.
-6. Commit the row as `pending`. Once the PR has a number, set the final status and `Port` in a second commit, which needs a new review before the push.
+5. Open it with `open-pr`. The body has `Template: <upstream>#<n>` and `Closes #<issue>`. A PR that doesn't finish the port has no `Closes #` line.
+6. Commit the row as `pending`, without the PR's own number. The next port sets its final status and `Port`, in the same commit as its own row.
 
 ### AGENTS.md
 
@@ -128,6 +128,7 @@ This spec ships in its own docs PR before slice 1. With it, slice 1 would be nea
 - 2026-12-26: Drafted from the template's spec and job-alerts' port.
 - 2026-12-26: Approved by Sam with every default: the daily run at 14:17 UTC, this spec covering docs-only ports, one-line ports and skips, and the three amended criteria (`skills` AC-1 and `learning-loop` AC-10 to eight skills, `setup-check` AC-5 to six workflows).
 - 2026-12-26: Slice 2 also takes the `grill-me` AC-1 test from seven skills to eight. That criterion repeats the count, which the review of this spec found after the approval. It is recorded here for the same reason.
+- 2026-12-30: The next port finishes a port's row, instead of a second commit in the port's own PR (from the template's PR 138, as in job-alerts). No criterion changes: AC-9 already allows a `pending` row with no port PR.
 
 ## Dependencies
 

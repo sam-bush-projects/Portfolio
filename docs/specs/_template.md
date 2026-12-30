@@ -33,7 +33,7 @@ How it works once done: commands, routes, UI, files, with concrete names and val
 
 ## Slices
 
-One slice is one PR, and every criterion is in exactly one slice. See Slice rules in [README.md](README.md).
+One slice is one PR, and every criterion is in exactly one slice. Estimates include tests. See Slice rules in [README.md](README.md).
 
 | #   | ACs        | What ships                                                    | Est. core lines |
 | --- | ---------- | ------------------------------------------------------------- | --------------- |

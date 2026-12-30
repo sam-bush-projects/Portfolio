@@ -43,7 +43,7 @@ You carry on where an earlier session stopped, from what it wrote down, not from
    - Go on from its `Now:` line; without one, from its start line. For a slice of a spec, follow `implement-spec` with the reviewed plan from the file, and don't review the plan again.
 
 3. Nothing open: do the `cleanup:` items `npm run handoffs` lists. With none listed, there is nothing to clean up.
-   - A finished handoff: delete it in the working tree. Ask the human once to commit the deletions, in their own PR (`open-pr`).
+   - A finished handoff: first move each lesson in it that still applies to the rule, skill or package `AGENTS.md` it belongs in, and each open follow-up to another open handoff (or a new one with `spec: none`). Then delete it in the working tree. Ask the human once to commit this, in its own PR (`open-pr`).
    - Merged worktrees come before their branches, because git won't delete a checked-out branch. List those with no uncommitted files and ask once. Only after a yes, run `git worktree remove <path>` for each. Name the ones with uncommitted files and leave them. A worktree with no commits yet also counts as merged, so another session may be using it.
    - Merged local branches: list them and ask once. Only after a yes, run `git branch -d <name>` for each.
    - Git refuses `-d` for most squash-merged branches. Report each one and give the human the `git branch -D <name>` command to run. Never run it yourself. If the branch is still checked out in a worktree that stays, `-D` fails too: name the worktree instead.

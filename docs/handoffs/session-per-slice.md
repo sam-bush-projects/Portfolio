@@ -33,7 +33,7 @@ Answers:
 
 - May a new session that fixes a red check queue the PR? As `open-pr` step 16 says today ("opened or fixed"), because the spec doesn't change who may queue. A session that only queues needs the human's ask.
 
-Risk: `port-template` step 7 commits the PR number after the PR opens. Do that commit before `open-pr` stops.
+Risk, gone since the port of the template's PR 138: `port-template` step 7 committed the PR number after the PR opened. The next port fills it in now.
 
 ## Slices
 
