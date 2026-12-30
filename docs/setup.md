@@ -63,11 +63,11 @@ For each machine that works on this repo.
 **Claude cloud threads.** They start on Node 22, so each one needs Node 26 first. These commands put it in `~/.local/bin`, which is ahead of Node 22 on the agent's `PATH`:
 
 ```bash
-. /opt/nvm/nvm.sh; nvm install 26
+. /opt/nvm/nvm.sh --no-use && nvm install 26
 ln -sf "$(dirname "$(nvm which 26)")"/{node,npm,npx} ~/.local/bin/
 ```
 
-Keep the `;`: with `&&` the install never runs, because loading nvm fails while the version in `.nvmrc` is missing. To stop repeating it, put the commands in the cloud environment's setup script.
+Keep `--no-use`: without it, loading nvm fails while the version in `.nvmrc` is missing, and the install never runs. To stop repeating it, put the commands in the cloud environment's setup script.
 
 **Status line.** The project status line replaces your own in this repo; it shows the usage limits and feeds the `usage-watch` hook. To keep yours, set `statusLine` in `.claude/settings.local.json`; you lose the warning unless your script pipes its stdin to `.claude/hooks/run.sh statusline`.
 
