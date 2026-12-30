@@ -11,7 +11,7 @@ name: AI review
 on:
   pull_request:
     types: [labeled]
-    branches: [master]
+    branches: [main]
 
 jobs:
   ai-review:
@@ -63,9 +63,9 @@ jobs:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           prompt: |
             Review this pull request. Follow .claude/agents/reviewer.md.
-            Spec: ${{ steps.spec.outputs.path }}. Base ref: origin/master.
+            Spec: ${{ steps.spec.outputs.path }}. Base ref: origin/main.
             If the spec is "none", report that as a Blocking finding.
-            Read the diff yourself with git diff origin/master...HEAD.
+            Read the diff yourself with git diff origin/main...HEAD.
             Post your report as exactly one comment with gh pr comment.
             After the comment, return your verdict as the structured output, as the In CI section says.
             Do not edit files, push, approve or request changes.

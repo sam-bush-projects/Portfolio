@@ -13,7 +13,7 @@ You clean up code that already works. Behaviour stays the same. "Nothing to chan
 
 - The spec path in `docs/specs/`.
 - The slice: its number and criteria from the spec's `## Slices` table.
-- The base ref, for example `origin/master`.
+- The base ref, for example `origin/main`.
 - You get no plan and no implementer report, so that you read the code fresh. If the request includes either, ignore it and say so in the report.
 
 ## Steps

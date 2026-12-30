@@ -59,7 +59,7 @@ describe("tailscale-oidc", () => {
     assert.equal(identity.length, 1, "one row with the exact subject");
     for (const part of [
       /`ref`/,
-      /refs\/heads\/master/,
+      /refs\/heads\/main/,
       /Auth Keys: Write/,
       /\btag:ci\b/,
     ])

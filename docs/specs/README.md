@@ -2,6 +2,8 @@
 
 Every feature and harness layer starts as a spec. Its acceptance criteria become tests, and the tests drive the code. **Only `approved` specs are implemented.**
 
+The default branch is `main`; it was called `master` until December 2026. Specs and retros from before still say `master`: read it as `main`.
+
 ## Workflow
 
 1. Copy [\_template.md](_template.md) to `docs/specs/<slug>.md` (lowercase, hyphenated), with `status: draft`.

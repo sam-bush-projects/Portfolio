@@ -2,7 +2,7 @@
 const ready = require("./ready.json");
 
 const PR = "repos/o/r/pulls/7";
-const RULES = "repos/o/r/rules/branches/master";
+const RULES = "repos/o/r/rules/branches/main";
 const { sha } = ready[PR][0].head;
 const RUNS = `repos/o/r/commits/${sha}/check-runs`;
 const STATUS = `repos/o/r/commits/${sha}/status`;
@@ -136,7 +136,7 @@ const files =
       data[FILES].push(entries.slice(i, i + 100));
   };
 const runUrl = (id) => `https://github.com/o/r/actions/runs/${id}`;
-/** Finished `Images` push runs on master, newest first: 900, 899, … */
+/** Finished `Images` push runs on main, newest first: 900, 899, … */
 const deploys =
   (...conclusions) =>
   (data) => {

@@ -251,19 +251,19 @@ function numberedSteps(steps) {
 }
 
 describe("pr-hygiene", () => {
-  it("AC-3: open-pr branches from the latest master, checks the commit, uses the template and drafts before a fix", () => {
+  it("AC-3: open-pr branches from the latest main, checks the commit, uses the template and drafts before a fix", () => {
     const { body } = skill("open-pr");
     const steps = numberedSteps(section(body, "Steps") ?? "");
     assert.ok(steps.length > 0, "open-pr Steps has no numbered steps");
     const branchAt = steps.findIndex(
       (s) =>
-        s.includes("git fetch origin master") &&
+        s.includes("git fetch origin main") &&
         s.includes("git switch --no-track -c"),
     );
     assert.notEqual(
       branchAt,
       -1,
-      "no step runs `git fetch origin master` and `git switch --no-track -c`",
+      "no step runs `git fetch origin main` and `git switch --no-track -c`",
     );
     const showAt = steps.findIndex((s) => s.includes("git show --stat HEAD"));
     assert.ok(
@@ -284,7 +284,7 @@ describe("pr-hygiene", () => {
     );
   });
 
-  it("AC-4: open-pr puts unfixed should-fix findings under Risks; AGENTS.md says start from the latest master", () => {
+  it("AC-4: open-pr puts unfixed should-fix findings under Risks; AGENTS.md says start from the latest main", () => {
     const { body } = skill("open-pr");
     assert.match(
       body,
@@ -294,14 +294,14 @@ describe("pr-hygiene", () => {
     const conventions = section(readText("AGENTS.md"), "Conventions") ?? "";
     assert.match(
       conventions,
-      /start every task from the latest `?master`?/i,
-      "AGENTS.md Conventions must say to start every task from the latest master",
+      /start every task from the latest `?main`?/i,
+      "AGENTS.md Conventions must say to start every task from the latest main",
     );
   });
 });
 
 describe("merge-master-before-push", () => {
-  it("AC-4: open-pr merges origin/master before every review and push; the review-gate rows say so", () => {
+  it("AC-4: open-pr merges origin/main before every review and push; the review-gate rows say so", () => {
     const { body } = skill("open-pr");
     const steps = numberedSteps(section(body, "Steps") ?? "");
     const at = (test) => steps.findIndex(test);
@@ -313,8 +313,8 @@ describe("merge-master-before-push", () => {
     const step6 = steps[mergeAt] ?? "";
     const reviewerAt = step6.indexOf("reviewer");
     for (const command of [
-      "git fetch origin master",
-      "git merge --no-edit origin/master",
+      "git fetch origin main",
+      "git merge --no-edit origin/main",
     ]) {
       const commandAt = step6.indexOf(command);
       assert.ok(
@@ -332,7 +332,7 @@ describe("merge-master-before-push", () => {
     }
 
     const step11 = steps.find((s) => s.startsWith("11.")) ?? "";
-    assert.match(step11, /merge[^.\n]*\bmaster\b/i, "step 11: merge master");
+    assert.match(step11, /merge[^.\n]*\bmain\b/i, "step 11: merge main");
     assert.match(step11, /before (pushing|each push|every push)/i);
     assert.match(
       section(body, "Stop and report if") ?? "",
@@ -346,8 +346,8 @@ describe("merge-master-before-push", () => {
         .find((line) => /^\|\s*`review-gate`\s*\|/.test(line));
       assert.match(
         row ?? "",
-        /behind[^|]*local[^|]*origin\/master/i,
-        `${file}: the review-gate row must say it denies a branch behind the local origin/master`,
+        /behind[^|]*local[^|]*origin\/main/i,
+        `${file}: the review-gate row must say it denies a branch behind the local origin/main`,
       );
     }
   });

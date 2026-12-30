@@ -4,9 +4,9 @@ name: Integration
 
 on:
   pull_request:
-    branches: [master]
+    branches: [main]
   push:
-    branches: [master]
+    branches: [main]
   merge_group: # the merge queue waits for this job
   workflow_dispatch:
 

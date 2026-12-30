@@ -87,19 +87,19 @@ kubectl --kubeconfig="$kubeconfig" auth can-i get secrets -n kube-system
 kubectl --kubeconfig="$kubeconfig" auth can-i '*' '*'
 ```
 
-Give it to GitHub, then run the latest deploy on `master` again. Its new attempt must end green, with a `deploy` job that ran after you set the secret. Merge nothing until it does: a re-run puts its own commit live, so an older one undoes newer merges.
+Give it to GitHub, then run the latest deploy on `main` again. Its new attempt must end green, with a `deploy` job that ran after you set the secret. Merge nothing until it does: a re-run puts its own commit live, so an older one undoes newer merges.
 
 With a signed-in `gh`:
 
 ```bash
 gh secret set KUBECONFIG --env production --repo sam-bush-projects/Portfolio < "$kubeconfig"
-run=$(gh run list --repo sam-bush-projects/Portfolio --workflow images.yml --branch master --event push --limit 1 --json databaseId --jq '.[0].databaseId')
+run=$(gh run list --repo sam-bush-projects/Portfolio --workflow images.yml --branch main --event push --limit 1 --json databaseId --jq '.[0].databaseId')
 gh run rerun "$run" --repo sam-bush-projects/Portfolio
 sleep 10
 gh run watch "$run" --repo sam-bush-projects/Portfolio --exit-status
 ```
 
-Without `gh`: print the file with `cat "$kubeconfig"`, paste it into the `KUBECONFIG` secret under Settings → Environments → `production`, then open the newest `Images` run on `master` and choose Re-run all jobs. The output holds the live token, so paste it nowhere else.
+Without `gh`: print the file with `cat "$kubeconfig"`, paste it into the `KUBECONFIG` secret under Settings → Environments → `production`, then open the newest `Images` run on `main` and choose Re-run all jobs. The output holds the live token, so paste it nowhere else.
 
 Delete the files, also if you stopped part way:
 

@@ -49,7 +49,7 @@ Reviewed 2026-12-29 by the main session. Tests go in `describe("analytics-consen
 
 ## Next session
 
-Start line: `Build slice 3 of docs/specs/analytics-consent.md`, in a new session from the latest `master`, once slice 2 has merged and Sam has given the measurement ID.
+Start line: `Build slice 3 of docs/specs/analytics-consent.md`, in a new session from the latest `main`, once slice 2 has merged and Sam has given the measurement ID.
 
 Now: branch claude/project-thread-wi3hhp, uncommitted none, last `npm run check` pass, next action merge slice 2's PR.
 

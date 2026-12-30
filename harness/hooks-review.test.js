@@ -13,7 +13,7 @@ const { cleanEnv } = require("../test-support/clean-env.cjs");
 // behaviour slice 1 already ships, so they pass on first run.
 
 const PASSING = [
-  "Spec: docs/specs/x.md   Base: origin/master   Head: abc1234",
+  "Spec: docs/specs/x.md   Base: origin/main   Head: abc1234",
   "npm run check: pass",
   "",
   "Blocking:",
@@ -58,7 +58,7 @@ describe("pre-push-review", () => {
     repo = fs.mkdtempSync(path.join(os.tmpdir(), "review-hook-"));
     scratch = fs.mkdtempSync(path.join(os.tmpdir(), "review-scratch-"));
     fs.writeFileSync(path.join(repo, "a.js"), "one\n");
-    git("init", "-q", "-b", "master");
+    git("init", "-q", "-b", "main");
     // As in the real .gitignore: records are not part of the reviewed tree.
     fs.appendFileSync(
       path.join(repo, ".git", "info", "exclude"),
@@ -69,7 +69,7 @@ describe("pre-push-review", () => {
     git("config", "commit.gpgsign", "false");
     git("add", ".");
     commit("-m", "init");
-    git("update-ref", "refs/remotes/origin/master", "HEAD");
+    git("update-ref", "refs/remotes/origin/main", "HEAD");
     git("switch", "-q", "-c", "feature");
   });
 
@@ -332,12 +332,12 @@ describe("pre-push-review", () => {
       commit("-m", name);
     }
 
-    // feature and origin/master each get a commit the other lacks.
+    // feature and origin/main each get a commit the other lacks.
     function fallBehind() {
       commitFile("feature.js");
-      git("switch", "-q", "master");
-      commitFile("master.js");
-      git("update-ref", "refs/remotes/origin/master", "HEAD");
+      git("switch", "-q", "main");
+      commitFile("main.js");
+      git("update-ref", "refs/remotes/origin/main", "HEAD");
       git("switch", "-q", "feature");
     }
 
@@ -346,25 +346,22 @@ describe("pre-push-review", () => {
       assert.equal(r.status, 2, r.stdout);
       assert.match(
         r.stderr,
-        /^review-gate: denied: feature is behind origin\/master/,
+        /^review-gate: denied: feature is behind origin\/main/,
       );
-      assert.ok(
-        r.stderr.includes("git merge --no-edit origin/master"),
-        r.stderr,
-      );
+      assert.ok(r.stderr.includes("git merge --no-edit origin/main"), r.stderr);
     }
 
-    it("AC-1: a branch behind origin/master is denied, with or without a review on record", () => {
+    it("AC-1: a branch behind origin/main is denied, with or without a review on record", () => {
       fallBehind();
       assertBehind();
       reviewHere();
       assertBehind();
     });
 
-    it("AC-2: after merging origin/master the old record is not enough; a review of the merged tree allows the push", () => {
+    it("AC-2: after merging origin/main the old record is not enough; a review of the merged tree allows the push", () => {
       fallBehind();
       reviewHere();
-      const merge = git("merge", "-q", "--no-edit", "origin/master");
+      const merge = git("merge", "-q", "--no-edit", "origin/main");
       assert.equal(merge.status, 0, merge.stderr);
       const before = gate("git push origin feature");
       assert.equal(before.status, 2, before.stdout);
@@ -375,13 +372,13 @@ describe("pre-push-review", () => {
       assert.equal(after.status, 0, after.stderr);
     });
 
-    it("AC-3: a missing origin/master denies a reviewed push and is named", () => {
+    it("AC-3: a missing origin/main denies a reviewed push and is named", () => {
       reviewHere();
-      git("update-ref", "-d", "refs/remotes/origin/master");
+      git("update-ref", "-d", "refs/remotes/origin/main");
       const r = gate("git push origin feature");
       assert.equal(r.status, 2, r.stdout);
       assert.match(r.stderr, /^review-gate: /);
-      assert.match(r.stderr, /origin\/master/);
+      assert.match(r.stderr, /origin\/main/);
     });
 
     it("AC-3: deleting a remote branch is allowed while feature is behind", () => {
@@ -425,8 +422,8 @@ describe("pre-push-review", () => {
       assert.match(on.stderr, /^review-gate: denied:/);
     });
 
-    it("AC-8: merge-guard still denies a push to master with the gate unlocked", () => {
-      const r = launch("merge-guard", push("git push origin master"), {
+    it("AC-8: merge-guard still denies a push to main with the gate unlocked", () => {
+      const r = launch("merge-guard", push("git push origin main"), {
         PORTFOLIO_REVIEW_GATE: "off",
       });
       assert.equal(r.status, 2, r.stdout);

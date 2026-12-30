@@ -4,10 +4,10 @@
 // its spec is `implemented` or `superseded`. Prints one `open:` line each, by file
 // name, or `handoffs: nothing to pick up`. Then one `cleanup:` line per finished
 // handoff, per local branch that would change nothing if merged into
-// origin/master (not `master` or the current one), and per worktree under
+// origin/main (not `main` or the current one), and per worktree under
 // `.claude/worktrees/` on such a branch, or `handoffs: nothing to clean up`.
 // Read-only, never fetches. Exit 0, or 1 with one `handoffs:` line on stderr and
-// nothing on stdout when git fails or origin/master is missing.
+// nothing on stdout when git fails or origin/main is missing.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { mergeTools } from "./merge-tree.mjs";
@@ -82,11 +82,11 @@ function handoffLine(root, file) {
 function mergedCleanup() {
   requireMergeTree();
   // Full ref names: a tag may share a branch's name.
-  const base = "refs/remotes/origin/master";
+  const base = "refs/remotes/origin/main";
   // With no other branch, nothing else would notice that it is missing.
   const tree = git("rev-parse", "--verify", "--quiet", `${base}^{tree}`);
   if (tree.status !== 0)
-    fail("origin/master not found; run git fetch origin master");
+    fail("origin/main not found; run git fetch origin main");
   const baseTree = tree.stdout.trim();
   // `%(HEAD)` is `*` for the current branch and a space for the others.
   const format = "--format=%(HEAD)%(refname)";
@@ -94,11 +94,11 @@ function mergedCleanup() {
     .split("\n")
     .filter((l) => l.startsWith(" "))
     .map((l) => l.slice(1))
-    .filter((ref) => ref !== "refs/heads/master")
+    .filter((ref) => ref !== "refs/heads/main")
     .filter((ref) => addsNothing(base, baseTree, ref));
   const name = (ref) => ref.slice("refs/heads/".length);
   const lines = merged.map(
-    (ref) => `cleanup: branch ${name(ref)} (merged into origin/master)`,
+    (ref) => `cleanup: branch ${name(ref)} (merged into origin/main)`,
   );
 
   const worktrees = gitOutput("worktree", "list", "--porcelain")

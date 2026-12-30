@@ -41,7 +41,7 @@ describe("hooks", () => {
       }),
     );
     fs.writeFileSync(path.join(repo, "check.js"), CHECK_JS);
-    git("init", "-q", "-b", "master");
+    git("init", "-q", "-b", "main");
     git("add", ".");
     git(
       "-c",

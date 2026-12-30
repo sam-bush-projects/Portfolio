@@ -1,13 +1,13 @@
 // `node scripts/pr-conflicts.mjs [--head <ref>] <ref>...`: would merging this
 // branch (--head, default HEAD) with each open PR's head conflict? A PR already
-// in this branch is skipped, as is one that conflicts with origin/master, which
+// in this branch is skipped, as is one that conflicts with origin/main, which
 // GitHub already shows. Changes no file, index or ref.
 // Exit 0 no conflicts, 1 conflicts, or 2 with one line on stderr.
 // `--all --json <ref>...` checks every pair of refs instead and prints the
 // comment for each, for .github/workflows/pr-conflicts.yml. It exits 0 or 2.
 import { mergeTools } from "./merge-tree.mjs";
 
-const BASE = "refs/remotes/origin/master";
+const BASE = "refs/remotes/origin/main";
 
 /** @returns {never} */
 function fail(reason) {
@@ -98,7 +98,7 @@ function checkAll(refs) {
   const comments = {};
   for (const [ref, lines] of rows) {
     const table = ["| PR | Files |", "| --- | --- |", ...lines].join("\n");
-    const advice = "Whichever merges second merges master again.";
+    const advice = "Whichever merges second merges main again.";
     comments[key(ref)] = `<!-- pr-conflicts -->\n\n${table}\n\n${advice}`;
   }
   return { mainConflicts, comments };
@@ -123,7 +123,7 @@ for (const ref of refs) {
   if (contains(head, ref)) continue;
   if (conflicts(BASE, ref)) {
     skipped.push(
-      `${nameOf(ref)} conflicts with origin/master (GitHub shows it), skipped`,
+      `${nameOf(ref)} conflicts with origin/main (GitHub shows it), skipped`,
     );
     continue;
   }

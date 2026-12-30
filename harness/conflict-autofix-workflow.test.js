@@ -80,15 +80,15 @@ function prepare(t, conflict, names = ["index.md"]) {
     git("commit", "-q", "--no-verify", "-m", "c");
   };
   const all = (text) => Object.fromEntries(names.map((n) => [n, text]));
-  git("init", "-q", "-b", "master");
-  commit({ ...all("base"), "scripts/push-merge.sh": "master's" });
+  git("init", "-q", "-b", "main");
+  commit({ ...all("base"), "scripts/push-merge.sh": "main's" });
   git("checkout", "-q", "-b", "claude/pr-1");
   const edits = conflict ? all("pr") : { "pr.md": "pr" };
   commit({ "scripts/push-merge.sh": "the PR's", ...edits });
-  git("checkout", "-q", "master");
-  commit(all("master"));
+  git("checkout", "-q", "main");
+  commit(all("main"));
   git("remote", "add", "origin", work);
-  git("update-ref", "refs/remotes/origin/master", "master");
+  git("update-ref", "refs/remotes/origin/main", "main");
   git("checkout", "-q", "claude/pr-1");
 
   const { fix } = workflow().jobs;
@@ -122,8 +122,8 @@ function prepare(t, conflict, names = ["index.md"]) {
   }
   const unmerged = git("diff", "--name-only", "--diff-filter=U");
   const copy = path.join(root, "push-merge.sh");
-  const master = git("rev-parse", "origin/master");
-  return { fix, outputs, unmerged, copy, master };
+  const main = git("rev-parse", "origin/main");
+  return { fix, outputs, unmerged, copy, main };
 }
 
 // Fills each `${{ }}` of a step's env from the given contexts.
@@ -141,7 +141,7 @@ function fillEnv(vars, context) {
 }
 
 const NAMES = ["index.md", 'notes é "1" @sam.md'];
-const MASTER = "a".repeat(40);
+const MAIN = "a".repeat(40);
 const MARKER = "<!-- conflict-autofix -->";
 
 // Runs the last step of `fix` against the stub. `comments` persist across runs.
@@ -157,7 +157,7 @@ function finishing(t, comments = []) {
   return (given = {}) => {
     const { contains = false, outcome = "success", ago = 30 } = given;
     const { log, fallback = false, reason, compare } = given;
-    const state = { master: MASTER, contains, compare, comments };
+    const state = { main: MAIN, contains, compare, comments };
     Object.assign(state, { labels: [], calls: [] });
     fs.writeFileSync(file("state.json"), JSON.stringify(state));
     fs.writeFileSync(file("summary"), "");
@@ -170,7 +170,7 @@ function finishing(t, comments = []) {
     if (log) fs.writeFileSync(logFile, JSON.stringify(log));
     if (reason) fs.writeFileSync(file("push-merge.sh.reason"), `${reason}\n`);
     const started = String(Math.floor(Date.now() / 1000) - ago);
-    const merge = { conflict: "true", master_sha: MASTER, started };
+    const merge = { conflict: "true", main_sha: MAIN, started };
     merge.files = JSON.stringify(NAMES);
     const claude = { conclusion: outcome };
     claude.execution_file = log && !fallback ? logFile : "";
@@ -235,7 +235,7 @@ describe("conflict-autofix", () => {
     assert.deepEqual(on.workflow_run, {
       workflows: ["Check"],
       types: ["requested"],
-      branches: ["master"],
+      branches: ["main"],
     });
     assert.notEqual(on.workflow_dispatch.inputs.pr.required, true);
     const group = (github) =>
@@ -262,7 +262,7 @@ describe("conflict-autofix", () => {
     const checkout = find.steps.find((s) =>
       s.uses?.startsWith("actions/checkout@"),
     );
-    assert.match(checkout.with.ref, /default_branch|^master$/);
+    assert.match(checkout.with.ref, /default_branch|^main$/);
     assert.equal(checkout.with["fetch-depth"], 0);
     const { env, run } = find.steps.find((s) => s.id === "list");
     assert.match(env.HAS_SECRET, /secrets\.CLAUDE_CODE_OAUTH_TOKEN/);
@@ -401,21 +401,21 @@ describe("conflict-autofix", () => {
     assert.match(action.with.prompt, /only with the Edit tool/);
   });
 
-  it("AC-6: only a conflicting merge reaches Claude, with push-merge.sh copied from origin/master", (t) => {
+  it("AC-6: only a conflicting merge reaches Claude, with push-merge.sh copied from origin/main", (t) => {
     assert.ok(workflow().jobs.fix, "job `fix` is missing");
     const { fix, outputs, unmerged, copy } = prepare(t, true);
     assert.equal(unmerged, "index.md");
-    assert.equal(fs.readFileSync(copy, "utf8"), "master's\n");
+    assert.equal(fs.readFileSync(copy, "utf8"), "main's\n");
     const gate = actionStep(fix).if;
     assert.match(gate, /steps\./);
     assert.ok(holds(gate, outputs), "Claude should run");
     assert.ok(!holds(gate, prepare(t, false).outputs), "Claude should not run");
   });
 
-  it("AC-7: the merge step records master, the start time and the conflicted names, and the last step runs after any Claude result", (t) => {
-    const { fix, outputs, master } = prepare(t, true, NAMES);
+  it("AC-7: the merge step records main, the start time and the conflicted names, and the last step runs after any Claude result", (t) => {
+    const { fix, outputs, main } = prepare(t, true, NAMES);
     const { merge } = outputs;
-    assert.equal(merge.master_sha, master);
+    assert.equal(merge.main_sha, main);
     assert.ok(Math.abs(Date.now() / 1000 - merge.started) < 120, "started");
     assert.deepEqual(JSON.parse(merge.files ?? "null").sort(), NAMES);
     const claude = actionStep(fix);
@@ -429,14 +429,14 @@ describe("conflict-autofix", () => {
     assert.doesNotMatch(last.run ?? "", /\$\{\{/);
   });
 
-  it("AC-7: a branch that contains master is left alone", (t) => {
+  it("AC-7: a branch that contains main is left alone", (t) => {
     const result = finishing(t)({ contains: true });
     assert.equal(result.status, 0, result.stderr);
     assert.deepEqual(result.writes, []);
     assert.notEqual(result.summary, "");
   });
 
-  it("AC-7: a branch without master is labelled and gets one comment, which a second run edits, never another user's", (t) => {
+  it("AC-7: a branch without main is labelled and gets one comment, which a second run edits, never another user's", (t) => {
     const other = { id: 7, body: `${MARKER}\nmine`, user: { login: "eve" } };
     const filler = Array.from({ length: 120 }, (_, i) => ({
       id: 1000 + i,
@@ -526,7 +526,7 @@ describe("conflict-autofix", () => {
     const agents = readText("AGENTS.md");
     assert.match(
       agents,
-      /never[^.\n]*(\bforks?\b[^.\n]*\bmaster\b|\bmaster\b[^.\n]*\bforks?\b)/i,
+      /never[^.\n]*(\bforks?\b[^.\n]*\bmain\b|\bmain\b[^.\n]*\bforks?\b)/i,
     );
     const { fix } = workflow().jobs;
     const turns = /--max-turns (\d+)/.exec(actionStep(fix).with.claude_args)[1];
@@ -569,7 +569,7 @@ describe("conflict-autofix", () => {
       .split("\n")
       .find((line) => line.includes(label));
     assert.ok(step, `open-pr never names ${label}`);
-    assert.match(step, /origin\/master/);
+    assert.match(step, /origin\/main/);
     assert.match(step, /DELETE/);
     const push = step.search(/\bpush/i);
     assert.ok(push >= 0 && push < step.indexOf(label), step);
