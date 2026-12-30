@@ -126,4 +126,5 @@ Since: 2026-12-13
 | #148        | adapted | #347 | `cross-pr-conflicts` slice 3: the ref fetch only. Runs already wait in line.    |
 | #149        | skipped |      | Already here: `open-pr` step 3. No step here notes a fix round in the handoff.  |
 | #150        | adapted | #350 | `retro-review-rounds`: two AC-1 cases only. The pattern came with #349.         |
-| #152        | pending |      | `grill-me` slice 2. A vague request that isn't a new idea still gets the hint.  |
+| #151        | skipped |      | Already here: each step names `Now:` once. No comment says `jq` is not needed.  |
+| #152        | adapted | #353 | `grill-me` slice 2. A vague request that isn't a new idea still gets the hint.  |
