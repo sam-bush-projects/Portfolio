@@ -85,7 +85,8 @@ Rollback: `kubectl -n portfolio rollout undo deployment/frontend` (and `deployme
 - 2026-12-23: Images move from `ghcr.io/sbush92` to `ghcr.io/sam-bush-projects`, because the repo moved to that organization and its `GITHUB_TOKEN` can no longer push to the old packages. Chosen by the repo owner. AC-2 names the new paths; the repo owner confirms that wording by merging the PR.
 - 2026-12-25: AC-4 amended to expect the newest post first, because [blog-editorial-style](blog-editorial-style.md) AC-5 reversed the order. Approved by the repo owner (Sam, in the blog-restyle thread, on the decision card).
 - 2026-12-26: The seed grew from 11 posts to 17, one for each recent project, at the repo owner's request (Sam, in the blog posts thread). The "11 posts" and newest title in AC-4, and in [blog-editorial-style](blog-editorial-style.md) AC-5, describe the seed when those criteria were written; `seed.int.test.js` expects the current count and newest title.
-- 2026-12-29: The seed grew to 18 posts with one about the site changes since the move, at the repo owner's request (Sam, in the blog update thread). The 2026-12-26 note on AC-4 and AC-5 still applies.
+- 2026-12-29: The seed grew to 18 posts with a measured follow-up on AI Bootstrap, at the repo owner's request (Sam, in the AI Bootstrap deep-dive thread).
+- 2026-12-29: The seed grew to 19 posts with one about the site changes since the move, at the repo owner's request (Sam, in the blog update thread). The 2026-12-26 note on AC-4 and AC-5 still applies, and AC-10 returns the current count too.
 - 2026-12-25: The `deploy` job logs in to Tailscale with a token GitHub signs, not the `TS_OAUTH_*` secrets ([tailscale-oidc](tailscale-oidc.md)). By the repo owner (Sam).
 
 ## Dependencies

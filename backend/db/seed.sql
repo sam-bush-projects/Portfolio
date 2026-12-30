@@ -98,6 +98,62 @@ My favorite fix came from a mistake. The deploy logged in to my private network 
 The site got a new look too. The first redesign of this blog was a magazine style that I liked less than what it replaced, so it went. Now the whole site shares one dark theme, every post has its own page, and there''s a resume to download.
 
 One last detail: the blog has no admin page. Posts live in a file next to the code, and the database loads them each time it starts. Publishing this post was a pull request.'),
+  ('AI Bootstrap, measured: what got better and what I can''t prove yet',
+   'My last post about AI Bootstrap explained the idea: a public template with the specs, tests, agent roles and guards I use when AI agents write the code. This one is for people who already work with agents and want to see numbers. I went back through the git history for December 2026 and counted. Some things got much better, some only moved, and the biggest question is still open.
+
+The setup, briefly
+
+I approve a spec. A planner splits the work into slices, one pull request each. For every slice, four agents run in separate contexts: one writes failing tests, one makes them pass, one cleans up, one reviews. The reviewer gets only the spec and the branch to compare with, never the author''s reasoning. Opus plans and reviews. Sonnet writes the tests and the code.
+
+1. The instructions every agent loads: down 47%
+
+AGENTS.md is the rules file that loads into every session. It started at 4,051 bytes and grew with almost every change. Two weeks later it was 34,040 bytes. Today it is 17,972, with a hard cap of 18,000 that fails the check. Job Alerts, a real app built on the same setup, went from 27,420 to 17,931.
+
+In tokens it was worse than I thought. We had assumed about four bytes per token. When I measured it in Claude Code, a 26 KB version cost 9,700 tokens, which is closer to 2.7 bytes per token. At that rate the file went from roughly 12,600 tokens to 6,700. A slice loads it five times, once in the main session and once in each agent, so that is about 30,000 fewer tokens of rules per slice. The 9,700 is measured. The rest is worked out from it.
+
+The catch: I didn''t make the rules shorter. Another 16,277 bytes now sit in three files that load only when an agent touches matching code. Add those to AGENTS.md and you get 34,249 bytes, about the same as the peak. What improved is what gets loaded, not how much I wrote.
+
+2. Pull request size: the giants are gone
+
+An agent will happily hand you 2,000 lines. So a slice now has a target of 400 changed lines and a stop at 600. This is what happened to pull requests that changed more than documentation:
+
+AI Bootstrap, first 17 pull requests, before any size rule: median 753 lines, largest 1,992, and 8 of 12 over 600.
+AI Bootstrap, numbers 18 to 59, while the rules were arriving: median 336 lines, largest 706, and 2 of 23 over 600.
+AI Bootstrap, number 60 onward: median 217 lines, largest 646, and 1 of 51 over 600.
+
+The first group built the foundations, so it was always going to be bigger. Job Alerts is a fairer test, because it took on the same rules partway through building a product. There, pull requests over 600 lines went from 12 of 32 to 3 of 88. The median hardly moved: 351 lines before, 339 after. The rule doesn''t make typical work smaller. It cuts off the extremes, which are the ones nobody reviews properly.
+
+Agents also learn where the line is. Chin Up had the limit from its first day, and none of its 55 went over. The largest four were 590, 595, 597 and 598 lines.
+
+3. My own clicking: 28 down to 2
+
+With several agents working at once, every merge made the other open pull requests out of date. Across 39 pull requests I pressed "Update branch" 28 times. With a merge queue in place, and agents merging the main branch in before they push, I pressed it twice across the next 69, and not once after December 23. The merging didn''t disappear. Agents do it now.
+
+In those same 39 pull requests, every commit I made by hand was a merge. I never edited an agent''s code. I did still have to step in through chat, which is where most of the new rules came from.
+
+What it got wrong
+
+A guard that blocked everything. Job Alerts has a check that stops its page fetcher from reaching private network addresses. The agents wrote it, the tests passed and the reviews passed. It refused every public website on the internet. All the tests asked "does it block the bad address?" and none asked "does it allow a good one?" It surfaced only when the worker met a real page. A guard now needs a test for what it must let through.
+
+A reviewer with blind spots. The review is good at checking code against its spec, and weak at noticing what the spec forgot. Three automated reviews passed a set of Job Alerts routes with no rate limit before a code scanner flagged it. Rate limits are now on the reviewer''s list, and sensitive changes get a separate security review.
+
+Plans at half the real size. A recent project, Outfit Picker, was planned as five slices of 1,240 lines in total. They came out at 2,457, and every one ran over its estimate. The agents are poor at guessing how much they will write, so the stop at 600 matters more than the plan.
+
+A parser that wouldn''t stay fixed. One check reads the review verdict out of a pull request description, which means reading Markdown. It took six follow-up fixes in two days: comments, lists, HTML blocks, inline HTML. Each fix closed one gap and left another. If I did it again, the verdict would be structured data from the start.
+
+A report that blamed me. The weekly report flagged pull requests that needed a human fix. For two weeks every one of those flags was wrong, because it counted my merge clicks as repairs. Measure the measuring tool first.
+
+What I can''t claim yet
+
+None of this proves that the agents write better code. Smaller pull requests and leaner context are things I believe lead to better code. They are not the same as better code.
+
+So the next step is an eval. It takes five finished slices from Job Alerts and builds each one again from the commit before it, three times with the whole setup and three times with only the code, the spec and the normal checks. Same model, same prompt. The original tests stay hidden until the agent has finished, and a separate reviewer looks for bugs without being told which setup it is reading. It also records cost and time, because five agents that produce the same code as one are just a bigger bill.
+
+Even that is only a pilot. If the full setup won all five tasks, a sign test would still give p = 0.06. There are no results yet. It''s there to show whether the comparison works before I pay for one big enough to settle it.
+
+How I counted
+
+Changed lines are additions plus deletions, ignoring whitespace, lockfiles and test fixtures. For Job Alerts, "before" ends with the pull request that added the size check. The "Update branch" count leaves out two pull requests I opened only to test the conflict tooling. These are before-and-after counts from my own projects, not a controlled experiment, and other things changed along the way. The repositories are public, at github.com/sam-bush-projects, so you can check them.'),
   ('After the move: small updates and two sneaky bugs',
    'The big move is done, so the last few days went into smaller things: making the site say what I actually do, and fixing two bugs that only showed up some of the time.
 
