@@ -98,6 +98,7 @@ const STATED = [
   ["pass, 1 round", reviewer("pass, 1 round"), 1],
   ["a number before round", reviewer("pass, slice 1 round 2"), 2],
   ["a PR number before round", reviewer("pass, #344 round 2"), 2],
+  ["a finding count", reviewer("pass, 3 round 1 findings fixed"), 1],
   [
     "two numbers after round",
     reviewer("no blocking findings in round 1 or round 2"),
@@ -140,6 +141,7 @@ const UNSTATED = [
     lines("<!--", reviewer("pass, round 2 of 2"), "--!>", "Text after it."),
   ],
   ["the unfilled PR template", template],
+  ["two digits before the singular", reviewer("pass, 21 round")],
   ["no reviewer line", "## Risks\n\nNone, after round 2."],
   ["no description", null],
 ];
@@ -151,7 +153,7 @@ const numbered = (from, cases) =>
     rounds,
   }));
 const AC1 = numbered(50, [...STATED, ...UNSTATED]);
-const AC2 = numbered(70, [["bot comments", reviewer("pass, round 1 of 2"), 1]]);
+const AC2 = numbered(75, [["bot comments", reviewer("pass, round 1 of 2"), 1]]);
 const AC3 = numbered(80, [
   ["three", reviewer("pass, 3 rounds"), 3],
   ["two", reviewer("pass, round 2 of 2"), 2],
@@ -833,11 +835,11 @@ describe("learning-loop", () => {
       assertRounds(out, unknown);
       assert.ok(
         out.md.includes(
-          ` 22 review rounds (${unknown.length} PRs state none),`,
+          ` 23 review rounds (${unknown.length} PRs state none),`,
         ),
         out.md,
       );
-      assert.equal(out.data.totals.review_rounds, 22);
+      assert.equal(out.data.totals.review_rounds, 23);
       assert.equal(out.data.totals.review_rounds_unknown, unknown.length);
     });
 

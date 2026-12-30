@@ -121,6 +121,7 @@ Since: 2026-12-13
 | #140        | skipped |      | Already here: `--until`, and `retro.yml` covers the last full calendar month.   |
 | #141        | adapted | #344 | `retro-review-rounds`. Rounds came from bot comments here.                      |
 | #145        | skipped |      | Template-only record: the `retro-collect-week` AC-5 result.                     |
-| #146        | pending |      | `retro-review-rounds`: `1 round`. Its double-backtick fix came with #344.       |
+| #146        | adapted | #349 | `retro-review-rounds`: `1 round`. Its double-backtick fix came with #344.       |
 | #147        | adapted | #345 | The newline rule only. `docs/setup.md` already has the `--no-use` command.      |
 | #148        | pending |      | `cross-pr-conflicts` slice 3: the ref fetch only. Runs already wait in line.    |
+| #150        | pending |      | `retro-review-rounds`: two AC-1 cases only. The pattern came with #349.         |
