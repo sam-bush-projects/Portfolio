@@ -72,7 +72,7 @@ One slice is one PR, and every criterion is in exactly one slice. Estimates incl
 
 - 2026-12-30: drafted from the template's `retro-collect-week` spec, slice 2 (PR 141).
 - 2026-12-30: approved by Sam with the default: review rounds come from the PR description only.
-- 2026-12-30: Sam approved counting `1 round` as `1`, so the review-rounds rule and AC-1 changed after slice 1 merged (the template's PR 146).
+- 2026-12-30: Sam approved counting `1 round` as `1`, so the review-rounds rule and AC-1 changed after slice 1 merged (the template's PR 146). The known gaps are written down too. A number just before `round <n>`, as in `slice 1 round 2`, is not a count.
 
 ## Dependencies
 
@@ -83,3 +83,4 @@ One slice is one PR, and every criterion is in exactly one slice. Estimates incl
 
 - AC-1 to AC-3: pass. `harness/retro-collect.test.js`, `retro-review-rounds`. All failed before the change.
 - AC-4: pass. 2026-12-30, cloud thread with `gh` signed in, on the finished branch before the PR: `npm run retro:collect -- --since 2026-12-01 --until 2026-12-29`. 149 PRs, `82 review rounds (84 PRs state none)`. #334 shows 2, #306 shows 1, #290 shows 0 and #312 shows `?`.
+- AC-4 again: pass, with the same numbers. 2026-12-30, after the `1 round` change.

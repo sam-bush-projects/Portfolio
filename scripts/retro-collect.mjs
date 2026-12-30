@@ -148,9 +148,12 @@ function statedRounds(body) {
   const line = REVIEW_LINE.exec(shownText(body ?? ""))?.[1].trim();
   if (line === undefined) return null;
   if (/^not run\b/i.test(line)) return 0;
-  const found = [...line.matchAll(/\bround (\d+)|\b(\d+) rounds?\b/gi)];
+  // `slice 1 round 2` is round 2, not a count of 1.
+  const found = [
+    ...line.matchAll(/\bround (\d+)|\b(\d+) rounds\b|\b(1) round\b(?! \d)/gi),
+  ];
   if (!found.length) return null;
-  return Math.max(...found.map((m) => Number(m[1] ?? m[2])));
+  return Math.max(...found.map((m) => Number(m[1] ?? m[2] ?? m[3])));
 }
 
 function summarize(repo, pr) {
