@@ -28,8 +28,9 @@ Out:
 
 - The number comes from the line that starts with `Reviewer (in session):`, after an optional bullet. Text in an HTML comment doesn't count. A comment mark inside inline code opens no comment.
   - `not run` right after the colon gives `0`, also when the line has a number.
-  - `round <n>` or `<n> rounds` gives `<n>`; with several, the highest.
+  - `round <n>`, `<n> rounds` or `1 round` gives `<n>`; with several, the highest.
   - Anything else, or no such line, is unknown: `?` in the table and `null` in the JSON.
+  - Known gaps, all rare: `round 1 of 2 rounds` gives `2`, because the highest number wins. A comment mark in a fenced code block, or in inline code over several lines, opens a comment.
 - **Totals:** `review_rounds` adds up the known numbers. The totals line says how many PRs are unknown: `82 review rounds (84 PRs state none)`. With none unknown, the part in brackets is left out. The JSON totals gain `review_rounds_unknown`.
 - **Needs a look:** more than 2 rounds, as today. An unknown number raises no flag.
 - Comments by `github-actions[bot]` no longer count as review rounds. They still count under "Bot comments", the opt-in CI reviewer's included.
@@ -45,7 +46,7 @@ The tests of those criteria change to match.
 
 ## Acceptance criteria
 
-- **AC-1:** Given a description with a comment mark in inline code above `- Reviewer (in session): pass, round 2 of 2`, when the collector runs, then the PR shows `2`. Given `pass, 3 rounds`, then `3`; `no blocking findings in round 1 or round 2`, then `2`; `3 rounds, the finding from round 1 is fixed`, then `3`; `not run: only Markdown, as in round 1`, then `0`; `pass, round 2 of 2; e2e not run`, then `2`. Given a sentence that only mentions the line, a comment around it, the unfilled PR template, no such line or no description, then `?`, and `null` with `--json`. Proof: `harness/retro-collect.test.js`
+- **AC-1:** Given a description with a comment mark in inline code above `- Reviewer (in session): pass, round 2 of 2`, when the collector runs, then the PR shows `2`. Given `pass, 3 rounds`, then `3`; `pass, 1 round`, then `1`; `no blocking findings in round 1 or round 2`, then `2`; `3 rounds, the finding from round 1 is fixed`, then `3`; `not run: only Markdown, as in round 1`, then `0`; `pass, round 2 of 2; e2e not run`, then `2`. Given a sentence that only mentions the line, a comment around it, the unfilled PR template, no such line or no description, then `?`, and `null` with `--json`. Proof: `harness/retro-collect.test.js`
 - **AC-2:** Given a PR whose description says `round 1 of 2` and that has three `github-actions[bot]` comments, when the collector runs, then it shows 1 review round and 3 bot comments. Proof: `harness/retro-collect.test.js`
 - **AC-3:** Given PRs that state 3, 2 and 0 rounds and one that states none, when the collector runs, then only the first is flagged, with `3 review rounds`, the totals line has `5 review rounds (1 PR states none)`, and the JSON totals have `review_rounds: 5` and `review_rounds_unknown: 1`. Proof: `harness/retro-collect.test.js`
 - **AC-4:** Given the finished branch and `gh` signed in, when `npm run retro:collect -- --since 2026-12-01 --until 2026-12-29` runs before the PR opens, then it lists 149 PRs and its totals line has `82 review rounds (84 PRs state none)`; #334 shows 2, #306 shows 1, #290 shows 0 and #312 shows `?`. Live procedure.
@@ -71,6 +72,7 @@ One slice is one PR, and every criterion is in exactly one slice. Estimates incl
 
 - 2026-12-30: drafted from the template's `retro-collect-week` spec, slice 2 (PR 141).
 - 2026-12-30: approved by Sam with the default: review rounds come from the PR description only.
+- 2026-12-30: Sam approved counting `1 round` as `1`, so the review-rounds rule and AC-1 changed after slice 1 merged (the template's PR 146).
 
 ## Dependencies
 

@@ -148,7 +148,7 @@ function statedRounds(body) {
   const line = REVIEW_LINE.exec(shownText(body ?? ""))?.[1].trim();
   if (line === undefined) return null;
   if (/^not run\b/i.test(line)) return 0;
-  const found = [...line.matchAll(/\bround (\d+)|\b(\d+) rounds\b/gi)];
+  const found = [...line.matchAll(/\bround (\d+)|\b(\d+) rounds?\b/gi)];
   if (!found.length) return null;
   return Math.max(...found.map((m) => Number(m[1] ?? m[2])));
 }
