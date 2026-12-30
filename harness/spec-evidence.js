@@ -21,7 +21,6 @@ const LEGACY_NO_EVIDENCE = [
   "desktop-look",
   "fast-feedback",
   "frontend-image",
-  "grill-me",
   "image-pipeline",
   "k8s-deploy",
   "k8s-hardening",

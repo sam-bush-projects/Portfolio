@@ -136,7 +136,7 @@ In `.claude/skills/<name>/SKILL.md` (spec: [skills](docs/specs/skills.md)). Use 
 | Skill | Use when |
 | --- | --- |
 | `write-spec` | a feature, fix or harness layer needs a spec; a human approves it |
-| `grill-me` | a human wants to plan or think through an idea before a spec |
+| `grill-me` | a human brings a new idea, or wants to plan before a spec |
 | `implement-spec` | an approved spec is ready to build; one slice per session |
 | `open-pr` | a slice is built, or the human asked for a PR; at most 2 CI fix rounds |
 | `add-page`, `add-endpoint` | an approved spec adds a frontend route, or adds or changes an API route |
