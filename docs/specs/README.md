@@ -101,6 +101,7 @@ Put a spec's tests in `describe("<spec-slug>")`, with each test named `it("AC-n:
 | [public-cutover](public-cutover.md) | feature | root | implemented |
 | [refactor-step](refactor-step.md) | harness | root | implemented |
 | [retro-collect-accuracy](retro-collect-accuracy.md) | harness | root | implemented |
+| [retro-review-rounds](retro-review-rounds.md) | harness | root | implemented |
 | [review-verdicts](review-verdicts.md) | harness | root | approved (AC-13 pending after merge) |
 | [session-per-slice](session-per-slice.md) | harness | root | approved (AC-6 pending after merge) |
 | [setup-check](setup-check.md) | harness | root | implemented |

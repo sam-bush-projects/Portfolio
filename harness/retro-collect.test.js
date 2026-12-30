@@ -60,7 +60,7 @@ const run = (conclusion) => ({
 });
 const user = (login, type = "User") => ({ user: { login, type } });
 
-function pr(number, title, { merged, updated, ref = `b${number}` }) {
+function pr(number, title, { merged, updated, ref = `b${number}`, body }) {
   return {
     number,
     title,
@@ -68,8 +68,105 @@ function pr(number, title, { merged, updated, ref = `b${number}` }) {
     merged_at: merged ?? null,
     updated_at: updated,
     head: { ref },
+    ...(body === undefined ? {} : { body }),
   };
 }
+
+const lines = (...list) => list.join("\n");
+const reviewer = (text) => `- Reviewer (in session): ${text}`;
+
+// PRs for retro-review-rounds: a label, the description and the rounds it
+// states. One day per criterion, on days no other test's window covers.
+const STATED = [
+  [
+    "a comment mark in inline code above",
+    lines(
+      "- Reads past a `<!--` mark in a description.",
+      "",
+      reviewer("pass, round 2 of 2"),
+      "",
+      "<!-- a later comment -->",
+    ),
+    2,
+  ],
+  [
+    "a comment mark in double backticks above",
+    lines("Reads past ``<!--`` too.", "", reviewer("pass, round 2 of 2")),
+    2,
+  ],
+  ["pass, 3 rounds", reviewer("pass, 3 rounds"), 3],
+  [
+    "two numbers after round",
+    reviewer("no blocking findings in round 1 or round 2"),
+    2,
+  ],
+  [
+    "a count and an earlier round",
+    reviewer("3 rounds, the finding from round 1 is fixed"),
+    3,
+  ],
+  [
+    "not run with a number",
+    reviewer("not run: only Markdown, as in round 1"),
+    0,
+  ],
+  ["not run later in the line", reviewer("pass, round 2 of 2; e2e not run"), 2],
+  ["no bullet", "Reviewer (in session): pass, round 1 of 2", 1],
+  [
+    "CRLF line ends",
+    ["## Commands run", "", reviewer("pass, round 2 of 2"), ""].join("\r\n"),
+    2,
+  ],
+];
+const template = fs.readFileSync(
+  path.join(repoRoot, ".github", "pull_request_template.md"),
+  "utf8",
+);
+const UNSTATED = [
+  [
+    "a sentence that mentions the line",
+    "The collector now reads Reviewer (in session): pass, round 2 of 2.",
+  ],
+  ["a one-line comment", `<!-- ${reviewer("pass, round 2 of 2")} -->`],
+  [
+    "a multi-line comment",
+    lines("<!--", reviewer("pass, round 2 of 2"), "-->"),
+  ],
+  [
+    "a comment closed by --!>",
+    lines("<!--", reviewer("pass, round 2 of 2"), "--!>", "Text after it."),
+  ],
+  ["the unfilled PR template", template],
+  ["no reviewer line", "## Risks\n\nNone, after round 2."],
+  ["no description", null],
+];
+const numbered = (from, cases) =>
+  cases.map(([label, body, rounds = null], i) => ({
+    number: from + i,
+    label,
+    body,
+    rounds,
+  }));
+const AC1 = numbered(50, [...STATED, ...UNSTATED]);
+const AC2 = numbered(70, [["bot comments", reviewer("pass, round 1 of 2"), 1]]);
+const AC3 = numbered(80, [
+  ["three", reviewer("pass, 3 rounds"), 3],
+  ["two", reviewer("pass, round 2 of 2"), 2],
+  ["none run", reviewer("not run: only Markdown"), 0],
+  ["unknown", "No reviewer line here."],
+]);
+const ROUNDS_DAYS = [
+  ["2026-12-24", AC1],
+  ["2026-12-23", AC2],
+  ["2026-12-22", AC3],
+];
+
+// Cells of a Markdown table row, split on unescaped pipes.
+const cells = (row) =>
+  row
+    .split(/(?<!\\)\|/)
+    .slice(1, -1)
+    .map((c) => c.trim());
 
 function fixture() {
   const fillers = Array.from({ length: 110 }, (_, i) =>
@@ -93,7 +190,18 @@ function fixture() {
     [41, "Hand fix titled Merge"],
     [40, "Update branch merge"],
   ];
+  // Newest first, like the rest of the list.
+  const roundsPulls = ROUNDS_DAYS.flatMap(([day, cases]) =>
+    cases.map(({ number, label, body }) =>
+      pr(number, label, {
+        merged: `${day}T10:00:00Z`,
+        updated: `${day}T10:00:00Z`,
+        body,
+      }),
+    ),
+  );
   const pulls = [
+    ...roundsPulls,
     ...slicePulls.map(([number, title]) =>
       pr(number, title, {
         merged: "2026-12-20T10:00:00Z",
@@ -141,6 +249,7 @@ function fixture() {
     pr(3, "Reviewed thrice", {
       merged: "2026-11-15T10:00:00Z",
       updated: "2026-11-15T10:00:00Z",
+      body: reviewer("pass, 3 rounds"),
     }),
     pr(2, "Same branch name", {
       merged: "2026-11-12T10:00:00Z",
@@ -216,6 +325,17 @@ function fixture() {
     commits[n] = [commit(`e${n}`, AGENT("feat: m"))];
     runs[`e${n}`] = [run("success")];
   }
+  for (const [, cases] of ROUNDS_DAYS) {
+    for (const { number } of cases) {
+      commits[number] = [commit(`r${number}`, AGENT("feat: t"))];
+      runs[`r${number}`] = [run("success")];
+    }
+  }
+  for (const { number } of AC2) {
+    issueComments[number] = Array.from({ length: 3 }, () =>
+      user("github-actions[bot]", "Bot"),
+    );
+  }
   const human = "sam@example.com";
   const dependabot = "49699333+dependabot[bot]@users.noreply.github.com";
   Object.assign(commits, {
@@ -282,6 +402,7 @@ function fixture() {
     24,
     ...slicePulls.map(([n]) => n),
     ...accuracyPulls.map(([n]) => n),
+    ...ROUNDS_DAYS.flatMap(([, cases]) => cases.map((c) => c.number)),
   ];
   for (const n of numbers) {
     f[`repos/${REPO}/pulls/${n}/files`] = files[n] ?? [];
@@ -437,12 +558,12 @@ describe("learning-loop", () => {
     assert.equal(data.totals.red_runs, 3);
   });
 
-  it("AC-5: review rounds are AI-reviewer comments; bot comments are Bot accounts only", () => {
+  it("AC-5: bot comments are Bot accounts only; review rounds come from the description", () => {
     const three = prOf(json(), 3);
     assert.equal(three.review_rounds, 3);
     assert.equal(three.bot_comments, 5);
     const one = prOf(json(), 1);
-    assert.deepEqual([one.review_rounds, one.bot_comments], [0, 0]);
+    assert.deepEqual([one.review_rounds, one.bot_comments], [null, 0]);
   });
 
   it("AC-6: PRs that need a look are flagged with their reason", () => {
@@ -525,13 +646,6 @@ describe("learning-loop", () => {
       return r;
     };
     const day = () => JSON.parse(report(["--json"]).stdout);
-    // Cells of a Markdown table row, split on unescaped pipes.
-    const cells = (row) =>
-      row
-        .split(/(?<!\\)\|/)
-        .slice(1, -1)
-        .map((c) => c.trim());
-
     it("AC-13: core lines count source changes, not lockfiles or shared fixtures, with read-only calls", () => {
       const md = report();
       const rows = md.stdout.split("\n").filter((l) => l.startsWith("|"));
@@ -665,6 +779,82 @@ describe("learning-loop", () => {
 
     it("AC-4: a two-parent claude[bot] commit counts as an agent commit", () => {
       assert.deepEqual(counts(day(45)), [2, 0]);
+    });
+  });
+
+  describe("retro-review-rounds", () => {
+    const report = (day, flags = []) => {
+      const args = ["--since", day, "--until", day, "--repo", REPO];
+      const r = collect([...args, ...flags]);
+      assert.equal(r.status, 0, r.stderr);
+      return r.stdout;
+    };
+    const both = (day) => ({
+      md: report(day),
+      data: JSON.parse(report(day, ["--json"])),
+    });
+    // The "Review rounds" cell of each PR's table row, found by its header.
+    const column = (md, cases) => {
+      const rows = md.split("\n").filter((l) => l.startsWith("|"));
+      const index = cells(rows[0]).indexOf("Review rounds");
+      assert.notEqual(index, -1, `no Review rounds column in ${rows[0]}`);
+      return Object.fromEntries(
+        cases.map(({ number, label }) => {
+          const row = rows.find((l) => l.startsWith(`| #${number} |`));
+          return [label, row && cells(row)[index]];
+        }),
+      );
+    };
+    // Checks the table and the JSON for every case, all at once.
+    const assertRounds = ({ md, data }, cases) => {
+      const byLabel = (value) =>
+        Object.fromEntries(cases.map((c) => [c.label, value(c)]));
+      assert.deepEqual(
+        byLabel((c) => prOf(data, c.number).review_rounds),
+        byLabel((c) => c.rounds),
+      );
+      assert.deepEqual(
+        column(md, cases),
+        byLabel((c) => String(c.rounds ?? "?")),
+      );
+    };
+    const known = AC1.filter((c) => c.rounds !== null);
+    const unknown = AC1.filter((c) => c.rounds === null);
+
+    it("AC-1: the reviewer line of the description gives the rounds", () => {
+      assertRounds(both("2026-12-24"), known);
+    });
+
+    it("AC-1: without a shown, readable reviewer line the rounds are unknown", () => {
+      const out = both("2026-12-24");
+      assertRounds(out, unknown);
+      assert.ok(
+        out.md.includes(
+          ` 17 review rounds (${unknown.length} PRs state none),`,
+        ),
+        out.md,
+      );
+      assert.equal(out.data.totals.review_rounds, 17);
+      assert.equal(out.data.totals.review_rounds_unknown, unknown.length);
+    });
+
+    it("AC-2: github-actions[bot] comments are bot comments, not review rounds", () => {
+      const { md, data } = both("2026-12-23");
+      const p = prOf(data, AC2[0].number);
+      assert.deepEqual([p.review_rounds, p.bot_comments], [1, 3]);
+      assert.ok(md.includes(" 1 review rounds, 3 bot comments,"), md);
+      assert.equal(data.totals.review_rounds_unknown, 0);
+    });
+
+    it("AC-3: only more than 2 stated rounds are flagged, and unknown PRs are totalled apart", () => {
+      const { md, data } = both("2026-12-22");
+      assert.deepEqual(
+        AC3.map((c) => prOf(data, c.number).needs_look),
+        [["3 review rounds"], [], [], []],
+      );
+      assert.ok(md.includes(" 5 review rounds (1 PR states none),"), md);
+      assert.equal(data.totals.review_rounds, 5);
+      assert.equal(data.totals.review_rounds_unknown, 1);
     });
   });
 });

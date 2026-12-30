@@ -10,9 +10,6 @@ const USAGE =
   "usage: npm run retro:collect -- --since YYYY-MM-DD [--until YYYY-MM-DD] [--repo owner/name] [--json]";
 const PER_PAGE = 100;
 const RED = new Set(["failure", "timed_out", "action_required"]);
-const REVIEWER = "github-actions[bot]";
-// conflict-autofix comments as the same bot; that is no review.
-const AUTOFIX = "<!-- conflict-autofix -->";
 const AGENT_TRAILER = /^(Claude-Session:|Co-Authored-By: Claude\b)/im;
 const AGENT_AUTHORS = ["noreply@anthropic.com"];
 // The Claude GitHub App, which conflict-autofix commits as; the number varies.
@@ -21,6 +18,11 @@ const AGENT_APP = /^\d+\+claude\[bot\]@users\.noreply\.github\.com$/i;
 const BOT_EMAIL = /\[bot\]@users\.noreply\.github\.com$/i;
 // A title that only records a result, such as "docs(specs): record AC-9".
 const FOLLOW_UP = /^(?:[a-z]+(?:\([^)]*\))?!?:\s*)?record\b/i;
+
+// Inline code, or an HTML comment (also closed by --!>, or never). Matching
+// both in one pass keeps a comment mark inside code from opening a comment.
+const CODE_OR_COMMENT = /(`+)[^`\n]*\1|<!--[\s\S]*?(?:--!?>|$)/g;
+const REVIEW_LINE = /^[ \t]*(?:[-*+][ \t]+)?Reviewer \(in session\):(.*)$/m;
 
 class UsageError extends Error {}
 class GhError extends Error {}
@@ -129,6 +131,28 @@ function mergedPulls(repo, since, end) {
   return found.sort((a, b) => a.number - b.number);
 }
 
+/** A description without its HTML comments. */
+function shownText(body) {
+  let text = "";
+  let from = 0;
+  for (const match of body.matchAll(CODE_OR_COMMENT)) {
+    if (!match[0].startsWith("<!--")) continue;
+    text += body.slice(from, match.index);
+    from = match.index + match[0].length;
+  }
+  return text + body.slice(from);
+}
+
+/** Review rounds the description states, or null when it states none. */
+function statedRounds(body) {
+  const line = REVIEW_LINE.exec(shownText(body ?? ""))?.[1].trim();
+  if (line === undefined) return null;
+  if (/^not run\b/i.test(line)) return 0;
+  const found = [...line.matchAll(/\bround (\d+)|\b(\d+) rounds\b/gi)];
+  if (!found.length) return null;
+  return Math.max(...found.map((m) => Number(m[1] ?? m[2])));
+}
+
 function summarize(repo, pr) {
   const commits = all(`repos/${repo}/pulls/${pr.number}/commits`);
   const isAgent = commits.map(
@@ -164,9 +188,7 @@ function summarize(repo, pr) {
   const issueComments = all(`repos/${repo}/issues/${pr.number}/comments`);
   const reviewComments = all(`repos/${repo}/pulls/${pr.number}/comments`);
   const isBot = (c) => c.user?.type === "Bot";
-  const reviewRounds = issueComments.filter(
-    (c) => c.user?.login === REVIEWER && !c.body?.startsWith(AUTOFIX),
-  ).length;
+  const reviewRounds = statedRounds(pr.body);
   const botComments = [...issueComments, ...reviewComments].filter(
     isBot,
   ).length;
@@ -209,7 +231,9 @@ function totals(prs) {
     ci_commits: sum("ci_commits"),
     ci_runs: sum("ci_runs"),
     red_runs: sum("red_runs"),
+    // sum() adds an unknown (null) as 0; it is counted apart.
     review_rounds: sum("review_rounds"),
+    review_rounds_unknown: prs.filter((p) => p.review_rounds === null).length,
     bot_comments: sum("bot_comments"),
     needs_look: prs.filter((p) => p.needs_look.length).length,
   };
@@ -230,10 +254,14 @@ function markdown(report) {
   ];
   if (!prs.length)
     return [...lines, "No merged PRs in this window.", ""].join("\n");
+  const unknown = t.review_rounds_unknown;
+  const stateNone = unknown
+    ? ` (${unknown} ${unknown === 1 ? "PR states" : "PRs state"} none)`
+    : "";
   lines.push(
     `**Totals:** ${t.prs} PRs, ${t.agent_commits} agent and ${t.human_commits} human commits, ` +
       `${t.ci_runs} CI runs on ${t.ci_commits} commits (${t.red_runs} red), ` +
-      `${t.review_rounds} review rounds, ${t.bot_comments} bot comments, ${t.needs_look} need a look.`,
+      `${t.review_rounds} review rounds${stateNone}, ${t.bot_comments} bot comments, ${t.needs_look} need a look.`,
     "",
     "| PR | Title | Agent commits | Human commits | CI commits | CI runs | Red runs | Review rounds | Bot comments | Core lines | Needs a look |",
     "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
@@ -241,7 +269,7 @@ function markdown(report) {
   for (const p of prs) {
     lines.push(
       `| #${p.number} | ${cell(p.title)} | ${p.agent_commits} | ${p.human_commits} | ${p.ci_commits} | ` +
-        `${p.ci_runs} | ${p.red_runs} | ${p.review_rounds} | ${p.bot_comments} | ${p.core_lines} | ${p.needs_look.length ? "yes" : ""} |`,
+        `${p.ci_runs} | ${p.red_runs} | ${p.review_rounds ?? "?"} | ${p.bot_comments} | ${p.core_lines} | ${p.needs_look.length ? "yes" : ""} |`,
     );
   }
   lines.push("", "## Needs a look", "");
