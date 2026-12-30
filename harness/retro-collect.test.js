@@ -95,6 +95,9 @@ const STATED = [
     2,
   ],
   ["pass, 3 rounds", reviewer("pass, 3 rounds"), 3],
+  ["pass, 1 round", reviewer("pass, 1 round"), 1],
+  ["a number before round", reviewer("pass, slice 1 round 2"), 2],
+  ["a PR number before round", reviewer("pass, #344 round 2"), 2],
   [
     "two numbers after round",
     reviewer("no blocking findings in round 1 or round 2"),
@@ -830,11 +833,11 @@ describe("learning-loop", () => {
       assertRounds(out, unknown);
       assert.ok(
         out.md.includes(
-          ` 17 review rounds (${unknown.length} PRs state none),`,
+          ` 22 review rounds (${unknown.length} PRs state none),`,
         ),
         out.md,
       );
-      assert.equal(out.data.totals.review_rounds, 17);
+      assert.equal(out.data.totals.review_rounds, 22);
       assert.equal(out.data.totals.review_rounds_unknown, unknown.length);
     });
 
