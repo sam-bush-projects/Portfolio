@@ -50,10 +50,10 @@ function assertWorkflowBasics(file, timeout) {
   const workflow = readYaml(file);
   assert.deepEqual(
     workflow.on.pull_request?.branches,
-    ["master"],
+    ["main"],
     `${file}: pull_request`,
   );
-  assert.deepEqual(workflow.on.push?.branches, ["master"], `${file}: push`);
+  assert.deepEqual(workflow.on.push?.branches, ["main"], `${file}: push`);
   assert.deepEqual(
     workflow.permissions,
     { contents: "read" },

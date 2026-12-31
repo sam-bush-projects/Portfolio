@@ -26,7 +26,7 @@ description: Use when a template-sync issue is open, or a human asks to port a c
 
 2. Compare the change with this repo's own files. Decide, and tell the human why:
    - **port**: it applies as is.
-   - **adapt**: it applies with changes, for example npm for pnpm, `master` for `main`, or the root harness folder for the template's harness package.
+   - **adapt**: it applies with changes, for example npm for pnpm, or the root harness folder for the template's harness package.
    - **skip**: it is only for the template, this repo already has it, or it only adds a spec, which is ported with its first code slice.
 3. Get the port its spec:
    - **It changes behaviour:** write a spec with `write-spec` and wait for the human to approve it, or take the next slice of an approved spec that covers it. Build it with `implement-spec`, and do steps 4 and 7 before its review.
@@ -50,7 +50,7 @@ description: Use when a template-sync issue is open, or a human asks to port a c
 
 ## Never
 
-- Merge, approve or push to `master`, or queue a PR outside `open-pr`.
+- Merge, approve or push to `main`, or queue a PR outside `open-pr`.
 - Apply the template's patch, or copy its files over this repo's, without reading both.
 - Put more than one template PR's change in a port PR.
 - Add a commit only to record this PR's own number in the ledger (step 7).

@@ -24,7 +24,7 @@ describe("agent-queue", () => {
     must(
       section(agents, "Boundaries"),
       "Boundaries",
-      /never merge, approve PRs?,? or push to `master`/i,
+      /never merge, approve PRs?,? or push to `main`/i,
       /never enable auto-merge or queue a PR, except with `npm run pr:queue`/i,
       /when the human asked for that PR/i,
     );
@@ -75,13 +75,13 @@ describe("agent-queue", () => {
       section(skill(), "Never"),
       "open-pr Never",
       /merge, approve.*queue a PR, except with `npm run pr:queue`.*\bown\b.*every check.*green.*any other only when the human asked/i,
-      /push to `master`/i,
+      /push to `main`/i,
     );
     const template = readText(".github/pull_request_template.md");
     must(
       template.slice(template.indexOf("## Reviewer checklist")),
       "PR template",
-      /never merge, approve.*push to `master`/i,
+      /never merge, approve.*push to `main`/i,
       /only with `npm run pr:queue`/i,
       /only when the human asked/i,
       /merging deploys/i,

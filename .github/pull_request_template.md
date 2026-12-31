@@ -42,4 +42,4 @@ None
 - [ ] No secrets in the diff.
 - [ ] Every check has finished and is green before merging.
 
-Agents never merge, approve or push to `master`; they queue a PR only with `npm run pr:queue`: their own once every check is green, any other only when the human asked. Merging deploys `master` to the live site: an agent never adds `--live` on its own, only after the human heard what goes live and agreed, for this PR. A human merges any PR an agent doesn't queue.
+Agents never merge, approve or push to `main`; they queue a PR only with `npm run pr:queue`: their own once every check is green, any other only when the human asked. Merging deploys `main` to the live site: an agent never adds `--live` on its own, only after the human heard what goes live and agreed, for this PR. A human merges any PR an agent doesn't queue.

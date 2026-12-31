@@ -46,7 +46,7 @@ Risk, gone since the port of the template's PR 138: `port-template` step 7 commi
 
 No slice is left to build. AC-6 is a live procedure: it runs with the next spec that has two or more open slices, after slice 2 merges.
 
-Start line, once that spec's first two slices are built: `Record the AC-6 result of docs/specs/session-per-slice.md`, in a new session from the latest `master`.
+Start line, once that spec's first two slices are built: `Record the AC-6 result of docs/specs/session-per-slice.md`, in a new session from the latest `main`.
 
 Read: AC-6 and Results in the spec, and the handoff of the spec that was built.
 
@@ -54,5 +54,5 @@ Lessons:
 
 - `AGENTS.md` has 199 lines (the limit is under 200): join or cut lines before adding one.
 - In `implement-spec`, `vertical-slices` AC-12 checks the first step that says `reviewer`, so earlier steps say "the review".
-- `skills` AC-3 treats a backticked path in a skill as a repo file, so write origin/master without backticks in new text.
+- `skills` AC-3 treats a backticked path in a skill as a repo file, so write origin/main without backticks in new text.
 - Harness tests pin the numbers of `open-pr` steps 6, 7, 8, 11, 12, 13, 14 and 16. Add text to a step instead of adding a step.

@@ -58,7 +58,7 @@ function run(edit = () => {}, args = ["7"], origin = "o/r") {
 }
 
 const DEPLOY =
-  "pr-queue: merging deploys master to the live site: https://github.com/o/r/actions/workflows/images.yml\n";
+  "pr-queue: merging deploys main to the live site: https://github.com/o/r/actions/workflows/images.yml\n";
 const QUEUED = `pr-queue: queued #7 at ${e.sha.slice(0, 7)}\n${DEPLOY}`;
 
 function assertQueued(r) {
@@ -421,7 +421,7 @@ describe("agent-queue", () => {
   it("AC-6: reads finished push runs of the default branch", () => {
     const r = run();
     const call = r.calls.find((line) => line.includes("images.yml/runs"));
-    for (const part of ["branch=master", "event=push", "status=completed"])
+    for (const part of ["branch=main", "event=push", "status=completed"])
       assert.ok(call?.includes(part), `${part}\n${r.detail}`);
   });
 

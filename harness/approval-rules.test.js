@@ -175,14 +175,14 @@ describe("approval-rules", () => {
     has(
       section(agents(), "Boundaries"),
       "Boundaries",
-      /never merge, approve PRs or push to `master`/i,
+      /never merge, approve PRs or push to `main`/i,
       /\bforce-push/i,
     );
     has(
       section(openPr(), "Never"),
       "open-pr Never",
       /\bmerge, approve\b/i,
-      /push to `master`, force-push/i,
+      /push to `main`, force-push/i,
     );
   });
 

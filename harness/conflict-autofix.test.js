@@ -26,7 +26,7 @@ function temp() {
   return dir;
 }
 
-// origin/master and every origin/pr/<n> edit the same lines; PR 2 edits b.md.
+// origin/main and every origin/pr/<n> edit the same lines; PR 2 edits b.md.
 function repo(prs) {
   const dir = temp();
   const git = (...args) =>
@@ -40,19 +40,19 @@ function repo(prs) {
     git("add", "-A");
     git("commit", "-q", "--no-verify", "-m", text);
   };
-  git("init", "-q", "-b", "master");
+  git("init", "-q", "-b", "main");
   const config = `user.name=T user.email=t@example.invalid commit.gpgsign=false core.quotePath=true`;
   config.split(" ").forEach((pair) => git("config", ...pair.split("=")));
   commit(FILES, "base");
   const base = git("rev-parse", "HEAD");
-  commit(FILES, "master");
-  git("update-ref", "refs/remotes/origin/master", "HEAD");
+  commit(FILES, "main");
+  git("update-ref", "refs/remotes/origin/main", "HEAD");
   for (const n of prs) {
     git("checkout", "-q", "--detach", base);
     commit(n === 2 ? ["b.md"] : FILES, `pr ${n}`);
     git("update-ref", `refs/remotes/origin/pr/${n}`, "HEAD");
   }
-  git("checkout", "-q", "master");
+  git("checkout", "-q", "main");
   return { dir, git };
 }
 
@@ -69,7 +69,7 @@ function pr(number, o = {}) {
       ref: o.ref ?? `claude/pr-${number}`,
       repo: o.from === null ? null : { full_name: o.from ?? full },
     },
-    base: { ref: "master", repo: { full_name: full } },
+    base: { ref: "main", repo: { full_name: full } },
   };
 }
 
@@ -85,9 +85,9 @@ function numbers(result) {
   return JSON.parse(result.stdout).map((entry) => entry.number);
 }
 
-// A checkout of a PR with a merge of origin/master in progress, a bare origin
+// A checkout of a PR with a merge of origin/main in progress, a bare origin
 // that logs what is pushed to it, and the stub gh. `both` change on both sides;
-// `gone` says what the PR and master each do to gone.md; only master changes `clean`.
+// `gone` says what the PR and main each do to gone.md; only main changes `clean`.
 function merging(both = ["index.md"], gone = [], clean = "other.md") {
   const [origin, dir, bin] = [temp(), temp(), temp()];
   const env = { ...cleanEnv(), BRANCH, GITHUB_REPOSITORY: "acme/site" };
@@ -116,21 +116,21 @@ function merging(both = ["index.md"], gone = [], clean = "other.md") {
   };
   git("init", "-q", "--bare", origin);
   script(path.join(origin, "hooks/post-receive"), `cat >> "${bin}/pushed"`);
-  git("init", "-q", "-b", "master");
+  git("init", "-q", "-b", "main");
   const config = `user.name=T user.email=t@example.invalid commit.gpgsign=false`;
   config.split(" ").forEach((pair) => git("config", ...pair.split("=")));
   commit([...both, "gone.md", clean, "keep.md"], "base");
   git("checkout", "-q", "-b", BRANCH);
   change(gone[0]);
   commit([...both, "pr.md"], "pr");
-  git("checkout", "-q", "master");
+  git("checkout", "-q", "main");
   change(gone[1]);
-  commit([...both, clean], "master");
+  commit([...both, clean], "main");
   git("remote", "add", "origin", origin);
-  git("push", "-q", "origin", "master", BRANCH);
+  git("push", "-q", "origin", "main", BRANCH);
   git("checkout", "-q", BRANCH);
   fs.rmSync(path.join(bin, "pushed"));
-  const merge = ["merge", "--no-commit", "--no-ff", "origin/master"];
+  const merge = ["merge", "--no-commit", "--no-ff", "origin/main"];
   assert.equal(spawnSync("git", merge, options).status, 1);
   // A copy, as in the workflow, so what it writes next to itself stays here.
   const copy = path.join(bin, "push-merge.sh");
@@ -173,7 +173,7 @@ describe("conflict-autofix", () => {
     [8, { ref: "claude/x$(id)" }, /branch/i],
     [9, { label: "no-conflict-autofix" }, /no-conflict-autofix/],
     [10, { from: null }, /fork/i],
-    [11, { ref: "refs/heads/master" }, /branch/i],
+    [11, { ref: "refs/heads/main" }, /branch/i],
   ];
 
   it("AC-1: --list prints only PR 1, says why the rest are skipped and changes nothing; --only allows just the draft", () => {
@@ -231,11 +231,11 @@ case " $* " in *" version "*|*" --version "*) echo "git version 2.37.0" ;; *) ex
     env.PATH = `${bin}${path.delimiter}${env.PATH}`;
     assertError(run(dir, [pr(1)], [], env), "old git");
 
-    git("update-ref", "-d", "refs/remotes/origin/master");
-    assertError(run(dir, [pr(1)]), "missing origin/master");
+    git("update-ref", "-d", "refs/remotes/origin/main");
+    assertError(run(dir, [pr(1)]), "missing origin/main");
   });
 
-  it("AC-1: a PR with no history in common with master is skipped with a reason, and the others are listed", () => {
+  it("AC-1: a PR with no history in common with main is skipped with a reason, and the others are listed", () => {
     const { dir, git } = repo([1]);
     git("checkout", "-q", "--orphan", "unrelated");
     git("commit", "-q", "--no-verify", "-m", "unrelated");
@@ -253,11 +253,11 @@ case " $* " in *" version "*|*" --version "*) echo "git version 2.37.0" ;; *) ex
     assert.match(lines[0], /not (in|on|among|one of|listed)|n't (in|on)/);
   });
 
-  it("AC-4: push-merge.sh commits the staged tree on the PR head and master, moves the branch without force and removes the temporary ref", () => {
+  it("AC-4: push-merge.sh commits the staged tree on the PR head and main, moves the branch without force and removes the temporary ref", () => {
     const m = merging(FILES);
     m.resolve();
     const tree = m.git("write-tree");
-    const parents = [m.git("rev-parse", "HEAD"), m.git("rev-parse", "master")];
+    const parents = [m.git("rev-parse", "HEAD"), m.git("rev-parse", "main")];
     const result = m.push();
     assert.equal(result.status, 0, result.stderr);
     const [post, patch, ...more] = m.requests();
@@ -306,7 +306,7 @@ case " $* " in *" version "*|*" --version "*) echo "git version 2.37.0" ;; *) ex
       ["rename", "delete"],
       ["delete", "rename"],
     ].map((gone) => [
-      `a file with ${gone.join(" in the PR and ")} in master`,
+      `a file with ${gone.join(" in the PR and ")} in main`,
       /(gone|moved)\.md .*deleted/,
       resolved,
       { gone },
@@ -335,7 +335,7 @@ case " $* " in *" version "*|*" --version "*) echo "git version 2.37.0" ;; *) ex
     });
   }
 
-  it("AC-4: push-merge.sh pushes a workflow file that only master changed", () => {
+  it("AC-4: push-merge.sh pushes a workflow file that only main changed", () => {
     const m = merging(["index.md"], [], CI);
     m.resolve();
     const result = m.push();

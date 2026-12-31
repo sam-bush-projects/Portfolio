@@ -1,4 +1,4 @@
-# Builds and smoke-tests both production images on every PR; on master, pushes
+# Builds and smoke-tests both production images on every PR; on main, pushes
 # them to GHCR and deploys them to the home Kubernetes cluster over Tailscale.
 # Specs: docs/specs/image-pipeline.md, docs/specs/k8s-deploy.md,
 # docs/specs/tailscale-oidc.md
@@ -6,9 +6,9 @@ name: Images
 
 on:
   pull_request:
-    branches: [master]
+    branches: [main]
   push:
-    branches: [master]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -16,7 +16,7 @@ permissions:
 
 concurrency:
   # The event is in the group because a PR run that starts after its PR merged
-  # has master as its ref, and would cancel the deploy.
+  # has main as its ref, and would cancel the deploy.
   group: images-${{ github.event_name }}-${{ github.ref }}
   # Cancel superseded PR runs, never a deploy halfway through.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -99,7 +99,7 @@ jobs:
         run: docker compose -f compose.smoke.yml down -v
 
       - name: Log in to GHCR
-        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: docker/login-action@v4
         with:
           registry: ghcr.io
@@ -107,7 +107,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Push images
-        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           docker push "$FRONT_IMAGE:$GITHUB_SHA"
           docker push "$FRONT_IMAGE:latest"
@@ -116,7 +116,7 @@ jobs:
 
   deploy:
     needs: build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: production

@@ -29,7 +29,7 @@ States: `not started`, `in progress`, `in review`, `merged`.
 
 ## Next session
 
-Start line: `Record AC-9 of docs/specs/grill-me.md`, in a new session from the latest `master`, after slice 2 merges and a human has described a new idea. No slice is left to build.
+Start line: `Record AC-9 of docs/specs/grill-me.md`, in a new session from the latest `main`, after slice 2 merges and a human has described a new idea. No slice is left to build.
 
 Now: branch claude/project-thread-x0r056, uncommitted none, last `npm run check` passed, next action: mark slice 2 merged, record the AC-9 result, set the spec to `implemented`, update its index row and delete this handoff.
 

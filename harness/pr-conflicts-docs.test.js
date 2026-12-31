@@ -172,7 +172,7 @@ const checkAll = (...numbers) => [
 const WAIT = ["sleep", "5"];
 
 const COMMANDS = [
-  `gh api 'repos/{owner}/{repo}/pulls?state=open&base=master&per_page=100' --jq '.[] | select(.head.repo.full_name == .base.repo.full_name) | .number'`,
+  `gh api 'repos/{owner}/{repo}/pulls?state=open&base=main&per_page=100' --jq '.[] | select(.head.repo.full_name == .base.repo.full_name) | .number'`,
   "git fetch origin +refs/pull/<n>/head:refs/remotes/origin/pr/<n> ...",
   "node scripts/pr-conflicts.mjs origin/pr/<n> ...",
 ];
@@ -224,7 +224,7 @@ describe("cross-pr-conflicts", () => {
   it("AC-5: the workflow's triggers, waiting runs, permissions and default-branch checkout; not a required check", () => {
     const { on, concurrency, permissions, jobs } = workflow();
     assert.deepEqual(Object.keys(on), ["pull_request"]);
-    assert.deepEqual(on.pull_request.branches, ["master"]);
+    assert.deepEqual(on.pull_request.branches, ["main"]);
     assert.deepEqual([...on.pull_request.types].sort(), [
       "closed",
       "opened",
@@ -245,7 +245,7 @@ describe("cross-pr-conflicts", () => {
       s.uses?.startsWith("actions/checkout@"),
     );
     assert.equal(checkouts.length, 1);
-    assert.match(checkouts[0].with.ref, /default_branch|^master$/);
+    assert.match(checkouts[0].with.ref, /default_branch|^main$/);
     const { rules } = readJson(".github/rulesets/master.json");
     const required = rules.find((r) => r.type === "required_status_checks")
       .parameters.required_status_checks;
@@ -303,7 +303,7 @@ describe("cross-pr-conflicts", () => {
       [[], "No conflicts with other open PRs."],
       [
         ["1"],
-        "Not checked against other open PRs, because this one conflicts with `master`.",
+        "Not checked against other open PRs, because this one conflicts with `main`.",
       ],
     ]) {
       const cleared = comment(t, edited.comments, { mainConflicts });

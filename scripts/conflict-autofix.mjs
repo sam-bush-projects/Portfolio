@@ -1,12 +1,12 @@
 // `node scripts/conflict-autofix.mjs --list [--only <n>] < prs.json`: the open
-// PRs that conflict with origin/master and may be fixed, as JSON on stdout.
+// PRs that conflict with origin/main and may be fixed, as JSON on stdout.
 // Stdin is GitHub's list of open PRs, each head fetched as origin/pr/<n>.
 // Changes no file or ref. Exit 0, or 2 with one line on stderr.
 import { readFileSync } from "node:fs";
 import { mergeTools } from "./merge-tree.mjs";
 
 const MAX_PRS = 5;
-const BASE = "refs/remotes/origin/master";
+const BASE = "refs/remotes/origin/main";
 const SKIP_LABELS = ["conflict-autofix-failed", "no-conflict-autofix"];
 const SAFE_BRANCH = /^(?!refs\/|-)[A-Za-z0-9._/-]+$/;
 
@@ -81,7 +81,7 @@ for (const pr of prs) {
   const ref = `refs/remotes/origin/pr/${number}`;
   if (!hasRef(ref)) fail(`missing ref ${ref}`);
   if (!related(ref)) {
-    notes.push(`PR ${number} skipped: no history in common with master`);
+    notes.push(`PR ${number} skipped: no history in common with main`);
     continue;
   }
   const files = conflicts(BASE, ref);

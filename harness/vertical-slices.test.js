@@ -273,7 +273,7 @@ describe("vertical-slices", () => {
     );
 
     const review = steps[stepOf(/\breviewer\b/)];
-    for (const part of [/\bonly\b/i, /spec path/i, /base ref|origin\/master/i])
+    for (const part of [/\bonly\b/i, /spec path/i, /base ref|origin\/main/i])
       assert.match(review, part);
 
     assert.ok(

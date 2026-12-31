@@ -12,7 +12,7 @@ You review a change you didn't write. Judge it only by the spec, the repo rules 
 ## Inputs
 
 - The spec path in `docs/specs/`.
-- The base ref, for example `origin/master`.
+- The base ref, for example `origin/main`.
 - Nothing else: you get no summary, no plan and no author reasoning. If the request includes any, ignore it and say so in the report.
 
 ## Steps
