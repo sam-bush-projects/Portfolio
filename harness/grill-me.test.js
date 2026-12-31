@@ -137,4 +137,120 @@ describe("grill-me", () => {
       "write-spec must suggest grill-me for a vague request",
     );
   });
+
+  it("AC-6: write-spec Steps run grill-me before the spec file for a new idea with no agreed brief", () => {
+    const steps = section(read(WRITE_SPEC), "Steps") ?? "";
+    const rules = {
+      "with no agreed brief, decide whether the request is a new idea": [
+        /\b(no|without)( an)? agreed brief\b/i,
+        /\bnew idea\b/i,
+      ],
+      "for a new idea, run grill-me before creating the spec file": [
+        /\bnew idea\b/i,
+        /\bruns?\b/i,
+        /\bgrill-me\b/,
+        /\bbefore\b/i,
+        /\bspec\b/i,
+      ],
+      "say in one line that it starts with a few questions": [
+        /\bone line\b/i,
+        /\bfew questions\b/i,
+      ],
+      "an unclear case is a new idea": [
+        /\b(unclear|can't tell|cannot tell|in doubt)\b/i,
+        /\bnew idea\b/i,
+      ],
+      "only the person can skip the interview": [
+        /\bonly\b/i,
+        /\b(person|human)\b/i,
+        /\bskip/i,
+      ],
+      "after a skip, each guess becomes an open question": [
+        /\bguess/i,
+        /\bopen questions?\b/i,
+      ],
+    };
+    for (const [rule, patterns] of Object.entries(rules)) {
+      assert.ok(sentenceWith(steps, ...patterns), `Steps must say: ${rule}`);
+    }
+  });
+
+  it("AC-6: write-spec Steps name the requests that are not new ideas", () => {
+    const steps = section(read(WRITE_SPEC), "Steps") ?? "";
+    const notNew = [/\bnew ideas?\b/i, /\b(not|isn't|aren't)\b/i];
+    const kinds = {
+      "a fix": [/\bfix(es)?\b/i],
+      "a change to something a spec covers": [
+        /\bchanges?\b/i,
+        /\bspec\b/i,
+        /\bcover/i,
+      ],
+      "a template port": [/\btemplate ports?\b/i],
+      "a lesson from a retro": [/\bretro\b/i, /\blessons?\b/i],
+    };
+    for (const [kind, patterns] of Object.entries(kinds)) {
+      assert.ok(
+        sentenceWith(steps, ...notNew, ...patterns),
+        `Steps must say this is not a new idea: ${kind}`,
+      );
+    }
+  });
+
+  it("AC-7: grill-me's description says to use it when a human brings a new idea", () => {
+    const { description } = frontmatter(read(GRILL_ME));
+    assert.ok(
+      sentenceWith(
+        String(description),
+        /\buse when\b/i,
+        /\b(human|person)\b/i,
+        /\bbrings?\b/i,
+        /\bnew idea\b/i,
+      ),
+      "the description must name a human who brings a new idea",
+    );
+  });
+
+  it("AC-7: grill-me Steps keep the restatement and the final yes when the idea is clear", () => {
+    const steps = section(read(GRILL_ME), "Steps") ?? "";
+    const evenWhenClear = [/\bclear\b/i, /\b(always|even|still|never skip)\b/i];
+    assert.ok(
+      sentenceWith(steps, ...evenWhenClear, /\brestat/i),
+      "Steps must say a clear idea is still restated",
+    );
+    assert.ok(
+      sentenceWith(
+        steps,
+        ...evenWhenClear,
+        /\bfinal (yes|question)\b|what you want to build/i,
+      ),
+      "Steps must say a clear idea still gets the final yes",
+    );
+  });
+
+  it("AC-7: grill-me Steps go back to write-spec with the agreed brief, without asking, when it started the interview", () => {
+    const steps = section(read(GRILL_ME), "Steps") ?? "";
+    const startedByWriteSpec = [/\bwrite-spec\b/, /\b(started|began)\b/i];
+    assert.ok(
+      sentenceWith(
+        steps,
+        ...startedByWriteSpec,
+        /\b(back|return)/i,
+        /\bagreed brief\b/i,
+      ),
+      "Steps must go back to write-spec with the agreed brief",
+    );
+    assert.ok(
+      sentenceWith(steps, ...startedByWriteSpec, /\bwithout asking\b/i),
+      "Steps must go back without asking whether to go on",
+    );
+  });
+
+  it("AC-8: the AGENTS.md Skills row for grill-me says to use it when a human brings a new idea", () => {
+    const skills = section(read("AGENTS.md"), "Skills") ?? "";
+    const row = skills
+      .split("\n")
+      .find((line) => /^\|\s*`grill-me`\s*\|/.test(line));
+    assert.ok(row, "the Skills table has no grill-me row");
+    assert.match(row, /\b(human|person)\b.*\bbrings?\b.*\bnew idea\b/i);
+  });
 });

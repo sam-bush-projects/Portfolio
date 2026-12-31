@@ -19,6 +19,8 @@ A PR needs a look when a human commit follows an agent commit, CI went red more 
 
 Human commits are the rest, except merge commits (two or more parents, such as from GitHub's "Update branch" button) and bot commits (an author ending in `[bot]@users.noreply.github.com`, such as Dependabot's). Those count in neither column. A red run is one that ended `failure`, `timed_out` or `action_required`; a `cancelled` run counts only under CI runs. Spec: [retro-collect-accuracy](../specs/retro-collect-accuracy.md).
 
+Review rounds come from the `Reviewer (in session):` line of the PR description: `round <n>`, `<n> rounds` or `1 round`, the highest if several, and `not run` is 0. `?` (`null` in JSON) means the description states no number; it raises no flag, and the totals line says how many PRs those are. Bot comments are not review rounds. Review rounds in older retros were counted from bot comments, so they can't be compared. Spec: [retro-review-rounds](../specs/retro-review-rounds.md).
+
 A retro never edits a test to make it pass, never weakens a guardrail without the human agreeing, and never edits an approved spec's acceptance criteria.
 
 ## Lessons log

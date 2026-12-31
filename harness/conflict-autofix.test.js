@@ -420,7 +420,11 @@ process.stdout.write(JSON.stringify(data[route] ?? empty));
     );
     assert.equal(result.status, 0, result.stderr);
     const { prs } = JSON.parse(result.stdout);
-    assert.equal(prs[0].review_rounds, 1, "the autofix comment is no review");
+    assert.equal(
+      prs[0].review_rounds,
+      null,
+      "the autofix comment is no review",
+    );
     for (const [i, pr] of prs.entries()) {
       const [email, agent] = second[i];
       const counts = [pr.agent_commits, pr.human_commits];
