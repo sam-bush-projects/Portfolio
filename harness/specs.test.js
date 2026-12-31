@@ -283,7 +283,7 @@ describe("conflict-autofix", () => {
       git("add", "README.md");
       git("commit", "-q", "--no-verify", "-m", "index");
     };
-    git("init", "-q", "-b", "main");
+    git("init", "-q", "-b", "master");
     git("config", "user.name", "T");
     git("config", "user.email", "t@example.invalid");
     git("config", "commit.gpgsign", "false");
@@ -292,7 +292,7 @@ describe("conflict-autofix", () => {
 
     // Inserts one row before the first later slug, without re-sorting.
     async function branch(slug) {
-      git("checkout", "-q", "-b", slug, "main");
+      git("checkout", "-q", "-b", slug, "master");
       const lines = base.split("\n");
       const isRow = (line) => /^\|.*\.md\)/.test(line);
       let at = lines.findIndex((l) => isRow(l) && slugOf(l) > slug);
