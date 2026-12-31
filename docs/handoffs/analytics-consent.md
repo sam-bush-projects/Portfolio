@@ -41,17 +41,17 @@ Reviewed 2026-12-29 by the main session. Tests go in `describe("analytics-consen
 
 ## Slices
 
-| #   | State       | Branch                       | PR   |
-| --- | ----------- | ---------------------------- | ---- |
-| 1   | merged      | claude/project-thread-s4akse | #340 |
-| 2   | in review   | claude/project-thread-wi3hhp |      |
-| 3   | not started |                              |      |
+| #   | State     | Branch                       | PR   |
+| --- | --------- | ---------------------------- | ---- |
+| 1   | merged    | claude/project-thread-s4akse | #340 |
+| 2   | merged    | claude/project-thread-wi3hhp | #341 |
+| 3   | in review | claude/project-thread-odsp92 |      |
 
 ## Next session
 
-Start line: `Build slice 3 of docs/specs/analytics-consent.md`, in a new session from the latest `master`, once slice 2 has merged and Sam has given the measurement ID.
+Start line: none; no slice is left to build.
 
-Now: branch claude/project-thread-wi3hhp, uncommitted none, last `npm run check` pass, next action merge slice 2's PR.
+Now: branch claude/project-thread-odsp92, uncommitted none, last `npm run check` pass, next action merge slice 3's PR (it changes the live site), run AC-11 after the deploy, then close the spec: mark this slice merged, record AC-11 under Results, set the spec to `implemented`, move the lessons and delete this file.
 
 Read: the spec and this file. The agreed look of the banner is in the project's shared files, `analytics-consent/`.
 

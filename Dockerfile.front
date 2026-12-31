@@ -13,6 +13,8 @@ RUN npm ci --workspace frontend --ignore-scripts
 # tsc -b also typechecks the frontend tests, which import shared fixtures.
 COPY test-support/ test-support/
 COPY frontend/ frontend/
+# Google Analytics, loaded only after consent. Public: it is in the built page.
+ENV VITE_GA_MEASUREMENT_ID=G-R6FERMQV2J
 RUN npm run build --workspace frontend
 
 # Stage 2: serve only the built files.

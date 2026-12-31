@@ -159,7 +159,9 @@ header {
 }
 .site-bar a:focus-visible,
 main .actions a:focus-visible,
+.consent-banner a:focus-visible,
 .consent-banner button:focus-visible,
+#main-footer a:focus-visible,
 #main-footer button:focus-visible {
   outline: 2px solid #eece1a;
   outline-offset: 4px;
@@ -189,8 +191,10 @@ main {
   color: #b4b4bb;
   font-size: 0.875rem;
 }
-/* Looks like the footer's text; tall enough to tap. */
+/* Look like the footer's text; tall enough to tap. */
+#main-footer a,
 #main-footer button {
+  display: inline-block;
   min-height: 24px;
   margin-left: 1.5rem;
   padding: 0;
@@ -477,14 +481,27 @@ main#work {
   background-attachment: fixed;
   background-size: cover;
 }
-main#code-of-conduct {
+main#code-of-conduct,
+main#privacy {
   position: relative;
   background: url("assets/code_of_conduct_background.jpg");
   background-attachment: fixed;
   background-size: cover;
 }
-main#code-of-conduct h1.lg-heading {
+main#code-of-conduct h1.lg-heading,
+main#privacy h1.lg-heading {
   margin-bottom: 1.5rem;
+}
+main#privacy h2 {
+  margin-top: 2rem;
+}
+main#privacy .bio p + p {
+  margin-top: 1rem;
+}
+/* Links in running text look like links. */
+main#privacy .bio a,
+.consent-banner p a {
+  text-decoration: underline;
 }
 
 .consent-banner {
@@ -519,6 +536,6 @@ main#code-of-conduct h1.lg-heading {
 }
 @media (min-width: 768px) {
   #root:has(> .consent-banner) {
-    padding-bottom: 7rem;
+    padding-bottom: 8rem;
   }
 }
