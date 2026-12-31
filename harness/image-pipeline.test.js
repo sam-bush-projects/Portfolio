@@ -5,12 +5,12 @@ const { readYaml, exists, repoRoot } = require("./helpers");
 
 const WORKFLOW = ".github/workflows/images.yml";
 
-/** True when an `if:` expression requires a push to master. */
-function requiresMasterPush(condition) {
+/** True when an `if:` expression requires a push to main. */
+function requiresMainPush(condition) {
   const text = String(condition ?? "");
   return (
     /github\.event_name\s*==\s*'push'/.test(text) &&
-    /github\.ref\s*==\s*'refs\/heads\/master'/.test(text)
+    /github\.ref\s*==\s*'refs\/heads\/main'/.test(text)
   );
 }
 
@@ -25,8 +25,8 @@ describe("image-pipeline", () => {
 
   it("AC-1: images.yml triggers, permissions and job timeouts", () => {
     const wf = workflow();
-    assert.deepEqual(wf.on?.pull_request?.branches, ["master"]);
-    assert.deepEqual(wf.on?.push?.branches, ["master"]);
+    assert.deepEqual(wf.on?.pull_request?.branches, ["main"]);
+    assert.deepEqual(wf.on?.push?.branches, ["main"]);
     assert.deepEqual(wf.permissions, { contents: "read" });
     assert.equal(build()?.["timeout-minutes"], 20);
     assert.equal(deploy()?.["timeout-minutes"], 10);
@@ -35,12 +35,12 @@ describe("image-pipeline", () => {
 
   it("AC-13: a PR run never shares a concurrency group with a deploy", () => {
     const { group, "cancel-in-progress": cancel } = workflow().concurrency;
-    // After a merge, a late PR run has github.ref refs/heads/master too.
+    // After a merge, a late PR run has github.ref refs/heads/main too.
     const groupFor = (event) =>
       group
         .replace("${{ github.event_name }}", event)
-        .replace("${{ github.ref }}", "refs/heads/master");
-    assert.equal(groupFor("push"), "images-push-refs/heads/master");
+        .replace("${{ github.ref }}", "refs/heads/main");
+    assert.equal(groupFor("push"), "images-push-refs/heads/main");
     assert.notEqual(groupFor("pull_request"), groupFor("push"));
     assert.equal(cancel, "${{ github.event_name == 'pull_request' }}");
   });
@@ -58,7 +58,7 @@ describe("image-pipeline", () => {
     }
   });
 
-  it("AC-3: GHCR login, docker push and deploy only run for a push to master", () => {
+  it("AC-3: GHCR login, docker push and deploy only run for a push to main", () => {
     const all = steps(build());
     const login = all.filter((s) =>
       /^docker\/login-action@/.test(s.uses ?? ""),
@@ -68,11 +68,11 @@ describe("image-pipeline", () => {
     assert.ok(pushes.length >= 1, "expected a docker push step");
     for (const s of [...login, ...pushes]) {
       assert.ok(
-        requiresMasterPush(s.if),
-        `step "${s.name}" must require a push to master`,
+        requiresMainPush(s.if),
+        `step "${s.name}" must require a push to main`,
       );
     }
-    assert.ok(requiresMasterPush(deploy()?.if), "deploy job must be gated");
+    assert.ok(requiresMainPush(deploy()?.if), "deploy job must be gated");
   });
 
   it("AC-4: the smoke test runs before any push and checks /, /blog and /api/blog", () => {

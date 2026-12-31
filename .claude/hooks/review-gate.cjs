@@ -1,5 +1,5 @@
 // PreToolUse hook (Bash): deny `git push` of a source that is behind the local
-// origin/master, or whose tree has no record from a passing in-session review
+// origin/main, or whose tree has no record from a passing in-session review
 // (written by review-record).
 // Fails closed: any internal error blocks the call (exit 2).
 // Hooks prevent accidents; they are not a security boundary.
@@ -31,14 +31,14 @@ function git(cwd, args) {
   return result.stdout.trim();
 }
 
-/** Whether src lacks a commit of the local origin/master. Never fetches. */
-function behindMaster(top, src) {
-  const ref = "refs/remotes/origin/master";
+/** Whether src lacks a commit of the local origin/main. Never fetches. */
+function behindMain(top, src) {
+  const ref = "refs/remotes/origin/main";
   const result = runGit(top, ["merge-base", "--is-ancestor", ref, src]);
   if (result.status === 0) return false;
   if (result.status === 1) return true;
   throw new Error(
-    `git merge-base with origin/master: ${(result.stderr ?? "").trim()}`,
+    `git merge-base with origin/main: ${(result.stderr ?? "").trim()}`,
   );
 }
 
@@ -130,10 +130,10 @@ function main() {
     if (sources.length === 0) continue;
     const top = git(dir, ["rev-parse", "--show-toplevel"]);
     for (const src of sources) {
-      if (behindMaster(top, src)) {
+      if (behindMain(top, src)) {
         deny(
           NAME,
-          `denied: ${src} is behind origin/master. Run git fetch origin master and git merge --no-edit origin/master, resolve any conflicts, run npm run check, review again, and push again.`,
+          `denied: ${src} is behind origin/main. Run git fetch origin main and git merge --no-edit origin/main, resolve any conflicts, run npm run check, review again, and push again.`,
         );
       }
       const tree = git(top, ["rev-parse", `${src}^{tree}`]);

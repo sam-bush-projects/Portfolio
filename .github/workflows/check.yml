@@ -1,12 +1,12 @@
 # The one check command (format → lint → typecheck → test) on every PR and push
-# to master. Spec: docs/specs/fast-feedback.md
+# to main. Spec: docs/specs/fast-feedback.md
 name: Check
 
 on:
   pull_request:
-    branches: [master]
+    branches: [main]
   push:
-    branches: [master]
+    branches: [main]
   merge_group: # the merge queue waits for this job
   workflow_dispatch:
   schedule:

@@ -65,12 +65,12 @@ function argValue(args, name) {
 }
 
 describe("pr-loop", () => {
-  it("AC-1: ai-review runs only when the ai-review label is added to a non-draft, same-repo PR to master, with a timeout and least permissions", () => {
+  it("AC-1: ai-review runs only when the ai-review label is added to a non-draft, same-repo PR to main, with a timeout and least permissions", () => {
     const wf = workflow();
     const on = wf.on ?? wf[true];
     assert.deepEqual(Object.keys(on), ["pull_request"], "only pull_request");
     assert.deepEqual(on.pull_request.types, ["labeled"]);
-    assert.deepEqual(on.pull_request.branches, ["master"]);
+    assert.deepEqual(on.pull_request.branches, ["main"]);
     const j = job();
     assert.match(j.if, /github\.event\.label\.name == 'ai-review'/);
     assert.match(j.if, /github\.event\.pull_request\.draft == false/);
@@ -391,7 +391,7 @@ describe("pre-push-review", () => {
     const on = wf.on ?? wf[true];
     assert.deepEqual(Object.keys(on), ["pull_request"]);
     assert.deepEqual(on.pull_request.types, ["labeled"]);
-    assert.deepEqual(on.pull_request.branches, ["master"]);
+    assert.deepEqual(on.pull_request.branches, ["main"]);
     const j = job();
     assert.match(j.if, /github\.event\.label\.name == 'ai-review'/);
     assert.match(j.if, /github\.event\.pull_request\.draft == false/);

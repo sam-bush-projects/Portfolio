@@ -31,15 +31,15 @@ function commit(file, text, cwd = dir) {
   gitIn(cwd)("commit", "-q", "--no-verify", "-m", text);
 }
 
-// pr/1 edits head's line, pr/2 another file, pr/3 conflicts with origin/master.
-git("init", "-q", "-b", "master");
+// pr/1 edits head's line, pr/2 another file, pr/3 conflicts with origin/main.
+git("init", "-q", "-b", "main");
 git("config", "user.name", "T");
 git("config", "user.email", "t@example.invalid");
 git("config", "commit.gpgsign", "false");
 commit(README, "base");
 git("branch", "merged");
-commit("main.md", "master");
-git("update-ref", "refs/remotes/origin/master", "HEAD");
+commit("main.md", "main");
+git("update-ref", "refs/remotes/origin/main", "HEAD");
 for (const [branch, file] of [
   ["pr/1", README],
   ["pr/2", "other.md"],
@@ -66,21 +66,21 @@ function assertRun(args, status, stdout) {
 }
 
 // For --all: pr/1 and pr/2 conflict in a.md, pr/3 is clean, pr/4 conflicts with
-// origin/master. pr/5 and pr/6 add the same `x|y.md`, and pr/child is stacked on
+// origin/main. pr/5 and pr/6 add the same `x|y.md`, and pr/child is stacked on
 // pr/5. pr/many and pr/more add the same 12 files.
 const all = fs.mkdtempSync(path.join(os.tmpdir(), "pr-conflicts-all-"));
 after(() => fs.rmSync(all, { recursive: true }));
 const g = gitIn(all);
 const MANY = Array.from({ length: 12 }, (_, i) => `f${i + 10}.md`);
 
-g("init", "-q", "-b", "master");
+g("init", "-q", "-b", "main");
 g("config", "user.name", "T");
 g("config", "user.email", "t@example.invalid");
 g("config", "commit.gpgsign", "false");
 commit("a.md", "base", all);
 g("branch", "start");
-commit("main.md", "master", all);
-g("update-ref", "refs/remotes/origin/master", "HEAD");
+commit("main.md", "main", all);
+g("update-ref", "refs/remotes/origin/main", "HEAD");
 for (const [branch, files, from = "start"] of [
   ["pr/1", ["a.md"]],
   ["pr/2", ["a.md"]],
@@ -129,11 +129,11 @@ describe("cross-pr-conflicts", () => {
     );
   });
 
-  it("AC-2: a contained ref, one that conflicts with origin/master and a repeat are not counted", () => {
+  it("AC-2: a contained ref, one that conflicts with origin/main and a repeat are not counted", () => {
     assertRun(
       ["--head", "head", "merged", "pr/3", "pr/1", "pr/1", "pr/2"],
       1,
-      "pr-conflicts: pr/3 conflicts with origin/master (GitHub shows it), skipped\n" +
+      "pr-conflicts: pr/3 conflicts with origin/main (GitHub shows it), skipped\n" +
         `${CONFLICT}pr-conflicts: conflicts with 1 of 2 open PRs\n`,
     );
   });
@@ -159,7 +159,7 @@ describe("cross-pr-conflicts", () => {
     }
   });
 
-  it("AC-4: --all --json comments on both PRs of a conflicting pair, and lists one that conflicts with origin/master", () => {
+  it("AC-4: --all --json comments on both PRs of a conflicting pair, and lists one that conflicts with origin/main", () => {
     const state = () => [g("status", "--porcelain"), g("for-each-ref")];
     const before = state();
     const { mainConflicts, comments } = report("pr/1", "pr/2", "pr/3", "pr/4");

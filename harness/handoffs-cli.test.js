@@ -26,7 +26,7 @@ const line = (file, state, now) =>
   `open: docs/handoffs/${file}.md · ${state} · Now: ${now}`;
 const stale = (file, status) =>
   `cleanup: docs/handoffs/${file}.md (spec ${status})`;
-const merged = (name) => `cleanup: branch ${name} (merged into origin/master)`;
+const merged = (name) => `cleanup: branch ${name} (merged into origin/main)`;
 const tree = (dir, name) => `cleanup: worktree ${dir} (branch ${name} merged)`;
 /** The cleanup lines; the spec fixes no order, so they are sorted. */
 const cleanup = (out) => out.filter((l) => l.startsWith("cleanup: ")).sort();
@@ -61,12 +61,12 @@ describe("usage-handoff", () => {
     return r.stdout;
   }
 
-  /** One commit with origin/master on it; `files` stay uncommitted. */
+  /** One commit with origin/main on it; `files` stay uncommitted. */
   function repo(files = {}) {
     const dir = tmp();
-    git(dir, "init", "-q", "-b", "master");
+    git(dir, "init", "-q", "-b", "main");
     git(dir, "commit", "-q", "--allow-empty", "-m", "base");
-    git(dir, "update-ref", "refs/remotes/origin/master", "HEAD");
+    git(dir, "update-ref", "refs/remotes/origin/main", "HEAD");
     write(dir, files);
     return dir;
   }
@@ -185,24 +185,24 @@ describe("usage-handoff", () => {
   }
 
   const syncOrigin = (dir) =>
-    git(dir, "update-ref", "refs/remotes/origin/master", "master");
+    git(dir, "update-ref", "refs/remotes/origin/main", "main");
 
-  /** Two commits on `name`, squash-merged, so its tip is not in origin/master. */
+  /** Two commits on `name`, squash-merged, so its tip is not in origin/main. */
   function squashMerged(dir, name) {
-    git(dir, "switch", "-q", "-c", name, "master");
+    git(dir, "switch", "-q", "-c", name, "main");
     commit(dir, `${name}-one.txt`);
     commit(dir, `${name}-two.txt`);
-    git(dir, "switch", "-q", "master");
+    git(dir, "switch", "-q", "main");
     git(dir, "merge", "-q", "--squash", name);
     git(dir, "commit", "-q", "-m", `squash ${name}`);
     syncOrigin(dir);
   }
 
-  /** A branch with a commit that origin/master lacks. */
+  /** A branch with a commit that origin/main lacks. */
   function unmerged(dir, name) {
-    git(dir, "switch", "-q", "-c", name, "master");
+    git(dir, "switch", "-q", "-c", name, "main");
     commit(dir, `${name}.txt`);
-    git(dir, "switch", "-q", "master");
+    git(dir, "switch", "-q", "main");
   }
 
   /** Adds a worktree at `at` and returns its path as git prints it. */
@@ -219,12 +219,12 @@ describe("usage-handoff", () => {
       "docs/handoffs/x.md": handoff("x", ["in progress"], "Now: go on"),
     });
     squashMerged(dir, "squashed");
-    // master moves on, so the branch's tree differs from origin/master's.
+    // main moves on, so the branch's tree differs from origin/main's.
     commit(dir, "later.txt");
     syncOrigin(dir);
     unmerged(dir, "wip");
     // A tag of the same name must not change the printed branch name.
-    git(dir, "tag", "squashed", "master");
+    git(dir, "tag", "squashed", "main");
     git(dir, "switch", "-q", "-c", "current");
     const at = worktree(dir, ".claude/worktrees/squashed", "squashed");
     const state = () =>
@@ -233,7 +233,7 @@ describe("usage-handoff", () => {
 
     const out = lines(dir);
     assert.deepEqual(open(out), [line("x", "slice 1 in progress", "go on")]);
-    // Nothing for the unmerged branch, the current branch or master.
+    // Nothing for the unmerged branch, the current branch or main.
     assert.deepEqual(
       cleanup(out),
       [
@@ -247,13 +247,13 @@ describe("usage-handoff", () => {
     assert.ok(fs.existsSync(path.join(dir, "docs/handoffs/done.md")));
   });
 
-  it("AC-8: with nothing due it says so, and lists no unmerged branch, current branch or master", () => {
+  it("AC-8: with nothing due it says so, and lists no unmerged branch, current branch or main", () => {
     const dir = repo({
       "docs/specs/x.md": spec("approved"),
       "docs/handoffs/x.md": handoff("x", ["in progress"], "Now: go on"),
     });
     unmerged(dir, "wip");
-    // master and `current` would both change nothing.
+    // main and `current` would both change nothing.
     git(dir, "switch", "-q", "-c", "current");
     worktree(dir, ".claude/worktrees/wip", "wip");
     assert.deepEqual(lines(dir), [
@@ -267,11 +267,11 @@ describe("usage-handoff", () => {
     squashMerged(dir, "finished");
     git(dir, "switch", "-q", "--orphan", "gh-pages");
     commit(dir, "index.html");
-    git(dir, "switch", "-q", "master");
+    git(dir, "switch", "-q", "main");
     git(dir, "switch", "-q", "-c", "clash");
     commit(dir, "same.txt", "from the branch\n");
-    git(dir, "switch", "-q", "master");
-    commit(dir, "same.txt", "from master\n");
+    git(dir, "switch", "-q", "main");
+    commit(dir, "same.txt", "from main\n");
     syncOrigin(dir);
     assert.deepEqual(cleanup(lines(dir)), [merged("finished")]);
   });
@@ -285,14 +285,8 @@ describe("usage-handoff", () => {
     squashMerged(dir, "elsewhere");
     const at = worktree(dir, ".claude/worktrees/finished", "finished");
     worktree(dir, "outside", "elsewhere");
-    worktree(dir, ".claude/worktrees/detached", "--detach", "master");
-    const here = worktree(
-      dir,
-      ".claude/worktrees/here",
-      "-b",
-      "here",
-      "master",
-    );
+    worktree(dir, ".claude/worktrees/detached", "--detach", "main");
+    const here = worktree(dir, ".claude/worktrees/here", "-b", "here", "main");
     // The linked worktree has no docs of its own: give it the finished handoff.
     for (const file of ["docs/specs/old.md", "docs/handoffs/old.md"]) {
       write(here, { [file]: fs.readFileSync(path.join(dir, file), "utf8") });
@@ -325,12 +319,12 @@ describe("usage-handoff", () => {
     assert.deepEqual(cleanup(out), [stale("done", "implemented")]);
   });
 
-  it("AC-8: without origin/master it exits 1 with one handoffs: line and nothing on stdout", () => {
+  it("AC-8: without origin/main it exits 1 with one handoffs: line and nothing on stdout", () => {
     const dir = repo({ "docs/handoffs/b.md": noSpec("Now: re-run CI") });
-    git(dir, "update-ref", "-d", "refs/remotes/origin/master");
+    git(dir, "update-ref", "-d", "refs/remotes/origin/main");
     const r = run(dir);
     assert.equal(r.status, 1, r.stdout);
     assert.equal(r.stdout, "");
-    assert.match(r.stderr, /^handoffs: [^\n]*origin\/master[^\n]*\n$/);
+    assert.match(r.stderr, /^handoffs: [^\n]*origin\/main[^\n]*\n$/);
   });
 });

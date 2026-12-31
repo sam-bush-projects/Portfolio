@@ -15,29 +15,29 @@ You carry on where an earlier session stopped, from what it wrote down, not from
 
 ## Steps
 
-1. Start from the latest `master`, in your own worktree, and list the open work. With uncommitted files, keep them: don't switch or merge over them.
+1. Start from the latest `main`, in your own worktree, and list the open work. With uncommitted files, keep them: don't switch or merge over them.
 
    ```sh
    git status
-   git fetch origin master
-   git merge --ff-only origin/master
+   git fetch origin main
+   git merge --ff-only origin/main
    npm install
    npm run handoffs
    ```
 
-   If the fast-forward fails because the branch has its own commits, carry on: step 2 picks the branch, and the list comes from this branch's files. If it fails because `master` changed `.claude/` (read-only to sandboxed commands), stop and ask the human to run `git merge --ff-only origin/master` in the worktree from their own shell.
+   If the fast-forward fails because the branch has its own commits, carry on: step 2 picks the branch, and the list comes from this branch's files. If it fails because `main` changed `.claude/` (read-only to sandboxed commands), stop and ask the human to run `git merge --ff-only origin/main` in the worktree from their own shell.
 
    An uncommitted handoff exists only in the worktree where it was written: if the one you expect is not listed, look in the other worktrees (`git worktree list`). It may also be only on a pushed branch: look there too (`git branch -r`, after `git fetch origin`).
 
 2. Open work: take the handoff the human named, or the only open one. With several and none named, ask which. Then:
    - Read it and its spec.
-   - Switch to the branch it names. If it exists only on origin, fetch it and start from origin/<branch> in the command below. A new branch starts from origin/master:
+   - Switch to the branch it names. If it exists only on origin, fetch it and start from origin/<branch> in the command below. A new branch starts from origin/main:
 
      ```sh
-     git switch --no-track -c <branch> origin/master
+     git switch --no-track -c <branch> origin/main
      ```
 
-   - Read the handoff again on that branch: its version can be newer than master's.
+   - Read the handoff again on that branch: its version can be newer than main's.
    - Run `npm install` and `npm run check`.
    - A slice's row stays `in review` until the next slice starts. If its PR is merged, that slice is done: go on with the first one that is `not started`. With none left, what remains is in Next session, such as a live check.
    - Go on from its `Now:` line; without one, from its start line. For a slice of a spec, follow `implement-spec` with the reviewed plan from the file, and don't review the plan again.
@@ -61,7 +61,7 @@ You carry on where an earlier session stopped, from what it wrote down, not from
 ## Stop and report if
 
 - `npm run handoffs` exits 1: give its `handoffs:` line.
-- The fast-forward to `master` fails on `.claude/` files.
+- The fast-forward to `main` fails on `.claude/` files.
 - Several handoffs are open and the human named none.
 - The branch or the uncommitted files that the `Now:` line names are not there.
 - `npm run check` fails for a reason the handoff doesn't explain and you can't fix within its work.
@@ -72,5 +72,5 @@ You carry on where an earlier session stopped, from what it wrote down, not from
 Picked up: <the handoff, the slice and the next action, or "nothing open">
 Cleaned up: <what you removed, and what waits for an answer, or "nothing">
 Commands run: <command> → <result>
-Risks: <each human-only step (a `git branch -D`, a merge of master), with the exact commands the human runs, or "none">
+Risks: <each human-only step (a `git branch -D`, a merge of main), with the exact commands the human runs, or "none">
 ```

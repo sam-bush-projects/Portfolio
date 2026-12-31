@@ -41,7 +41,7 @@ git merge-tree --write-tree --no-messages -z "$head" "$base" >"$tmp/merge" || st
 [ "$status" -le 1 ] || refuse "git merge-tree failed"
 mapfile -d '' merged <"$tmp/merge"
 declare -A conflicted=()
-# Each entry is "<mode> <object> <stage>\t<file>". Stage 2 is the PR's side, 3 is master's.
+# Each entry is "<mode> <object> <stage>\t<file>". Stage 2 is the PR's side, 3 is main's.
 for entry in "${merged[@]:1}"; do
   file=${entry#*$'\t'} info=${entry%%$'\t'*}
   conflicted[$file]+=" ${info##* }"
@@ -85,7 +85,7 @@ for file in "${!conflicted[@]}"; do
 done
 
 # GitHub's API needs the tree and parents uploaded. A ref outside refs/heads starts no workflow.
-message="Merge branch 'master' into $BRANCH"
+message="Merge branch 'main' into $BRANCH"
 local_sha=$(git -c user.name=conflict-autofix -c user.email=conflict-autofix@users.noreply.github.com \
   commit-tree --no-gpg-sign "$tree" -p "$head" -p "$base" -m "$message") || refuse "git commit-tree failed"
 ref="refs/conflict-autofix/$local_sha"

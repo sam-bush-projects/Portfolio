@@ -53,10 +53,10 @@ const print = (data) => {
 const [route, query] = url.split("?");
 const path = decodeURIComponent(route).replace("repos/acme/site/", "");
 const id = Number((/^issues[/]comments[/]([0-9]+)$/.exec(path) || [])[1]);
-if (method === "GET" && path === "compare/" + state.master + "...claude/pr-1") {
+if (method === "GET" && path === "compare/" + state.main + "...claude/pr-1") {
   if (state.compare === "fail") fail();
   print({
-    merge_base_commit: { sha: state.contains ? state.master : "0".repeat(40) },
+    merge_base_commit: { sha: state.contains ? state.main : "0".repeat(40) },
   });
 } else if (method === "GET" && path === "issues/1/comments") {
   const params = new URLSearchParams(query);

@@ -8,9 +8,9 @@ describe("fast-feedback", () => {
   const triggers = workflow.on;
   const job = workflow.jobs?.check;
 
-  it("AC-8: check.yml runs on pull_request and push for master", () => {
-    assert.deepEqual(triggers.pull_request?.branches, ["master"]);
-    assert.deepEqual(triggers.push?.branches, ["master"]);
+  it("AC-8: check.yml runs on pull_request and push for main", () => {
+    assert.deepEqual(triggers.pull_request?.branches, ["main"]);
+    assert.deepEqual(triggers.push?.branches, ["main"]);
   });
 
   it("AC-8: check.yml has a `check` job with a 10-minute timeout", () => {

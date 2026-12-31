@@ -2,6 +2,7 @@
 status: implemented
 phase: harness
 packages: [root]
+evidence-date: 2026-12-30
 ---
 
 # cross-pr-conflicts: warn when two open PRs conflict
@@ -74,6 +75,8 @@ node scripts/pr-conflicts.mjs origin/pr/<n> ...
 - edits that comment to `No conflicts with other open PRs.` once the PR has none. A PR that never conflicted gets no comment. If the PR now conflicts with `master`, it wasn't checked, and the comment says so;
 - is never a required check, and never goes red because of a conflict.
 
+GitHub can take a few seconds to make `refs/pull/<n>/head` for a PR that was just opened. So the workflow fetches each open PR's ref on its own, up to 3 times, 5 seconds apart. A PR whose ref still can't be fetched is left out of that run: the job summary names it, its comment stays as it is, and the other PRs are checked. The next run, on any PR, checks it again. Until then, the comment of a PR that conflicts only with the left-out one can say `No conflicts with other open PRs.` (Ported from sam-bush-projects/ai-bootstrap#148.)
+
 ## Acceptance criteria
 
 - **AC-1:** Given a temp git repo with `origin/master` and branches `head`, `pr/1` (edits the same line of `docs/specs/README.md` as `head`) and `pr/2` (edits another file), when `pr-conflicts.mjs --head head pr/1 pr/2` runs, then stdout has `pr-conflicts: HEAD conflicts with pr/1 in docs/specs/README.md` and `pr-conflicts: conflicts with 1 of 2 open PRs`, it exits 1, and `git status --porcelain` and `git for-each-ref` are unchanged. With `pr/2` only, it prints `pr-conflicts: no conflicts (open PRs checked: 1)` and exits 0. Proof: `harness/pr-conflicts.test.js`
@@ -82,6 +85,7 @@ node scripts/pr-conflicts.mjs origin/pr/<n> ...
 - **AC-4:** Given a temp repo where `pr/1` and `pr/2` conflict in `a.md`, `pr/3` merges cleanly with both and `pr/4` conflicts with `origin/master`, when `pr-conflicts.mjs --all --json pr/1 pr/2 pr/3 pr/4` runs, then it exits 0, `mainConflicts` is `["pr/4"]`, and `comments` has only `pr/1` and `pr/2`, each starting with `<!-- pr-conflicts -->` and with a table row naming the other PR and `a.md`. A path containing `|` is escaped in the cell, and a pair where one PR contains the other is left out. Proof: `harness/pr-conflicts.test.js`
 - **AC-5:** Given `.github/workflows/pr-conflicts.yml`, when the test reads it, then it runs on `pull_request` into `master` (`opened`, `synchronize`, `reopened`, `ready_for_review`, `closed`); its concurrency group has `queue: max` and no `cancel-in-progress: true`; its permissions are only `contents: read` and `pull-requests: write`; it checks out the default branch, so no PR's code runs; it lists no fork PR, and skips the comment step for an event from a fork; it runs no `npm` or `npx` command; and `.github/rulesets/master.json` doesn't require it. Proof: `harness/pr-conflicts-docs.test.js`
 - **AC-6:** Given slice 2 is merged, when two scratch PRs add different text to the same new file under `docs/` and a third adds another file, then both conflicting PRs get one comment naming each other and the file, the third gets none, and no run is cancelled; when the first is closed, the second's comment changes to `No conflicts with other open PRs.` Close all three and delete their branches after. Live procedure, after merge.
+- **AC-7:** Given the shell steps of `.github/workflows/pr-conflicts.yml`, run with stubs for `gh`, `git`, `node` and `sleep`, when the fetch of one open PR's ref fails once, then it is fetched again after 5 seconds and that PR is checked; when it fails 3 times, then the step exits 0, the other PRs are passed to `scripts/pr-conflicts.mjs`, the job summary names the PR, and the comment step writes nothing on it, while the other PRs' comments are still written. Proof: `harness/pr-conflicts-docs.test.js`
 
 ## Slices
 
@@ -89,17 +93,23 @@ node scripts/pr-conflicts.mjs origin/pr/<n> ...
 | --- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
 | 1   | AC-1, AC-2, AC-3 | Walking skeleton: `pr-conflicts.mjs` compares this branch with every open PR, and `open-pr` runs it before every push (template #49). | 400             |
 | 2   | AC-4, AC-5, AC-6 | The CI check: `--all --json`, and the `pr-conflicts` workflow that keeps one comment on each conflicting PR (template #54).           | 330             |
+| 3   | AC-7             | A new PR whose ref GitHub hasn't made yet is retried, then left out, and no longer fails the run (part of template #148).             | 200             |
 
 Slice 1 includes this spec, about 110 lines. The helper ships with it because it is the code slice 1 needs, moved out of `conflict-autofix.mjs`.
 
 ## Open questions
 
-- Should a conflict stop the push? Default: no. Most are table rows that the second PR fixes in minutes, and stopping would stall parallel threads.
-- Should the CI check go red on a conflict? Default: no. Only the merge order fixes it, and a red check would stop `npm run pr:queue` for both PRs.
+- **What does a run do when a PR's ref can't be fetched?** Default: A.
+
+  | Option                                                   | Basis          | Evidence                                                                                                                                                                                 | Source                                                                                                                                                                                                    |
+  | -------------------------------------------------------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | **A. Try 3 times, then leave that PR out (recommended)** | data, judgment | Seen once in the template, on its PR 75: `couldn't find remote ref refs/pull/76/head`. One missing ref then stops the check for every open PR. The tries and the 5 seconds are judgment. | `gh api 'repos/sam-bush-projects/ai-bootstrap/contents/docs/handoffs/cross-pr-conflicts.md?ref=f682ad8f7fd85187e2f7946ec846f5a33466b45b72fe2f52e88632b1b78189cb' -H 'Accept: application/vnd.github.raw'` |
+  | B. Leave it as it is: the whole run fails                | data           | All 134 runs in this repo so far passed, so it is rare. But `npm run pr:queue` refuses a PR with a failed run until a person re-runs it.                                                 | `gh api --paginate 'repos/{owner}/{repo}/actions/workflows/pr-conflicts.yml/runs?per_page=100' --jq '.workflow_runs[].conclusion'`                                                                        |
 
 ## Decisions
 
-- 2026-12-26: Approved as written by Sam, with the default of both open questions.
+- 2026-12-26: Approved as written by Sam, with the default of both questions open then: a conflict doesn't stop the push, because most are table rows that the second PR fixes in minutes; and the CI check doesn't go red on a conflict, because only the merge order fixes it and a red check would stop `npm run pr:queue` for both PRs.
+- 2026-12-30: Sam approved the change for slice 3 (decision card in the project thread): AC-7 is new, and the open question takes its default.
 
 ## Dependencies
 

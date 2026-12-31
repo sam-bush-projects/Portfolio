@@ -27,7 +27,7 @@ after(() =>
   temps.forEach((dir) => fs.rmSync(dir, { recursive: true, force: true })),
 );
 
-// A repo on branch `work`, whose base commit is `master` and `origin/master`.
+// A repo on branch `work`, whose base commit is `main` and `origin/main`.
 function repo(list = PATTERNS) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "review-verdicts-"));
   temps.push(dir);
@@ -41,12 +41,12 @@ function repo(list = PATTERNS) {
     git("add", "-A");
     git("commit", "-q", "--allow-empty", "-m", "change");
   };
-  git("init", "-q", "-b", "master");
+  git("init", "-q", "-b", "main");
   git("config", "user.name", "Test");
   git("config", "user.email", "test@example.invalid");
   git("config", "commit.gpgsign", "false");
   commit({ "scripts/tool.mjs": "tool\n", ...(list && { [LIST]: list }) });
-  git("update-ref", "refs/remotes/origin/master", "HEAD");
+  git("update-ref", "refs/remotes/origin/main", "HEAD");
   git("switch", "-q", "--no-track", "-c", "work");
   const run = (...args) => {
     assert.ok(fs.existsSync(script), "scripts/review-verdicts.mjs is missing");
@@ -87,12 +87,12 @@ const changes = {
       }),
     NOT_NEEDED,
   ],
-  "a listed path changed on master only, after the branch point": [
+  "a listed path changed on main only, after the branch point": [
     (r) => {
       r.commit({ "src/a.ts": "x\n" });
-      r.git("switch", "-q", "master");
+      r.git("switch", "-q", "main");
       r.commit({ "scripts/later.mjs": "x\n" });
-      r.git("update-ref", "refs/remotes/origin/master", "HEAD");
+      r.git("update-ref", "refs/remotes/origin/main", "HEAD");
       r.git("switch", "-q", "work");
     },
     NOT_NEEDED,
@@ -574,9 +574,9 @@ describe("review-verdicts", () => {
     it(`AC-1: ${name}; exit 0`, () => {
       const r = repo();
       change(r);
-      // Once with the default base (origin/master), once with --base.
+      // Once with the default base (origin/main), once with --base.
       assertAnswer(r.run(), expected);
-      assertAnswer(r.run("--base", "master"), expected);
+      assertAnswer(r.run("--base", "main"), expected);
     });
   }
 
@@ -751,7 +751,7 @@ describe("review-verdicts", () => {
   for (const [name, text, args, named] of [
     ["no PR_BODY", undefined, [], /PR_BODY/],
     ["--base HEAD~1", "", ["--base", "HEAD~1"], /--check.*--base/],
-    ["its default base", "", ["--base", "origin/master"], /--check.*--base/],
+    ["its default base", "", ["--base", "origin/main"], /--check.*--base/],
   ]) {
     it(`AC-6: --check with ${name} gives one stderr line; exit 2`, () => {
       const r = check(text, undefined, args);

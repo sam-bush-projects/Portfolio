@@ -2,6 +2,8 @@
 
 Every feature and harness layer starts as a spec. Its acceptance criteria become tests, and the tests drive the code. **Only `approved` specs are implemented.**
 
+The default branch is `main`; it was called `master` until December 2026. Specs and retros from before still say `master`: read it as `main`.
+
 ## Workflow
 
 1. Copy [\_template.md](_template.md) to `docs/specs/<slug>.md` (lowercase, hyphenated), with `status: draft`.
@@ -83,7 +85,7 @@ Put a spec's tests in `describe("<spec-slug>")`, with each test named `it("AC-n:
 | [evidence-based-recommendations](evidence-based-recommendations.md) | harness | root | implemented |
 | [fast-feedback](fast-feedback.md) | harness | root, frontend, backend | implemented |
 | [frontend-image](frontend-image.md) | feature | root, frontend | implemented |
-| [grill-me](grill-me.md) | harness | root | implemented |
+| [grill-me](grill-me.md) | harness | root | approved (AC-9 pending after merge) |
 | [guardrails](guardrails.md) | harness | root | implemented |
 | [hooks](hooks.md) | harness | root | implemented |
 | [image-pipeline](image-pipeline.md) | feature | root | approved (AC-10, AC-11 pending) |
@@ -101,6 +103,7 @@ Put a spec's tests in `describe("<spec-slug>")`, with each test named `it("AC-n:
 | [public-cutover](public-cutover.md) | feature | root | implemented |
 | [refactor-step](refactor-step.md) | harness | root | implemented |
 | [retro-collect-accuracy](retro-collect-accuracy.md) | harness | root | implemented |
+| [retro-review-rounds](retro-review-rounds.md) | harness | root | implemented |
 | [review-verdicts](review-verdicts.md) | harness | root | approved (AC-13 pending after merge) |
 | [session-per-slice](session-per-slice.md) | harness | root | approved (AC-6 pending after merge) |
 | [setup-check](setup-check.md) | harness | root | implemented |

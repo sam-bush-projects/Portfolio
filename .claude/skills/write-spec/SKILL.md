@@ -16,7 +16,13 @@ description: Use when a feature, fix or harness layer needs a spec before any co
 
 ## Steps
 
-1. Pick a short kebab-case slug. Check `docs/specs/` has no spec for it already; if one exists, update that instead. Look in `docs/briefs/` for a brief on the topic and use it only when it says `status: agreed`, and don't ask again what it settles. With no agreed brief, work from the request.
+1. Pick a short kebab-case slug. Check `docs/specs/` has no spec for it already; if one exists, update that instead. Look in `docs/briefs/` for a brief on the topic and use it only when it says `status: agreed`, and don't ask again what it settles. With no agreed brief, work from the request unless it is a new idea.
+   - A new idea is something that doesn't exist yet, such as a new page, feature or harness layer, that no agreed brief, spec or dated decision describes.
+   - These are not new ideas: a fix, a change to something an existing spec covers, a template port, or a retro lesson.
+   - When you can't tell, treat the request as a new idea.
+   - For a new idea, say in one line that you start with a few questions, then run `grill-me` before you create the spec file.
+   - When the brief is agreed, carry on from it here.
+   - Only the person can skip the interview, by saying so. After a skip, work from the request, and each guess you make becomes an open question.
 2. Copy `docs/specs/_template.md` to `docs/specs/<slug>.md`. Set the frontmatter to `status: draft`, the `phase` (`harness` or `feature`) and the `packages` it touches. Set `evidence-date` to the day the sources were read.
 3. If the feature uses an outside service or site, read its terms and limits first, and design within them: one approved criterion in another repo saved results that the service's terms ban saving. Then fill every section:
    - **Problem**: what is wrong or missing today, and who it affects.
@@ -42,7 +48,7 @@ description: Use when a feature, fix or harness layer needs a spec before any co
 
 ## Stop and report if
 
-- The request is too vague to write observable criteria: suggest `grill-me` once, and otherwise ask the questions instead of guessing.
+- A request that is not a new idea is too vague to write observable criteria: suggest `grill-me` once, and otherwise ask the questions instead of guessing.
 - The work conflicts with the Boundaries or Dependency rules in `AGENTS.md`.
 - An existing spec already covers the work.
 - A slice is over a limit in `AGENTS.md` and can't be split.

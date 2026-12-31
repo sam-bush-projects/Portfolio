@@ -25,7 +25,7 @@ Reviewed 2026-12-26 by the main session. A port of ai-bootstrap's `usage-handoff
 ### Slice 3 (AC-7, AC-10; template 113)
 
 - `scripts/handoffs.mjs`: only the `open:` lines, with its own small frontmatter and section reader. Here `git` in `scripts/merge-tree.mjs` takes `git(...args)`, not an array.
-- `.claude/skills/resume/SKILL.md`: the description starts with `Use when`; Report has Risks and `exact commands`; write origin/master without backticks.
+- `.claude/skills/resume/SKILL.md`: the description starts with `Use when`; Report has Risks and `exact commands`; write origin/main without backticks.
 - The script works from a subfolder (`git rev-parse --show-toplevel`). A handoff whose spec is `implemented` or `superseded` is not open; one whose spec file is missing is. A status may have a trailing `# comment`, and only a `Now:` line in Next session counts.
 - `implement-spec` step 10 and `open-pr` step 3 also name the `Now:` line where they write Next session (from slice 2's review).
 - `harness/skills.test.js`: `resume` in `EXPECTED`, and eight becomes nine in five places. `package.json`: the `handoffs` script.
@@ -57,9 +57,9 @@ Reviewed 2026-12-26 by the main session. A port of ai-bootstrap's `usage-handoff
 
 No slice is left to build. AC-6 is a live check on a local Pro or Max session (AC-6 in the spec has the steps).
 
-Start line, once AC-6 has run: `Record the AC-6 result of docs/specs/usage-handoff.md`, in a new session from the latest `master`.
+Start line, once AC-6 has run: `Record the AC-6 result of docs/specs/usage-handoff.md`, in a new session from the latest `main`.
 
-Now: branch: a new one from origin/master, uncommitted none, last `npm run check` passed, next action: a human runs AC-6; then record it under Results.
+Now: branch: a new one from origin/main, uncommitted none, last `npm run check` passed, next action: a human runs AC-6; then record it under Results.
 
 Read: AC-6 and Results in the spec.
 

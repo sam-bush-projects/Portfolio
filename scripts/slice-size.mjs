@@ -31,7 +31,7 @@ function read(path) {
 }
 
 const args = process.argv.slice(2);
-let base = "origin/master";
+let base = "origin/main";
 if (args.length === 2 && args[0] === "--base") base = args[1];
 else if (args.length > 0) fail("usage: slice-size [--base <ref>]");
 if (base.startsWith("-")) fail(`bad base ref ${base}`);

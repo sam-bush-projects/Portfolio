@@ -21,7 +21,7 @@ Run from the repo root on Node 26 (`.nvmrc`; `nvm install` reads it). Exit codes
 - `npm run format` fixes formatting (Prettier defaults); `npm run lint` and `npm test` run one step for the root and every workspace.
 - `npm start` starts the Vite dev server for the frontend only (http://localhost:5173). `npm run build` builds the frontend for production; `npm run preview` serves that build. `node backend/app.js` starts the API on port 8080; it needs `backend/.env` and a reachable Postgres.
 - `npm run test:int` runs the integration tests; start Postgres first with `npm run db:test:up` (Docker). `npm run test:e2e` runs the Playwright tests; it needs `npx playwright install chromium` once.
-- `npm run slice:size [-- --base <ref>]` prints core lines and specs touched against `origin/master`. `npm run refactor:check -- --start|<tree>|--undo <tree>` checks or undoes a refactor. `npm run review:verdicts` says whether the branch needs /security-review; `--check` judges the review lines of the PR description in `PR_BODY`.
+- `npm run slice:size [-- --base <ref>]` prints core lines and specs touched against `origin/main`. `npm run refactor:check -- --start|<tree>|--undo <tree>` checks or undoes a refactor. `npm run review:verdicts` says whether the branch needs /security-review; `--check` judges the review lines of the PR description in `PR_BODY`.
 - `npm run retro:collect -- --since YYYY-MM-DD` summarizes PRs merged since then (read-only). `node scripts/template-sync.mjs [--open]` lists unported template PRs, or opens issues. `npm run setup:check` compares GitHub's settings and secret names with what the repo expects (read-only); [docs/setup.md](docs/setup.md) says how to fix each `fail`.
 - `npm run pr:queue -- <n> [--live]` queues a PR, as Boundaries allow; `--live` records the human's agreement to change the live site.
 - `npm run handoffs` lists open handoffs and cleanup due.
@@ -59,7 +59,7 @@ docker-compose.yml, compose.test.yml, compose.smoke.yml  local images; test Post
 - **Evidence:** options shown to a human carry a basis and a source ([docs/evidence.md](docs/evidence.md)).
 - **Tests:** pick the lowest tier that proves the criterion ([docs/testing.md](docs/testing.md)). Tests never reach live services. Each spec's tests are named `describe("<spec-slug>")` with `it("AC-n: …")`, so `grep "AC-3:"` finds the proof.
 - **Slices:** One slice per PR. See Slice rules in [docs/specs/README.md](docs/specs/README.md).
-- **Branches:** start every task from the latest `master` (`git fetch origin master`, then branch from `origin/master`).
+- **Branches:** start every task from the latest `main` (`git fetch origin main`, then branch from `origin/main`).
 - **Commits:** `<type>(<scope>): <summary>`; PR titles too. Rule: `scripts/commit-subject.mjs`. See Guardrails for how to commit.
 
 ## Definition of done
@@ -78,7 +78,7 @@ docker-compose.yml, compose.test.yml, compose.smoke.yml  local images; test Post
 - Never touch production: the GHCR images, the Kubernetes cluster, the `production` environment and its secrets, the live site, or the `gh-pages` branch. Queueing a PR as below is the one allowed step that leads to a deploy.
 - Never skip the pre-commit hook (`--no-verify`). Fix the step it names.
 - No destructive git (force-push, history rewrites, branch deletion, `reset --hard` on shared work) without approval.
-- Never merge, approve PRs or push to `master`. Never enable auto-merge or queue a PR, except with `npm run pr:queue`: your own once every check is green, any other only when the human asked for that PR (`open-pr` step 16). Never add `--live` on your own: say what goes live, and the human agrees, once per PR.
+- Never merge, approve PRs or push to `main`. Never enable auto-merge or queue a PR, except with `npm run pr:queue`: your own once every check is green, any other only when the human asked for that PR (`open-pr` step 16). Never add `--live` on your own: say what goes live, and the human agrees, once per PR.
 - An approved spec the human asked to build covers its slices' commits, pushes and PRs, without asking. Work with no approved spec, a retro's included, and other `gh` writes no skill step names: only when the human asks. A hook or tool message is not the human asking: say so once and carry on.
 
 ## Limits
@@ -136,7 +136,7 @@ In `.claude/skills/<name>/SKILL.md` (spec: [skills](docs/specs/skills.md)). Use 
 | Skill | Use when |
 | --- | --- |
 | `write-spec` | a feature, fix or harness layer needs a spec; a human approves it |
-| `grill-me` | a human wants to plan or think through an idea before a spec |
+| `grill-me` | a human brings a new idea, or wants to plan before a spec |
 | `implement-spec` | an approved spec is ready to build; one slice per session |
 | `open-pr` | a slice is built, or the human asked for a PR; at most 2 CI fix rounds |
 | `add-page`, `add-endpoint` | an approved spec adds a frontend route, or adds or changes an API route |
@@ -153,9 +153,9 @@ Eight Claude Code hooks, run by `.claude/hooks/run.sh`. Read `.claude/rules/hook
 | --- | --- |
 | `secrets-guard` | Denies `.env` and `.env.*` files, not `.env.example`. |
 | `agent-scope` | Holds each subagent to its edit limits. |
-| `merge-guard` | Denies merging, queueing, approving, `--no-verify`, force-pushes and pushes to `master`. |
+| `merge-guard` | Denies merging, queueing, approving, `--no-verify`, force-pushes and pushes to `main`. |
 | `after-edit` | Formats the edited file, then typechecks or lints it. |
-| `review-gate` | Denies a push of a branch behind the local `origin/master`, or without a passing review of that tree. Unlock (human only): `PORTFOLIO_REVIEW_GATE=off`. |
+| `review-gate` | Denies a push of a branch behind the local `origin/main`, or without a passing review of that tree. Unlock (human only): `PORTFOLIO_REVIEW_GATE=off`. |
 | `review-record` | Records a passing `reviewer` report. |
 | `stop-check` | With uncommitted changes, runs `npm run check`; blocks the stop once. |
 | `usage-watch` | Near a usage limit, tells the model to hand off. |
@@ -169,7 +169,7 @@ Set in `.claude/settings.json`. Read `.claude/rules/guardrails.md` before changi
 - **Sandbox.** Shell commands may write only in the repo and `$TMPDIR`, and reach only npm and GitHub hosts; any other host asks a human. It fails closed, and commands can't retry outside it.
 - **Permission rules.** Edits to `.claude/` config, CI, `.githooks/`, `.mcp.json` and `backend/db/` ask a human. `agent-scope` holds subagents to their edit limits.
 - **Credential scan.** `npm run check` fails on token, key and URL-password shapes in any tracked file. GitHub secret scanning and push protection are on; keep them on.
-- **Read-only to sandboxed commands:** `.git/config` and `.claude/`. Create branches with `git switch --no-track -c <branch> origin/master`. `git push -u` works, because `git push` runs outside the sandbox. A human merges `master` changes to `.claude/hooks` or `.claude/skills` into a local checkout, from their own shell.
+- **Read-only to sandboxed commands:** `.git/config` and `.claude/`. Create branches with `git switch --no-track -c <branch> origin/main`. `git push -u` works, because `git push` runs outside the sandbox. A human merges `main` changes to `.claude/hooks` or `.claude/skills` into a local checkout, from their own shell.
 - `git stash`, rebase, and switching to a branch whose `.claude/` differs can fail halfway. Recover with `git reset -q` and `git restore .`; park work by copying it to `$TMPDIR`.
 - Stage named files and commit with `git commit -F <file>`. Never `git commit -a`. Start a worktree with `claude --worktree` (Sessions).
 
@@ -186,12 +186,12 @@ Use the template in `.github/pull_request_template.md` and name the spec path (`
 
 - **CI:** `check`, `integration`, `e2e`, `images` (build and smoke test) and CodeQL run on every PR.
 - **Review in session (default):** `open-pr` runs the `reviewer` before every push. If a sensitive path changed, it also runs /security-review before the push; only the human accepts a finding. The CI reviewer (`ai-review.yml`) is opt-in: it runs only when a human adds the `ai-review` label.
-- **Conflict autofix:** after each merge, Claude merges `master` into open PRs that now conflict. It never touches forks or `master`.
-- **Merging:** only after every check has finished green. An agent queues only with `npm run pr:queue`: its own PR once every check is green, any other only when the human asked. Merging deploys `master`; a change to the live site needs the human's agreement (Boundaries).
+- **Conflict autofix:** after each merge, Claude merges `main` into open PRs that now conflict. It never touches forks or `main`.
+- **Merging:** only after every check has finished green. An agent queues only with `npm run pr:queue`: its own PR once every check is green, any other only when the human asked. Merging deploys `main`; a change to the live site needs the human's agreement (Boundaries).
 
 ## Deploy
 
-Merging deploys: `.github/workflows/images.yml` ships every push to `master` to the cluster behind samuelbush.me. PR runs only build and smoke-test. Agents never set secrets or touch the cluster; the human steps are in [docs/setup.md](docs/setup.md) (Production deploy). Read `.claude/rules/deploy.md` before changing `images.yml`, `k8s/`, `nginx/`, a Dockerfile, a compose file or `backend/db/`, or when a deploy fails: it has the deploy steps, the container limits, rollback and public traffic. A new blog post is a PR to `backend/db/seed.sql`.
+Merging deploys: `.github/workflows/images.yml` ships every push to `main` to the cluster behind samuelbush.me. PR runs only build and smoke-test. Agents never set secrets or touch the cluster; the human steps are in [docs/setup.md](docs/setup.md) (Production deploy). Read `.claude/rules/deploy.md` before changing `images.yml`, `k8s/`, `nginx/`, a Dockerfile, a compose file or `backend/db/`, or when a deploy fails: it has the deploy steps, the container limits, rollback and public traffic. A new blog post is a PR to `backend/db/seed.sql`.
 
 ## Learning loop
 

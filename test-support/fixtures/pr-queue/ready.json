@@ -12,15 +12,15 @@
       "head": {
         "ref": "feature",
         "sha": "3f9c2a71b4e8d5a06c1f7b92e4d8a35c9b0e6f14",
-        "repo": { "full_name": "o/r", "default_branch": "master" }
+        "repo": { "full_name": "o/r", "default_branch": "main" }
       },
       "base": {
-        "ref": "master",
-        "repo": { "full_name": "o/r", "default_branch": "master" }
+        "ref": "main",
+        "repo": { "full_name": "o/r", "default_branch": "main" }
       }
     }
   ],
-  "repos/o/r/rules/branches/master": [
+  "repos/o/r/rules/branches/main": [
     [
       { "type": "merge_queue", "parameters": { "merge_method": "SQUASH" } },
       {
