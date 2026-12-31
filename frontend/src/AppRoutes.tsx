@@ -7,6 +7,7 @@ import Blog from "./components/Blog";
 import BlogPost from "./components/BlogPost";
 import Contact from "./components/Contact";
 import CodeOfConduct from "./components/CodeOfConduct";
+import Privacy from "./components/Privacy";
 
 const AppRoutes: React.FC = () => (
   <Routes>
@@ -17,6 +18,7 @@ const AppRoutes: React.FC = () => (
     <Route path="/blog/:id" element={<BlogPost />} />
     <Route path="/contact" element={<Contact />} />
     <Route path="/code-of-conduct" element={<CodeOfConduct />} />
+    <Route path="/privacy" element={<Privacy />} />
   </Routes>
 );
 

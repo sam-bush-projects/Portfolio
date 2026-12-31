@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import Button from "@mui/material/Button";
 import {
   declineAnalytics,
@@ -38,7 +39,8 @@ const ConsentBanner: React.FC<Props> = ({ reopened, onChoose }) => {
     <section className="consent-banner" aria-label="Cookie choice">
       <p>
         Can I use Google Analytics cookies to see which pages people read? It
-        only loads if you accept.
+        only loads if you accept.{" "}
+        <Link to="/privacy">Read the privacy page.</Link>
       </p>
       <div className="actions">
         <Button variant="outlined" onClick={() => choose("accepted")}>

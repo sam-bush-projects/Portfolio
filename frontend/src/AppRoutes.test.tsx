@@ -11,6 +11,7 @@ const PATHS = [
   "/blog/2",
   "/contact",
   "/code-of-conduct",
+  "/privacy",
 ];
 
 describe("test-pyramid", () => {
