@@ -87,6 +87,7 @@ Rollback: `kubectl -n portfolio rollout undo deployment/frontend` (and `deployme
 - 2026-12-26: The seed grew from 11 posts to 17, one for each recent project, at the repo owner's request (Sam, in the blog posts thread). The "11 posts" and newest title in AC-4, and in [blog-editorial-style](blog-editorial-style.md) AC-5, describe the seed when those criteria were written; `seed.int.test.js` expects the current count and newest title.
 - 2026-12-29: The seed grew to 18 posts with a measured follow-up on AI Bootstrap, at the repo owner's request (Sam, in the AI Bootstrap deep-dive thread).
 - 2026-12-29: The seed grew to 19 posts with one about the site changes since the move, at the repo owner's request (Sam, in the blog update thread). The 2026-12-26 note on AC-4 and AC-5 still applies, and AC-10 returns the current count too.
+- 2027-01-01: The seed grew to 20 posts with one about analytics and the consent banner, at the repo owner's request (Sam, in the blog update thread). The 2026-12-26 note on AC-4 and AC-5 still applies.
 - 2026-12-25: The `deploy` job logs in to Tailscale with a token GitHub signs, not the `TS_OAUTH_*` secrets ([tailscale-oidc](tailscale-oidc.md)). By the repo owner (Sam).
 
 ## Dependencies

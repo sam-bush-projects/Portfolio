@@ -173,4 +173,30 @@ The deploy that cancelled itself. Twice, a change was merged but its deploy neve
 
 The port that was sometimes taken. The database tests failed now and then with "address already in use", with nothing else obviously using that port. Linux hands out ports 32768 to 60999 to outgoing connections, and I had picked 55432 for the test database, inside that range. Most of the time it was free. Sometimes it wasn''t. It now sits at 15432, and a test fails if anyone moves it back into that range.
 
-Both bugs looked like bad luck, and running things again would have hidden them. A failure that comes and goes still has a cause.');
+Both bugs looked like bad luck, and running things again would have hidden them. A failure that comes and goes still has a cause.'),
+  ('Asking before counting: analytics on this site',
+   'This site now has Google Analytics, but only for people who say yes. The first time you visit, a small banner asks. Until you accept, your browser sends nothing to Google.
+
+Why bother? I''d like to know which pages people read and whether anyone downloads the resume. Cloudflare already gives me cookieless page counts, but it can''t tell me about a download. Google Analytics can, and it uses cookies to do it, so it''s only fair to ask.
+
+The rules I set:
+
+Both buttons look the same. Accept and Decline are the same size and style, and the banner doesn''t block the page while you decide.
+
+No means nothing loads. If you decline, the Google script is never added to the page. It isn''t loaded in some limited mode.
+
+You can change your mind. "Cookie settings" at the bottom of every page brings the banner back.
+
+The question comes back. Your choice lasts six months, then the site asks again.
+
+No ads features. Google signals and ad personalization are switched off.
+
+The hard part was taking a yes back.
+
+A page can''t simply ask the browser to delete a cookie. It has to name the same domain the cookie was set on, and it can''t look up which one that was. So the site tries the exact host and each parent domain.
+
+Even then, the Google script is still running on the page and could write the cookies straight back. So if you decline after accepting, the site tells the script to stop, deletes the cookies, and reloads the page without it.
+
+There''s one cookie I can''t remove for you. Cloudflare''s bot protection can set one called cf_clearance, and scripts on the page aren''t allowed to read or delete it. The new privacy page lists it, along with what Google Analytics records and how to change your choice.
+
+I''ll miss everyone who declines, so the numbers will be too low. I''m fine with that.');

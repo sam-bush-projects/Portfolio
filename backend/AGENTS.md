@@ -22,7 +22,7 @@ models/blogPost.js  empty
 test/             node:test route tests (createApp with a fake db)
 test-int/         integration tests: fresh schema per run, schema.sql + fixture seed
 db/schema.sql     blog_posts table (id, title, content)
-db/seed.sql       the 19 production posts; loaded after schema.sql by the k8s Postgres
+db/seed.sql       the 20 production posts; loaded after schema.sql by the k8s Postgres
 Dockerfile.back   production image (node:26-alpine); built from the repo root: docker build -f backend/Dockerfile.back .
 ```
 
