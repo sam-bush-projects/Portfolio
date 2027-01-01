@@ -199,4 +199,53 @@ Even then, the Google script is still running on the page and could write the co
 
 There''s one cookie I can''t remove for you. Cloudflare''s bot protection can set one called cf_clearance, and scripts on the page aren''t allowed to read or delete it. The new privacy page lists it, along with what Google Analytics records and how to change your choice.
 
-I''ll miss everyone who declines, so the numbers will be too low. I''m fine with that.');
+I''ll miss everyone who declines, so the numbers will be too low. I''m fine with that.'),
+  ('Testing my AI harness: 3.3 times the cost, no better code yet',
+   'My last post on AI Bootstrap ended with a promise: a test of whether the whole setup is worth having. The results are in. On five small tasks, it cost about 3.3 times as much, took about 5 times as long, and the code was no better by any measure I had.
+
+AI Bootstrap is the harness I use when AI agents write code: specs, agents with separate jobs, tests the coding agent can''t edit, and guards around risky actions.
+
+The test
+
+I took five finished pieces of Job Alerts and had Claude build each one again from the commit before it: three times with the harness, three times without. Both sides got the same model, the same prompt, the same approved spec and the same normal checks. Hidden tests graded the result, and a separate reviewer looked for bugs without being told which side it was reading.
+
+With the harness: 14 of 15 runs passed, $50.28, 280 minutes.
+Without it: 15 of 15 runs passed, $15.31, 52 minutes.
+
+The one miss was not bad code. The sandbox left an empty folder in the test files, a test tripped over it, and the harness wouldn''t let the agent commit past a failing check. The other side''s runs of that task hit the same error and committed anyway.
+
+The reviewer confirmed no bugs on either side. To check that it could find any, one bug was planted in each of three finished runs, and it found all three.
+
+What that does and doesn''t say
+
+It doesn''t say the harness is useless. Every run that got graded passed, so the tasks were too easy to separate the two sides. Both sides also started from a spec I had approved, so the test says nothing about whether writing one helps. And five tasks were never going to be enough to settle it.
+
+It does say what the process costs. For a small, clear change, I''m paying for a planner, a test writer, a builder and a reviewer, and on these tasks I can''t show what they added.
+
+Comparing notes
+
+Around the same time I compared my setup with three popular skill packs, by Matt Pocock, Lauren Tan (pstack) and Addy Osmani. Rob Shocks made a video about them, "Pocock vs Pstack vs Osmani: Which Skill Pack Wins?" I worked from two written summaries of it, not the full transcript, so take this as a rough comparison.
+
+By those accounts, each pack worries about a different failure. Pocock''s: the agent builds the wrong thing. pstack''s: it says the work is done when it isn''t. Osmani''s: it skips steps. The video doesn''t pick a winner. Its advice is to match the amount of process to the risk.
+
+Mine already shares a lot with them: an interview before building (adapted from Pocock''s own), small slices, tests first and a separate review. It also has things I didn''t see in the summaries, such as hooks that block unreviewed pushes, a hard limit on the size of a change, and automatic fixes for merge conflicts.
+
+The advice about risk is where mine falls short. It sends a small fix down the same road as a risky one, and the test had just shown me the bill.
+
+What''s next
+
+Three additions are being written up as specs. None of them is built yet.
+
+A light path. Small, low-risk changes should get a shorter process, with the full one kept for work that can do real damage.
+
+A look at the running app. Today the proof is automated tests. Before a pull request opens, the agent should also start the app and check that the change works there.
+
+A way to chase bugs. The harness has steps for building something new, but none for working out why something is broken.
+
+I''m leaving some ideas out for now, such as several models competing on the same task. That would add cost, and cost is the problem I have evidence for.
+
+I''m also making the test easier to repeat. The first round used the harness as it was when each piece was first built, so it couldn''t tell me about later changes. The goal is to ask for a test, have the current version run against the last one, and get a comparison back. The first part is merged. A monthly spending limit comes before it runs on its own.
+
+After that I need harder tasks. Until there are some that an agent can fail, I can measure what the harness costs but not what it''s worth.
+
+The full report is public, in docs/evals at github.com/sam-bush-projects/ai-bootstrap. The two summaries are at benchgen.com/blog/agent-skill-packs-compared-pocock-pstack-osmani and builddaily.io/posts/what-it-takes-to-trust-an-agent.');
