@@ -220,7 +220,7 @@ kubectl -n portfolio exec deploy/frontend -- nc -z -w 3 backend 8080 && echo rea
 kubectl -n portfolio exec deploy/frontend -- nc -z -w 3 postgres 5432 && echo reachable || echo blocked
 ```
 
-Check both sites and the LAN address. The blog requests return the 20 posts:
+Check both sites and the LAN address. The blog requests return the 21 posts:
 
 ```bash
 lan=$(kubectl -n portfolio get service frontend-lan -o jsonpath='{.status.loadBalancer.ingress[0].ip}')

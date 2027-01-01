@@ -74,17 +74,17 @@ async function getSeededBlog(client) {
 describe("k8s-deploy", () => {
   const db = freshSchema();
 
-  it("AC-4: schema.sql then seed.sql serve the 20 blog posts", async () => {
+  it("AC-4: schema.sql then seed.sql serve the 21 blog posts", async () => {
     const { status, body } = await getSeededBlog(db.client);
     assert.equal(status, 200);
     const posts = Array.isArray(body) ? body : (body.posts ?? body.rows);
     assert.ok(Array.isArray(posts), `unexpected body: ${JSON.stringify(body)}`);
-    assert.equal(posts.length, 20);
+    assert.equal(posts.length, 21);
     assert.equal(
       posts[0].title,
-      "Asking before counting: analytics on this site",
+      "Testing my AI harness: 3.3 times the cost, no better code yet",
     );
-    assert.equal(posts[9].title, "Time to renew my CompTIA certs again");
+    assert.equal(posts[10].title, "Time to renew my CompTIA certs again");
     assert.equal(posts.at(-1).title, "The Genesis: Why Start a Blog?");
     for (const post of posts) {
       assert.ok(post.content?.length > 0, `post ${post.title} has no content`);
@@ -95,16 +95,19 @@ describe("k8s-deploy", () => {
 describe("blog-editorial-style", () => {
   const db = freshSchema();
 
-  it("AC-5: GET /blog returns the 20 seeded posts by id, highest first", async () => {
+  it("AC-5: GET /blog returns the 21 seeded posts by id, highest first", async () => {
     const { status, body } = await getSeededBlog(db.client);
     assert.equal(status, 200);
     assert.deepEqual(
       body.map((post) => post.id),
-      [20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
+      [
+        21, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2,
+        1,
+      ],
     );
     assert.equal(
       body[0].title,
-      "Asking before counting: analytics on this site",
+      "Testing my AI harness: 3.3 times the cost, no better code yet",
     );
     assert.equal(body.at(-1).title, "The Genesis: Why Start a Blog?");
   });
