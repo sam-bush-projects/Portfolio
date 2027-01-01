@@ -33,7 +33,7 @@ Out:
 
 **Before a choice.** The banner is a region named "Cookie choice", fixed to the bottom of the window. It doesn't block the page. Its text is: "Can I use Google Analytics cookies to see which pages people read? It only loads if you accept." Accept and Decline have the same size and style. No request goes to Google (Google calls this basic consent mode).
 
-**Accept.** Stores the choice and adds `https://www.googletagmanager.com/gtag/js?id=<ID>` once. The `config` call has `cookie_domain: "none"`, `allow_google_signals: false` and `allow_ad_personalization_signals: false`. With `cookie_domain: "none"` the cookies belong to the exact host, because `samuelbush.me` and `www.samuelbush.me` both serve the site and each keeps its own choice.
+**Accept.** Stores the choice and adds `https://www.googletagmanager.com/gtag/js?id=<ID>` once. The `config` call has `cookie_domain: "none"`, `allow_google_signals: false` and `allow_ad_personalization_signals: false`. With `cookie_domain: "none"` the cookies belong to the exact host, because `samuelbush.me` and `www.samuelbush.me` both serve the site and each keeps its own choice. (In production Google sets them for the whole domain instead; only the choice is per host. See Results.)
 
 **Decline.** Stores the choice, deletes the analytics cookies and loads nothing.
 
@@ -104,5 +104,5 @@ Slices 1 and 2 change nothing that visitors see, because production has no ID un
   - First visit: the banner showed, and no request went to Google.
   - Accept: `gtag/js` answered 200, `/g/collect` answered 204, and `_ga` and `_ga_<ID>` existed. Chromium cut their two years to 400 days.
   - Cookie settings and Decline: the page reloaded and no `_ga` cookie was left. Another reload sent nothing to Google and showed no banner.
-- 2027-01-01 (UTC), the cookies' domain, same session: it differs from Behaviour. With `cookie_domain: "none"` Google set the cookies for `.samuelbush.me`, not for the exact host, so `www.samuelbush.me` should see them too (not tested: that host was blocked in the session). The code deletes them on the parent domain as well, so a visit to `www` without an accepted choice would delete them.
+- 2027-01-01 (UTC), the cookies' domain, same session: it differs from Behaviour. With `cookie_domain: "none"` Google set the cookies for `.samuelbush.me`, not for the exact host, so `www.samuelbush.me` should see them too (not tested: that host was blocked in the session). The code deletes them on the parent domain as well, so a visit to `www` without an accepted choice would delete them. Left as it is: no analytics cookie stays without consent on the host being visited, and the cost is that such a visitor counts as new.
 - The web stream in Google Analytics is for `https://www.samuelbush.me`. AC-11 shows that visits to `samuelbush.me` are sent to it.
