@@ -120,6 +120,7 @@ Since: 2026-12-13
 | #138        | adapted | #342 | Lessons only; its retro, log rows and `retro-collect-week` spec stay there.     |
 | #140        | skipped |      | Already here: `--until`, and `retro.yml` covers the last full calendar month.   |
 | #141        | adapted | #344 | `retro-review-rounds`. Rounds came from bot comments here.                      |
+| #144        | skipped |      | Already here: #346 moved `minimatch` to 11.0.33.                                |
 | #145        | skipped |      | Template-only record: the `retro-collect-week` AC-5 result.                     |
 | #146        | adapted | #349 | `retro-review-rounds`: `1 round`. Its double-backtick fix came with #344.       |
 | #147        | adapted | #345 | The newline rule only. `docs/setup.md` already has the `--no-use` command.      |
@@ -128,3 +129,8 @@ Since: 2026-12-13
 | #150        | adapted | #350 | `retro-review-rounds`: two AC-1 cases only. The pattern came with #349.         |
 | #151        | skipped |      | Already here: each step names `Now:` once. No comment says `jq` is not needed.  |
 | #152        | adapted | #353 | `grill-me` slice 2. A vague request that isn't a new idea still gets the hint.  |
+| #153        | skipped |      | Not ported, by its own spec: `harness-eval` measures the template.              |
+| #154        | skipped |      | Not ported, by its own spec: the `harness-eval` pilot measures the template.    |
+| #155        | skipped |      | Not ported, by its own spec: the `harness-eval` pilot measures the template.    |
+| #156        | skipped |      | Not ported, by its own spec: the `harness-eval` pilot measures the template.    |
+| #157        | skipped |      | Here via Dependabot, which also brings `typescript-eslint` 8.79. Rest is pnpm.  |
