@@ -207,14 +207,14 @@ AI Bootstrap is the harness I use when AI agents write code: specs, agents with 
 
 The test
 
-I took five finished pieces of Job Alerts and had Claude build each one again from the commit before it: three times with the harness, three times without. Both sides got the same model, the same prompt, the same approved spec and the same normal checks. Hidden tests graded the result, and a separate reviewer looked for bugs without being told which side it was reading.
+I took five finished pieces of Job Alerts and had Claude build each one again from the commit before it: three times with the harness, three times without. Both sides started with the same model (Opus), the same prompt, the same approved spec and the same normal checks. Hidden tests graded the result, and a separate reviewer looked for bugs without being told which side it was reading. One difference is part of the design: the harness hands the tests and the code to a smaller model, Sonnet, and keeps Opus for planning and review. Without it, Opus did everything.
 
 With the harness: 14 of 15 runs passed, $50.28, 280 minutes.
 Without it: 15 of 15 runs passed, $15.31, 52 minutes.
 
 The one miss was not bad code. The sandbox left an empty folder in the test files, a test tripped over it, and the harness wouldn''t let the agent commit past a failing check. The other side''s runs of that task hit the same error and committed anyway.
 
-The reviewer confirmed no bugs on either side. To check that it could find any, one bug was planted in each of three finished runs, and it found all three.
+The reviewer confirmed no bugs on either side, in the 29 runs that finished. To check that it could find any, one bug was planted in each of three finished runs, and it found all three.
 
 What that does and doesn''t say
 
@@ -244,7 +244,7 @@ A way to chase bugs. The harness has steps for building something new, but none 
 
 I''m leaving some ideas out for now, such as several models competing on the same task. That would add cost, and cost is the problem I have evidence for.
 
-I''m also making the test easier to repeat. The first round used the harness as it was when each piece was first built, so it couldn''t tell me about later changes. The goal is to ask for a test, have the current version run against the last one, and get a comparison back. The first part is merged. A monthly spending limit comes before it runs on its own.
+I''m also making the test easier to repeat. The first round used the harness as it was when each piece was first built, so it couldn''t tell me about later changes. The goal is to ask for a test, have the current version run against the last one, and get a comparison back. The first part is merged. A monthly spending limit comes next, because each test costs real money.
 
 After that I need harder tasks. Until there are some that an agent can fail, I can measure what the harness costs but not what it''s worth.
 
