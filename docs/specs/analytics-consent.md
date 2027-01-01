@@ -1,5 +1,5 @@
 ---
-status: approved
+status: implemented
 phase: feature
 packages: [root, frontend]
 evidence-date: 2026-12-29
@@ -100,4 +100,9 @@ Slices 1 and 2 change nothing that visitors see, because production has no ID un
 
 ## Results
 
-None yet.
+- 2027-01-01 (UTC), AC-11, cloud session: pass. Playwright's Chromium with a new profile opened `https://samuelbush.me/` after the deploy of #356.
+  - First visit: the banner showed, and no request went to Google.
+  - Accept: `gtag/js` answered 200, `/g/collect` answered 204, and `_ga` and `_ga_<ID>` existed. Chromium cut their two years to 400 days.
+  - Cookie settings and Decline: the page reloaded and no `_ga` cookie was left. Another reload sent nothing to Google and showed no banner.
+- 2027-01-01 (UTC), the cookies' domain, same session: it differs from Behaviour. With `cookie_domain: "none"` Google set the cookies for `.samuelbush.me`, not for the exact host, so `www.samuelbush.me` should see them too (not tested: that host was blocked in the session). The code deletes them on the parent domain as well, so a visit to `www` without an accepted choice would delete them.
+- The web stream in Google Analytics is for `https://www.samuelbush.me`. AC-11 shows that visits to `samuelbush.me` are sent to it.
