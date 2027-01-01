@@ -48,7 +48,9 @@ No slice is left to build. AC-6 is a live procedure: it runs with the next spec 
 
 Start line, once that spec's first two slices are built: `Record the AC-6 result of docs/specs/session-per-slice.md`, in a new session from the latest `main`.
 
-Read: AC-6 and Results in the spec, and the handoff of the spec that was built.
+Now: branch: a new one from origin/main, uncommitted none, last `npm run check` passed, next action: check whether `usage-handoff` slices 2 to 5 (#326, #327, #328, #330) prove AC-6, and record the result. Open follow-ups: the dead guard step in `pr-conflicts.yml`, and one helper for the spec file list (see Lessons).
+
+Read: AC-6 and Results in the spec, and the handoff of the spec that was built. It is deleted, so read it with `git show c620030:docs/handoffs/usage-handoff.md`.
 
 Lessons:
 
@@ -56,3 +58,5 @@ Lessons:
 - In `implement-spec`, `vertical-slices` AC-12 checks the first step that says `reviewer`, so earlier steps say "the review".
 - `skills` AC-3 treats a backticked path in a skill as a repo file, so write origin/main without backticks in new text.
 - Harness tests pin the numbers of `open-pr` steps 6, 7, 8, 11, 12, 13, 14 and 16. Add text to a step instead of adding a step.
+- Follow-up, not part of this spec: the step in `.github/workflows/pr-conflicts.yml` that looks for `--all` in main's script does nothing since `cross-pr-conflicts` slice 2 merged. `harness/pr-conflicts-docs.test.js` (AC-5) tests it, so they change together.
+- Follow-up, not part of this spec: `harness/spec-evidence.js` and `harness/spec-slices.js` list the spec files the same way. One shared helper would do.
