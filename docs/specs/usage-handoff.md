@@ -1,5 +1,5 @@
 ---
-status: approved
+status: implemented
 phase: harness
 packages: [root]
 evidence-date: 2026-12-26
@@ -118,4 +118,7 @@ Size sign: slice 1 changes more than 4 files outside tests and docs, but the hoo
 
 ## Results
 
-AC-6: not run yet. The template's own run passed on Sam's machine on 2026-12-26 (`sam-bush-projects/ai-bootstrap` PR 125).
+- **AC-6, 2027-01-01: passed.** Run on Sam's machine, at his request, by an agent in an interactive Claude Code 2.1.358 session on a Max plan, with Node 26. It used a temporary worktree of `c620030` with the Limits row set to `1`, removed afterwards.
+  - The status line showed only the model at first, then `5h n% · 7d n%` once the first prompt was answered. `.claude/usage.json` didn't exist before that prompt and held both windows after it.
+  - On the first prompt, which made it read two files, Claude reported that the `usage-watch` hook had fired for both limits, with their reset times, said there was no handoff to write because no spec was being built, and stopped. The reminder wasn't repeated. Updating a handoff was therefore not seen.
+  - `stop-check` then blocked the stop once, because `npm run check` failed in the uncommitted worktree: the row was `1` instead of 85, and Claude said the `after-edit` test didn't find Prettier and ESLint there (it had no `npm install`).
