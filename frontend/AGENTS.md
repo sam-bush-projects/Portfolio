@@ -45,7 +45,8 @@ public/               static files copied as-is (favicon, PDF, manifest, CNAME)
 - The top bar's links replace the Menu button from 900px, by CSS in `App.css`: the button stays in the DOM. The bar is fixed, `--bar-height` (3.5rem) high, and `#root` is padded to clear it.
 - "Resume" (top bar, phone menu, Home) is a plain anchor to a file in `public/files/`, not a route.
 - Google Analytics and its consent banner exist only when `VITE_GA_MEASUREMENT_ID` is set at build time. `analytics.ts` reads it inside a function, not in a module constant, so `vi.stubEnv` works in each test. A change to what is measured also updates `Privacy.tsx`.
-- Without a valid stored "accepted", `ConsentBanner` deletes the `_ga` cookies, with or without an ID. Declining while the Google script is on the page reloads it.
+- Without a valid stored "accepted", `ConsentBanner` deletes the `_ga` cookies, with or without an ID. Declining while the Google script is on the page reloads it; jsdom can't reload, so tests replace `location` as a whole (`stubReload()` in `ConsentBanner.test.tsx`).
+- `cookie_domain: "none"` in `analytics.ts` doesn't keep the `_ga` cookies on one host, whatever its comment says: on the live site Google set them for `.samuelbush.me`. Only the stored choice is per host.
 - The banner is fixed over the end of the page, so `#root` gets padding while it shows (`App.css`). If its text or buttons grow, check at 320px and 768px that the footer still scrolls clear of it.
 - `typescript` is an npm alias for TypeScript 6 (`@typescript/typescript6`).
 - Production builds this package inside `Dockerfile.front` (`npm run build --workspace frontend`) and nginx serves only `dist/`, with `nginx/templates/default.conf.template` sending unknown paths to `index.html` and `/api/` to the backend. `tsc -b` typechecks the tests too, so the image build also copies `test-support/` for the shared fixtures. A type error anywhere fails the image build.
@@ -64,4 +65,4 @@ public/               static files copied as-is (favicon, PDF, manifest, CNAME)
 - [projects-in-progress](../docs/specs/projects-in-progress.md): the Work page's "In progress" section and the "More projects" heading.
 - [about-bio](../docs/specs/about-bio.md): the bio on About and the line under its title.
 - [work-image-links](../docs/specs/work-image-links.md): each cover on the Work page links to its project.
-- [analytics-consent](../docs/specs/analytics-consent.md): the consent banner and Google Analytics, loaded only after Accept.
+- [analytics-consent](../docs/specs/analytics-consent.md): the consent banner, the privacy page and Google Analytics, loaded only after Accept.
